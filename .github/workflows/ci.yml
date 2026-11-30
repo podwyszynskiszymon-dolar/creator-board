@@ -1,0 +1,67 @@
+# Runs on every push and pull request.
+# Security notes:
+# - The workflow token can only read the repository (permissions below).
+# - Third-party actions are pinned to an exact commit, not a movable tag,
+#   so a hijacked release cannot run code here. Dependabot proposes updates.
+# - Database tests use ONLY the separate test project; its connection details
+#   are encrypted GitHub secrets. The live database is never reachable from CI.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, types, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Production build
+        run: npx next build
+        env:
+          # Placeholder public values: the build only checks their format.
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          NEXT_PUBLIC_SITE_URL: https://example.com
+
+  database:
+    name: Database rules (test project)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # One run at a time: all runs share the same test database.
+    concurrency:
+      group: database-tests
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Write the test database certificate
+        run: printf '%s\n' "$TEST_DATABASE_CA" > supabase-test-ca.crt
+        env:
+          TEST_DATABASE_CA: ${{ secrets.TEST_DATABASE_CA }}
+      - run: npm run test:db
+        env:
+          TEST_PROJECT_REF: ${{ secrets.TEST_PROJECT_REF }}
+          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          TEST_DATABASE_CA_PATH: supabase-test-ca.crt
