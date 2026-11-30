@@ -25,13 +25,11 @@ import {
   deleteCardPermanently,
   deleteChecklistItem,
   deleteLink,
-  getCard,
   moveCard,
   removeTagFromCard,
   updateCard,
   updateChecklistItem,
   updateLink,
-  type CardDetail,
 } from "@/server/services/cards";
 
 import type { QuickActionResult } from "../boards/actions";
@@ -52,17 +50,6 @@ function firstIssue(error: { issues: { message: string }[] }) {
 }
 
 type Changes = Omit<import("zod").input<typeof updateCardSchema>, "id">;
-
-/** For the details panel: one card, read as the signed-in user. */
-export async function loadCardAction(id: string): Promise<{ error: string | null; card: CardDetail | null }> {
-  await requireUser();
-  const parsed = idSchema.safeParse(id);
-  if (!parsed.success) return { error: "Invalid card.", card: null };
-  const db = await createSupabaseServerClient();
-  const result = await getCard(db, parsed.data);
-  if (!result.ok) return { error: result.error, card: null };
-  return { error: null, card: result.data };
-}
 
 export async function createCardAction(
   boardId: string | null,

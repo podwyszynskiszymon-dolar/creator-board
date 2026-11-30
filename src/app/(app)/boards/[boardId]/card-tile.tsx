@@ -24,7 +24,10 @@ export function CardTile({ card, tags }: { card: CardSummary; tags: Map<string, 
     card.priority !== "none" || card.dueDate || card.checklistTotal > 0 || card.linkCount > 0 || card.blocked;
 
   return (
-    <article className="group relative rounded-lg border bg-card text-card-foreground shadow-xs transition-colors hover:border-primary/40">
+    <article
+      data-card-id={card.id}
+      className="group relative rounded-lg border bg-card text-card-foreground shadow-xs transition-colors hover:border-primary/40"
+    >
       <Link
         href={`?card=${card.id}`}
         scroll={false}
