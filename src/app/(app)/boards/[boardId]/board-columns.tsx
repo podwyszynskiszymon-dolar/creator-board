@@ -2,7 +2,7 @@
 
 import { arrayMove } from "@dnd-kit/sortable";
 import { Plus } from "lucide-react";
-import { useOptimistic, useState, useTransition, type FormEvent } from "react";
+import { useMemo, useOptimistic, useState, useTransition, type FormEvent } from "react";
 
 import { SortableArea } from "@/components/sortable";
 import { useToast } from "@/components/toast";
@@ -12,12 +12,36 @@ import { useQuickAction } from "@/components/use-quick-action";
 
 import { reorderColumnAction } from "../actions";
 
+import type { CardSummary } from "@/server/services/cards";
+
+import type { TagInfo } from "./card-tile";
 import { ColumnView, type Column } from "./column-view";
 import { createColumnAction } from "./settings/structure-actions";
 
 /** The board's columns side by side; drag a column's grip to reorder it. */
-export function BoardColumns({ boardId, columns }: { boardId: string; columns: Column[] }) {
+export function BoardColumns({
+  boardId,
+  columns,
+  cards,
+  tags,
+}: {
+  boardId: string;
+  columns: Column[];
+  cards: CardSummary[];
+  tags: TagInfo[];
+}) {
   const [ordered, setOrdered] = useOptimistic(columns);
+  const tagMap = useMemo(() => new Map(tags.map((tag) => [tag.id, tag])), [tags]);
+  const cardsByColumn = useMemo(() => {
+    const groups = new Map<string, CardSummary[]>();
+    for (const card of cards) {
+      if (!card.columnId) continue;
+      const list = groups.get(card.columnId) ?? [];
+      list.push(card);
+      groups.set(card.columnId, list);
+    }
+    return groups;
+  }, [cards]);
   const [, startTransition] = useTransition();
   const toast = useToast();
 
@@ -45,10 +69,19 @@ export function BoardColumns({ boardId, columns }: { boardId: string; columns: C
         (w-max) and centered with mx-auto. So the columns sit in the middle
         when they fit, and scroll normally (starting at the left) when they don't.
       */}
-      <div className="flex flex-1 snap-x snap-mandatory overflow-x-auto pb-2 md:snap-none">
+      {/* "relative" keeps absolutely positioned children (e.g. screen-reader text) inside the scroll area. */}
+      <div className="relative flex flex-1 snap-x snap-mandatory overflow-x-auto pb-2 md:snap-none">
         <div className="mx-auto flex w-max gap-4">
           {ordered.map((column) => (
-            <ColumnView key={column.id} column={column} canRemove={ordered.length > 2} />
+            <ColumnView
+              key={column.id}
+              boardId={boardId}
+              column={column}
+              canRemove={ordered.length > 2}
+              cards={cardsByColumn.get(column.id) ?? []}
+              tags={tagMap}
+              otherColumns={ordered.filter((c) => c.id !== column.id).map(({ id, name }) => ({ id, name }))}
+            />
           ))}
           {ordered.length < 12 && <AddColumnTile boardId={boardId} />}
         </div>

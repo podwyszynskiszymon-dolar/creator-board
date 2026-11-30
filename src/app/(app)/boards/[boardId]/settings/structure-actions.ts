@@ -13,7 +13,13 @@ import {
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { lastChangeOf } from "@/server/services/activity";
-import { createColumn, deleteColumn, renameColumn, updateColumn } from "@/server/services/columns";
+import {
+  createColumn,
+  deleteColumn,
+  deleteColumnMovingCards,
+  renameColumn,
+  updateColumn,
+} from "@/server/services/columns";
 import { createTag, deleteTag, updateTag } from "@/server/services/tags";
 
 import type { QuickActionResult } from "../../actions";
@@ -73,6 +79,20 @@ export async function updateColumnAction(
 
   refreshBoardPages();
   return { error: null, undoTx: await lastChangeOf(db, parsed.data.id) };
+}
+
+export async function deleteColumnMovingCardsAction(id: string, targetColumnId: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsedId = idSchema.safeParse(id);
+  const parsedTarget = idSchema.safeParse(targetColumnId);
+  if (!parsedId.success || !parsedTarget.success) return { error: "Invalid request." };
+
+  const db = await createSupabaseServerClient();
+  const result = await deleteColumnMovingCards(db, parsedId.data, parsedTarget.data);
+  if (!result.ok) return { error: result.error };
+
+  refreshBoardPages();
+  return { error: null, undoTx: await lastChangeOf(db, parsedId.data) };
 }
 
 export async function deleteColumnAction(id: string): Promise<QuickActionResult> {

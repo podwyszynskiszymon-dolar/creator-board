@@ -1,16 +1,92 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { Check, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { Check, ChevronRight, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { DOT_COLOR } from "@/components/board-icon";
 import { DragHandle, useSortableItem } from "@/components/sortable";
 import { useQuickAction } from "@/components/use-quick-action";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
 import { cn } from "@/lib/utils";
+import type { CardSummary } from "@/server/services/cards";
 
-import { deleteColumnAction, updateColumnAction } from "./settings/structure-actions";
+import { createCardAction } from "../../cards/actions";
+
+import { CardTile, type TagInfo } from "./card-tile";
+import { deleteColumnAction, deleteColumnMovingCardsAction, updateColumnAction } from "./settings/structure-actions";
+
+/**
+ * "+ Add card" at the bottom of a column. Enter adds the card and keeps the
+ * field open for the next one; Escape closes it.
+ */
+function AddCardForm({ boardId, columnId }: { boardId: string; columnId: string }) {
+  const [open, setOpen] = useState(false);
+  const { run, pending } = useQuickAction();
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  function submit(event?: FormEvent) {
+    event?.preventDefault();
+    const title = input.current?.value.trim() ?? "";
+    if (!title) return;
+    run(() => createCardAction(boardId, columnId, title), `Card "${title}" added.`, () => {
+      if (input.current) {
+        input.current.value = "";
+        input.current.focus();
+      }
+    });
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex items-center gap-1.5 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <Plus className="size-4" aria-hidden="true" /> Add card
+      </button>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-2">
+      <textarea
+        ref={input}
+        autoFocus
+        rows={2}
+        maxLength={200}
+        placeholder="Card title"
+        aria-label="New card title"
+        onKeyDown={(event) => {
+          // Enter adds the card (Shift+Enter is not needed for titles).
+          if (event.key === "Enter") {
+            event.preventDefault();
+            submit();
+          }
+          if (event.key === "Escape") setOpen(false);
+        }}
+        className="resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+      />
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+        >
+          Add card
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
 
 export type Column = { id: string; name: string; color: string | null };
 
@@ -38,7 +114,21 @@ function isColor(value: string | null): value is PaletteColor {
  * - click the name to rename it (Enter saves, Escape cancels)
  * - "…" menu: rename, color, remove
  */
-export function ColumnView({ column, canRemove }: { column: Column; canRemove: boolean }) {
+export function ColumnView({
+  boardId,
+  column,
+  canRemove,
+  cards,
+  tags,
+  otherColumns,
+}: {
+  boardId: string;
+  column: Column;
+  canRemove: boolean;
+  cards: CardSummary[];
+  tags: Map<string, TagInfo>;
+  otherColumns: { id: string; name: string }[];
+}) {
   const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(column.id);
   const { run, pending } = useQuickAction();
   const [editing, setEditing] = useState(false);
@@ -101,18 +191,36 @@ export function ColumnView({ column, canRemove }: { column: Column; canRemove: b
             {column.name}
           </button>
         )}
-        <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground tabular-nums">0</span>
+        <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground tabular-nums">
+          <span className="sr-only">Cards: </span>
+          {cards.length}
+        </span>
         <ColumnMenu
           columnName={column.name}
           color={color}
           canRemove={canRemove}
+          cardCount={cards.length}
+          otherColumns={otherColumns}
           disabled={pending}
           onRename={() => setEditing(true)}
           onColor={setColor}
           onRemove={() => run(() => deleteColumnAction(column.id), `Column "${column.name}" removed.`)}
+          onRemoveMovingCards={(target) =>
+            run(
+              () => deleteColumnMovingCardsAction(column.id, target.id),
+              `Column "${column.name}" removed; its cards moved to "${target.name}".`,
+            )
+          }
         />
       </h2>
-      <p className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground">No cards yet</p>
+      <ul className="flex flex-col gap-2">
+        {cards.map((card) => (
+          <li key={card.id}>
+            <CardTile card={card} tags={tags} />
+          </li>
+        ))}
+      </ul>
+      <AddCardForm boardId={boardId} columnId={column.id} />
     </section>
   );
 }
@@ -128,18 +236,24 @@ function ColumnMenu({
   columnName,
   color,
   canRemove,
+  cardCount,
+  otherColumns,
   disabled,
   onRename,
   onColor,
   onRemove,
+  onRemoveMovingCards,
 }: {
   columnName: string;
   color: PaletteColor | null;
   canRemove: boolean;
+  cardCount: number;
+  otherColumns: { id: string; name: string }[];
   disabled: boolean;
   onRename: () => void;
   onColor: (color: PaletteColor | null) => void;
   onRemove: () => void;
+  onRemoveMovingCards: (target: { id: string; name: string }) => void;
 }) {
   // After "Rename", focus must stay in the name field instead of jumping back
   // to the "…" button (which would close the field straight away).
@@ -211,10 +325,41 @@ function ColumnMenu({
             </Menu.Group>
 
             <Menu.Separator className="my-1 h-px bg-border" />
-            <Menu.Item className={cn(ITEM, "text-destructive")} disabled={!canRemove} onClick={onRemove}>
-              <Trash2 className="size-4" aria-hidden="true" />
-              {canRemove ? "Remove column" : "Remove (needs 3+ columns)"}
-            </Menu.Item>
+            {!canRemove ? (
+              <Menu.Item className={cn(ITEM, "text-destructive")} disabled>
+                <Trash2 className="size-4" aria-hidden="true" /> Remove (needs 3+ columns)
+              </Menu.Item>
+            ) : cardCount === 0 ? (
+              <Menu.Item className={cn(ITEM, "text-destructive")} onClick={onRemove}>
+                <Trash2 className="size-4" aria-hidden="true" /> Remove column
+              </Menu.Item>
+            ) : (
+              // A column with cards: choose where its cards go, then it is removed.
+              <Menu.SubmenuRoot>
+                <Menu.SubmenuTrigger className={cn(ITEM, "justify-between text-destructive data-popup-open:bg-muted")}>
+                  <span className="flex items-center gap-2">
+                    <Trash2 className="size-4" aria-hidden="true" /> Remove column…
+                  </span>
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </Menu.SubmenuTrigger>
+                <Menu.Portal>
+                  <Menu.Positioner sideOffset={4} className="z-50 outline-none">
+                    <Menu.Popup className="w-56 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                      <Menu.Group>
+                        <Menu.GroupLabel className="px-2 py-1 text-xs text-muted-foreground">
+                          Move its {cardCount} {cardCount === 1 ? "card" : "cards"} to:
+                        </Menu.GroupLabel>
+                        {otherColumns.map((target) => (
+                          <Menu.Item key={target.id} className={ITEM} onClick={() => onRemoveMovingCards(target)}>
+                            {target.name}
+                          </Menu.Item>
+                        ))}
+                      </Menu.Group>
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Portal>
+              </Menu.SubmenuRoot>
+            )}
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

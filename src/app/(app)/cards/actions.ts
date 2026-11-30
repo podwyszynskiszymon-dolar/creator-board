@@ -1,0 +1,220 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { idSchema } from "@/lib/schemas/boards";
+import {
+  addChecklistItemSchema,
+  addLinkSchema,
+  cardTagSchema,
+  createCardSchema,
+  moveCardSchema,
+  updateCardSchema,
+  updateChecklistItemSchema,
+  updateLinkSchema,
+} from "@/lib/schemas/cards";
+import { requireUser } from "@/server/auth";
+import { createSupabaseServerClient } from "@/server/db/server-client";
+import { lastChangeOf } from "@/server/services/activity";
+import {
+  addChecklistItem,
+  addLink,
+  addTagToCard,
+  archiveCard,
+  createCard,
+  deleteCardPermanently,
+  deleteChecklistItem,
+  deleteLink,
+  getCard,
+  moveCard,
+  removeTagFromCard,
+  updateCard,
+  updateChecklistItem,
+  updateLink,
+  type CardDetail,
+} from "@/server/services/cards";
+
+import type { QuickActionResult } from "../boards/actions";
+
+/**
+ * Server Actions for cards. Same pattern everywhere: check the user,
+ * validate with the shared rules, call the shared service, refresh the
+ * pages that show cards, and return the change id so the toast can Undo.
+ */
+
+function refresh() {
+  // Board pages show the cards; the layout shows the inbox count.
+  revalidatePath("/", "layout");
+}
+
+function firstIssue(error: { issues: { message: string }[] }) {
+  return error.issues[0]?.message ?? "Check the form.";
+}
+
+type Changes = Omit<import("zod").input<typeof updateCardSchema>, "id">;
+
+/** For the details panel: one card, read as the signed-in user. */
+export async function loadCardAction(id: string): Promise<{ error: string | null; card: CardDetail | null }> {
+  await requireUser();
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return { error: "Invalid card.", card: null };
+  const db = await createSupabaseServerClient();
+  const result = await getCard(db, parsed.data);
+  if (!result.ok) return { error: result.error, card: null };
+  return { error: null, card: result.data };
+}
+
+export async function createCardAction(
+  boardId: string | null,
+  columnId: string | null,
+  title: string,
+): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = createCardSchema.safeParse({ boardId, columnId, title });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const db = await createSupabaseServerClient();
+  const result = await createCard(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, result.data.id) };
+}
+
+export async function updateCardAction(id: string, changes: Changes): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = updateCardSchema.safeParse({ id, ...changes });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const db = await createSupabaseServerClient();
+  const result = await updateCard(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data.id) };
+}
+
+export async function moveCardAction(
+  id: string,
+  boardId: string | null,
+  columnId: string | null,
+  toIndex: number,
+): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = moveCardSchema.safeParse({ id, boardId, columnId, toIndex });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const db = await createSupabaseServerClient();
+  const result = await moveCard(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data.id) };
+}
+
+export async function archiveCardAction(id: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return { error: "Invalid card." };
+  const db = await createSupabaseServerClient();
+  const result = await archiveCard(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data) };
+}
+
+export async function deleteCardPermanentlyAction(id: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return { error: "Invalid card." };
+  const db = await createSupabaseServerClient();
+  const result = await deleteCardPermanently(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null }; // cannot be undone
+}
+
+export async function addChecklistItemAction(cardId: string, text: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = addChecklistItemSchema.safeParse({ cardId, text });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const db = await createSupabaseServerClient();
+  const result = await addChecklistItem(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, result.data.id) };
+}
+
+export async function updateChecklistItemAction(
+  id: string,
+  changes: { text?: string; done?: boolean },
+): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = updateChecklistItemSchema.safeParse({ id, ...changes });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const db = await createSupabaseServerClient();
+  const result = await updateChecklistItem(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data.id) };
+}
+
+export async function deleteChecklistItemAction(id: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return { error: "Invalid item." };
+  const db = await createSupabaseServerClient();
+  const result = await deleteChecklistItem(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data) };
+}
+
+export async function addLinkAction(cardId: string, url: string, label: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = addLinkSchema.safeParse({ cardId, url, label });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const db = await createSupabaseServerClient();
+  const result = await addLink(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, result.data.id) };
+}
+
+export async function updateLinkAction(id: string, changes: { url?: string; label?: string }): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = updateLinkSchema.safeParse({ id, ...changes });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const db = await createSupabaseServerClient();
+  const result = await updateLink(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data.id) };
+}
+
+export async function deleteLinkAction(id: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return { error: "Invalid link." };
+  const db = await createSupabaseServerClient();
+  const result = await deleteLink(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data) };
+}
+
+export async function addTagToCardAction(cardId: string, tagId: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = cardTagSchema.safeParse({ cardId, tagId });
+  if (!parsed.success) return { error: "Invalid tag." };
+  const db = await createSupabaseServerClient();
+  const result = await addTagToCard(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, result.data.id) };
+}
+
+export async function removeTagFromCardAction(cardId: string, tagId: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = cardTagSchema.safeParse({ cardId, tagId });
+  if (!parsed.success) return { error: "Invalid tag." };
+  const db = await createSupabaseServerClient();
+  const result = await removeTagFromCard(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, result.data.id) };
+}

@@ -98,6 +98,19 @@ export async function reorderColumn(db: Db, input: z.output<typeof reorderSchema
   return { ok: true, data: null };
 }
 
+/**
+ * Removes a column that still has cards: they move to `targetColumnId` (same
+ * board) first. One database transaction, so Undo restores everything.
+ */
+export async function deleteColumnMovingCards(db: Db, id: string, targetColumnId: string): Promise<Result<null>> {
+  const { error } = await db.rpc("delete_column_moving_cards", {
+    p_column_id: id,
+    p_target_column_id: targetColumnId,
+  });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: null };
+}
+
 /** Removes an empty column. The database refuses if it has cards or only 2 columns remain. */
 export async function deleteColumn(db: Db, id: string): Promise<Result<null>> {
   const { data, error } = await db.from("board_columns").delete().eq("id", id).select("id");

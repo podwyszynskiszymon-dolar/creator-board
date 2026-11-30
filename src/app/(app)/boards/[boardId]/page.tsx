@@ -7,6 +7,7 @@ import { idSchema } from "@/lib/schemas/boards";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { getBoard } from "@/server/services/boards";
+import { listBoardCards } from "@/server/services/cards";
 
 import { BoardColumns } from "./board-columns";
 
@@ -23,6 +24,7 @@ export default async function BoardPage({ params }: PageProps<"/boards/[boardId]
   // Another user's board looks exactly like a missing one (row-level security).
   if (!result.ok || !result.data) notFound();
   const board = result.data;
+  const cards = await listBoardCards(db, board.id);
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-4 p-4 md:p-6">
@@ -38,7 +40,12 @@ export default async function BoardPage({ params }: PageProps<"/boards/[boardId]
         </Link>
       </header>
 
-      <BoardColumns boardId={board.id} columns={board.columns.map(({ id, name, color }) => ({ id, name, color }))} />
+      <BoardColumns
+        boardId={board.id}
+        columns={board.columns.map(({ id, name, color }) => ({ id, name, color }))}
+        cards={cards.ok ? cards.data : []}
+        tags={board.tags}
+      />
     </main>
   );
 }
