@@ -66,41 +66,47 @@ function askHidden(prompt: string): Promise<string> {
   });
 }
 
-const rl = createInterface({ input: process.stdin, output: process.stdout });
-const email = (await rl.question("Email: ")).trim().toLowerCase();
-rl.close();
+/**
+ * Returns an error message, or null on success. Errors set process.exitCode
+ * instead of calling process.exit(): exiting abruptly right after using the
+ * terminal's raw mode crashes Node on Windows (libuv assertion).
+ */
+async function main(apiUrl: string, apiSecretKey: string): Promise<string | null> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const email = (await rl.question("Email: ")).trim().toLowerCase();
+  rl.close();
 
-if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-  console.error("That does not look like an email address.");
-  process.exit(1);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "That does not look like an email address.";
+
+  const password = await askHidden("Password (at least 12 characters, hidden): ");
+  const repeated = await askHidden("Repeat password: ");
+
+  if (password.length < 12) return "Password must be at least 12 characters.";
+  if (password !== repeated) return "Passwords do not match.";
+
+  const admin = createClient(apiUrl, apiSecretKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true, // no confirmation email needed for this account
+  });
+
+  if (error) {
+    return error.message === "Invalid API key"
+      ? "Invalid API key. Check that SUPABASE_SECRET_KEY comes from the same project as NEXT_PUBLIC_SUPABASE_URL."
+      : `Could not create the user: ${error.message}`;
+  }
+
+  console.log(`Created user ${data.user.id}. Starter boards were added automatically.`);
+  console.log("Now remove SUPABASE_SECRET_KEY from .env.local.");
+  return null;
 }
 
-const password = await askHidden("Password (at least 12 characters, hidden): ");
-const repeated = await askHidden("Repeat password: ");
-
-if (password.length < 12) {
-  console.error("Password must be at least 12 characters.");
-  process.exit(1);
+const problem = await main(url, secretKey).catch((e: unknown) => (e instanceof Error ? e.message : String(e)));
+if (problem) {
+  console.error(problem);
+  process.exitCode = 1;
 }
-if (password !== repeated) {
-  console.error("Passwords do not match.");
-  process.exit(1);
-}
-
-const admin = createClient(url, secretKey, {
-  auth: { persistSession: false, autoRefreshToken: false },
-});
-
-const { data, error } = await admin.auth.admin.createUser({
-  email,
-  password,
-  email_confirm: true, // no confirmation email needed for this account
-});
-
-if (error) {
-  console.error(`Could not create the user: ${error.message}`);
-  process.exit(1);
-}
-
-console.log(`Created user ${data.user.id}. Starter boards were added automatically.`);
-console.log("Now remove SUPABASE_SECRET_KEY from .env.local.");
