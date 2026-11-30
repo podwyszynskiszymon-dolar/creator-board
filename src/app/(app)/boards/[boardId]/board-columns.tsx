@@ -21,16 +21,13 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove, horizontalListSortingStrategy, SortableContext, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { Plus } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useLayoutEffect, useMemo, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
 
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuickAction } from "@/components/use-quick-action";
-import { isFiltering, matchesFilters, parseBoardFilters } from "@/lib/board-filters";
 import { columnOf, layoutOf, moveCardInLayout, type Layout } from "@/lib/board-layout";
-import { useToday } from "@/lib/use-today";
 import type { CardSummary } from "@/server/services/cards";
 
 import { moveCardAction } from "../../cards/actions";
@@ -38,6 +35,7 @@ import { reorderColumnAction } from "../actions";
 
 import { CardTile, type TagInfo } from "./card-tile";
 import { ColumnView, type Column } from "./column-view";
+import { useBoardFilter } from "./use-board-filter";
 import { FilterBar } from "./filter-bar";
 import { createColumnAction } from "./settings/structure-actions";
 
@@ -111,14 +109,7 @@ export function BoardColumns({
   const cardById = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
 
   // Search and filters come from the address (see filter-bar.tsx).
-  const searchParams = useSearchParams();
-  const filters = useMemo(() => parseBoardFilters(new URLSearchParams(searchParams.toString())), [searchParams]);
-  const filtering = isFiltering(filters);
-  const today = useToday();
-  const visibleIds = useMemo(() => {
-    const textMatches = filters.q ? new Set(textMatchIds ?? []) : null;
-    return new Set(cards.filter((card) => matchesFilters(card, filters, textMatches, today)).map((card) => card.id));
-  }, [cards, filters, textMatchIds, today]);
+  const { filters, filtering, visibleIds } = useBoardFilter(cards, textMatchIds);
 
   // Saved state from the server, shown "optimistically" (already moved) while a save runs;
   // React goes back to the server's version by itself when the save ends or fails.
@@ -291,7 +282,7 @@ export function BoardColumns({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <FilterBar filters={filters} tags={tags} matchCount={visibleIds.size} totalCount={cards.length} />
+      <FilterBar filters={filters} tags={tags} matchCount={visibleIds.size} totalCount={cards.length} dragNote />
       <DndContext
         id={`board-${boardId}`}
         sensors={sensors}

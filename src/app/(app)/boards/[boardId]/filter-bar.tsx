@@ -38,11 +38,14 @@ export function FilterBar({
   tags,
   matchCount,
   totalCount,
+  dragNote = false,
 }: {
   filters: BoardFilters;
   tags: TagInfo[];
   matchCount: number;
   totalCount: number;
+  /** Explain that drag and drop is off while filtering (Board view only). */
+  dragNote?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -177,8 +180,9 @@ export function FilterBar({
           <span className="font-medium text-foreground">
             {matchCount} of {totalCount}
           </span>{" "}
-          {totalCount === 1 ? "card matches" : "cards match"} · Drag and drop is off while filtering, so cards
-          can&apos;t land next to a hidden card. Clear the filters to move cards.
+          {totalCount === 1 ? "card matches" : "cards match"}
+          {dragNote &&
+            " · Drag and drop is off while filtering, so cards can't land next to a hidden card. Clear the filters to move cards."}
         </p>
       )}
     </div>
