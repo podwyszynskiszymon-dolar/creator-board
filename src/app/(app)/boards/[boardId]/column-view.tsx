@@ -182,7 +182,7 @@ export function ColumnView({
 }
 
 const ITEM =
-  "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted";
+  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted";
 
 /**
  * The "…" menu (Base UI Menu: keyboard navigation, focus handling and screen

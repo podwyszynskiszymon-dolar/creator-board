@@ -148,4 +148,44 @@
   html {
     @apply font-sans;
   }
+
+  /*
+   * Tailwind 4 gives buttons the plain arrow cursor. Show a hand on
+   * everything clickable, so the cursor tells you what you can click.
+   */
+  button,
+  [role="button"],
+  [role="combobox"],
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="option"],
+  select,
+  summary,
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="date"] {
+    cursor: pointer;
+  }
+  /* Separate rule: if a browser does not know :has(), only this one is skipped. */
+  label:has(input[type="checkbox"], input[type="radio"]) {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled] {
+    cursor: not-allowed;
+  }
+}
+
+/*
+ * Soft hover tint on text fields, so they look editable before you click.
+ * Outside @layer on purpose: it must win over "bg-transparent" utilities,
+ * and it is skipped while the field is focused or disabled.
+ */
+:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), textarea):not(
+    :disabled,
+    :focus,
+    [readonly]
+  ):hover {
+  background-color: color-mix(in oklab, var(--muted) 60%, transparent);
 }

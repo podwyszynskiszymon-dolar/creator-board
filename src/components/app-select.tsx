@@ -75,7 +75,7 @@ export function AppSelect({ options, defaultValue, onValueChange, id, ariaLabel,
                 <Select.Item
                   key={option.value}
                   value={option.value}
-                  className="grid cursor-default grid-cols-[1rem_1fr] items-center gap-2 rounded-lg py-2 pr-3 pl-2 outline-none select-none data-highlighted:bg-muted data-selected:font-medium"
+                  className="grid cursor-pointer grid-cols-[1rem_1fr] items-center gap-2 rounded-lg py-2 pr-3 pl-2 outline-none select-none data-highlighted:bg-muted data-selected:font-medium"
                 >
                   <Select.ItemIndicator className="col-start-1 text-primary">
                     <Check className="size-4" aria-hidden="true" />

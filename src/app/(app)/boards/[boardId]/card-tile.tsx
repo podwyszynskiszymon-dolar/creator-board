@@ -79,7 +79,7 @@ export function CardTile({ card, tags }: { card: CardSummary; tags: Map<string, 
 }
 
 const ITEM =
-  "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted";
+  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted";
 
 /** "…" on a card: archive, or delete permanently (needs a second click). */
 function CardMenu({ cardId, title }: { cardId: string; title: string }) {
