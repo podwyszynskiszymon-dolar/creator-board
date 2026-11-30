@@ -37,3 +37,18 @@ export function positionAfterMove(positions: readonly number[], index: number, d
   if (index >= positions.length - 1) return null;
   return positionBetween(positions[index + 1], positions[index + 2]);
 }
+
+/**
+ * Smallest gap we still split. Positions are 64-bit floating point numbers:
+ * halving a gap of 1000 about 50 times would run out of precision, so we
+ * renumber the list long before that.
+ */
+export const MIN_POSITION_GAP = 1e-6;
+
+/** True when the two neighbours at `toIndex` are too close to put a card between them. */
+export function tooCloseToInsert(otherPositions: readonly number[], toIndex: number): boolean {
+  const index = Math.max(0, Math.min(toIndex, otherPositions.length));
+  const before = otherPositions[index - 1];
+  const after = otherPositions[index];
+  return before !== undefined && after !== undefined && after - before < MIN_POSITION_GAP;
+}

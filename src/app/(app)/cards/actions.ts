@@ -26,6 +26,7 @@ import {
   deleteChecklistItem,
   deleteLink,
   moveCard,
+  moveCardToBoard,
   removeTagFromCard,
   updateCard,
   updateChecklistItem,
@@ -97,6 +98,22 @@ export async function moveCardAction(
   if (!result.ok) return { error: result.error };
   refresh();
   return { error: null, undoTx: await lastChangeOf(db, parsed.data.id) };
+}
+
+/** "Move to board…": the card goes to the bottom of that board's first column. */
+export async function moveCardToBoardAction(
+  id: string,
+  boardId: string,
+): Promise<QuickActionResult & { columnName?: string }> {
+  await requireUser();
+  const card = idSchema.safeParse(id);
+  const board = idSchema.safeParse(boardId);
+  if (!card.success || !board.success) return { error: "Invalid request." };
+  const db = await createSupabaseServerClient();
+  const result = await moveCardToBoard(db, card.data, board.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, card.data), columnName: result.data.columnName };
 }
 
 export async function archiveCardAction(id: string): Promise<QuickActionResult> {

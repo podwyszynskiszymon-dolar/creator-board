@@ -24,6 +24,7 @@ import {
   deleteChecklistItemAction,
   deleteLinkAction,
   moveCardAction,
+  moveCardToBoardAction,
   removeTagFromCardAction,
   updateCardAction,
   updateChecklistItemAction,
@@ -33,6 +34,9 @@ import { CardPhotos } from "./card-photos";
 import type { TagInfo } from "./card-tile";
 
 type ColumnOption = { id: string; name: string };
+
+/** Select value meaning "the inbox" (not a real id, so it can never clash with one). */
+const INBOX = "inbox";
 
 const PRIORITY_LABEL: Record<Priority, string> = { none: "No priority", low: "Low", medium: "Medium", high: "High" };
 const PRIORITY_DOT: Record<Priority, string> = {
@@ -84,10 +88,14 @@ export function CardPanel({
   card,
   columns,
   tags,
+  boards = [],
 }: {
   card: CardDetail;
+  /** The board's columns (empty for an inbox card). */
   columns: ColumnOption[];
   tags: TagInfo[];
+  /** Boards an inbox card can be moved to (only used in the inbox). */
+  boards?: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -157,15 +165,41 @@ export function CardPanel({
 
             {/* One row of three equal fields from tablet width up; stacked on phones. */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Field label="Column" htmlFor="card-column">
-                <AppSelect
-                  id="card-column"
-                  key={`column:${card.columnId}`}
-                  defaultValue={card.columnId ?? ""}
-                  options={columns.map((column) => ({ value: column.id, label: column.name }))}
-                  onValueChange={(columnId) => save(() => moveCardAction(card.id, card.boardId, columnId, 1000))}
-                />
-              </Field>
+              {card.boardId === null ? (
+                // An inbox card picks a BOARD; it lands in that board's first column.
+                <Field label="Board" htmlFor="card-column">
+                  <AppSelect
+                    id="card-column"
+                    defaultValue={INBOX}
+                    options={[
+                      { value: INBOX, label: "Inbox" },
+                      ...boards.map((board) => ({ value: board.id, label: board.name })),
+                    ]}
+                    onValueChange={(boardId) => {
+                      const board = boards.find((b) => b.id === boardId);
+                      if (board) run(() => moveCardToBoardAction(card.id, board.id), `"${card.title}" moved to ${board.name}.`, close);
+                    }}
+                  />
+                </Field>
+              ) : (
+                <Field label="Column" htmlFor="card-column">
+                  <AppSelect
+                    id="card-column"
+                    key={`column:${card.columnId}`}
+                    defaultValue={card.columnId ?? ""}
+                    options={[
+                      ...columns.map((column) => ({ value: column.id, label: column.name })),
+                      { value: INBOX, label: "Inbox" },
+                    ]}
+                    onValueChange={(columnId) =>
+                      columnId === INBOX
+                        ? // Leaving the board is a bigger change: a toast with Undo (tags are removed too).
+                          run(() => moveCardAction(card.id, null, null, 1000), `"${card.title}" moved to the inbox.`, close)
+                        : save(() => moveCardAction(card.id, card.boardId, columnId, 1000))
+                    }
+                  />
+                </Field>
+              )}
 
               <Field label="Priority" htmlFor="card-priority">
                 <AppSelect
@@ -204,7 +238,11 @@ export function CardPanel({
 
             <Field label="Tags">
               {tags.length === 0 ? (
-                <p className="text-sm text-muted-foreground">This board has no tags yet (Board settings → Tags).</p>
+                <p className="text-sm text-muted-foreground">
+                  {card.boardId === null
+                    ? "Tags belong to a board: move the card to a board to tag it."
+                    : "This board has no tags yet (Board settings → Tags)."}
+                </p>
               ) : (
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Tags">
                   {tags.map((tag) => {

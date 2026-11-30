@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { positionAfterMove, positionBetween, positionForIndex } from "@/lib/positions";
+import { positionAfterMove, positionBetween, positionForIndex, tooCloseToInsert } from "@/lib/positions";
 
 describe("positionForIndex", () => {
   // The other items (the dragged one is already removed).
@@ -43,5 +43,19 @@ describe("positionAfterMove", () => {
   it("returns null at the edges", () => {
     expect(positionAfterMove(list, 0, "up")).toBeNull();
     expect(positionAfterMove(list, 3, "down")).toBeNull();
+  });
+});
+
+describe("tooCloseToInsert", () => {
+  it("is false for normal gaps and at the ends of the list", () => {
+    expect(tooCloseToInsert([1000, 2000], 1)).toBe(false);
+    expect(tooCloseToInsert([1000, 1000.0000001], 0)).toBe(false);
+    expect(tooCloseToInsert([1000, 1000.0000001], 2)).toBe(false);
+    expect(tooCloseToInsert([], 0)).toBe(false);
+  });
+
+  it("is true when the neighbours are almost equal", () => {
+    expect(tooCloseToInsert([1000, 1000.0000001], 1)).toBe(true);
+    expect(tooCloseToInsert([5, 5], 1)).toBe(true);
   });
 });

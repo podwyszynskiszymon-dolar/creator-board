@@ -2,7 +2,7 @@ import "server-only";
 
 import type { z } from "zod";
 
-import { POSITION_STEP, positionForIndex } from "@/lib/positions";
+import { POSITION_STEP, positionForIndex, tooCloseToInsert } from "@/lib/positions";
 import type {
   addChecklistItemSchema,
   addLinkSchema,
@@ -65,14 +65,25 @@ export type CardDetail = {
 const NOT_FOUND = { message: "CB_NOT_FOUND" };
 
 /** All active cards of a board, in column order. */
-export async function listBoardCards(db: Db, boardId: string): Promise<Result<CardSummary[]>> {
-  const { data, error } = await db
+export function listBoardCards(db: Db, boardId: string): Promise<Result<CardSummary[]>> {
+  return listCards(db, boardId);
+}
+
+/** All active cards in the inbox (cards on no board), oldest first. */
+export function listInboxCards(db: Db): Promise<Result<CardSummary[]>> {
+  return listCards(db, null);
+}
+
+/** Card tiles of one board, or of the inbox when boardId is null. */
+async function listCards(db: Db, boardId: string | null): Promise<Result<CardSummary[]>> {
+  let query = db
     .from("cards")
     .select(
       "id, column_id, title, priority, due_date, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id), card_photos(thumb_path)",
     )
-    .eq("board_id", boardId)
-    .is("archived_at", null)
+    .is("archived_at", null);
+  query = boardId === null ? query.is("board_id", null) : query.eq("board_id", boardId);
+  const { data, error } = await query
     .order("position")
     // Only the first photo of each card is needed (the cover).
     .order("position", { referencedTable: "card_photos" })
@@ -203,22 +214,55 @@ export async function updateCard(db: Db, input: z.output<typeof updateCardSchema
  * changes board (tags belong to a board), all as one undoable step.
  */
 export async function moveCard(db: Db, input: z.output<typeof moveCardSchema>): Promise<Result<null>> {
-  let query = db.from("cards").select("id, position").is("archived_at", null).neq("id", input.id).order("position");
-  query = input.columnId === null ? query.is("board_id", null) : query.eq("column_id", input.columnId);
-  const { data: others, error: listError } = await query;
-  if (listError) return { ok: false, error: friendlyDbError(listError) };
+  let others = await otherPositions(db, input.id, input.columnId);
+  if (!others.ok) return others;
+
+  // Dragging again and again between the same two cards halves the gap each
+  // time; when it gets too small, number the list 1000, 2000, ... again first.
+  if (tooCloseToInsert(others.data, input.toIndex)) {
+    // The generated types do not show that null (= the inbox) is allowed; the SQL function accepts it.
+    const { error: renumberError } = await db.rpc("renumber_cards", { p_column_id: input.columnId as string });
+    if (renumberError) return { ok: false, error: friendlyDbError(renumberError) };
+    others = await otherPositions(db, input.id, input.columnId);
+    if (!others.ok) return others;
+  }
 
   const { error } = await db.rpc("move_card", {
     p_card_id: input.id,
+    // null + null = the inbox (allowed by the SQL function; the generated types say string).
     p_board_id: input.boardId as string,
     p_column_id: input.columnId as string,
-    p_position: positionForIndex(
-      others.map((c) => c.position),
-      input.toIndex,
-    ),
+    p_position: positionForIndex(others.data, input.toIndex),
   });
   if (error) return { ok: false, error: friendlyDbError(error) };
   return { ok: true, data: null };
+}
+
+/** Positions of the other cards in a column (or the inbox), in order. */
+async function otherPositions(db: Db, cardId: string, columnId: string | null): Promise<Result<number[]>> {
+  let query = db.from("cards").select("position").is("archived_at", null).neq("id", cardId).order("position");
+  query = columnId === null ? query.is("board_id", null) : query.eq("column_id", columnId);
+  const { data, error } = await query;
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: data.map((card) => card.position) };
+}
+
+/** Moves a card to the bottom of a board's first column (e.g. from the inbox). */
+export async function moveCardToBoard(db: Db, cardId: string, boardId: string): Promise<Result<{ columnName: string }>> {
+  const { data: column, error } = await db
+    .from("board_columns")
+    .select("id, name")
+    .eq("board_id", boardId)
+    .order("position")
+    .limit(1)
+    .maybeSingle();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (!column) return { ok: false, error: friendlyDbError(NOT_FOUND) };
+
+  // toIndex past the end = the bottom of the column (positionForIndex clamps it).
+  const moved = await moveCard(db, { id: cardId, boardId, columnId: column.id, toIndex: 1000 });
+  if (!moved.ok) return moved;
+  return { ok: true, data: { columnName: column.name } };
 }
 
 /** Hides a card; nothing is deleted and it can be undone or restored later. */
