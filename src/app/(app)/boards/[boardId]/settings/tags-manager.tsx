@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRef, type FormEvent, type KeyboardEvent } from "react";
 
+import { AppSelect, type SelectOption } from "@/components/app-select";
 import { DOT_COLOR } from "@/components/board-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,8 +15,11 @@ import { createTagAction, deleteTagAction, updateTagAction } from "./structure-a
 
 type Tag = { id: string; name: string; color: string };
 
-const SELECT =
-  "h-10 rounded-lg border border-input bg-transparent px-2 text-sm capitalize outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8";
+const COLOR_OPTIONS: SelectOption[] = PALETTE.map((color) => ({
+  value: color,
+  label: color.charAt(0).toUpperCase() + color.slice(1),
+  dot: DOT_COLOR[color],
+}));
 
 function Swatch({ color }: { color: string }) {
   const known = (PALETTE as readonly string[]).includes(color);
@@ -31,7 +35,7 @@ function Swatch({ color }: { color: string }) {
 export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] }) {
   const { run, pending } = useQuickAction();
   const newName = useRef<HTMLInputElement>(null);
-  const newColor = useRef<HTMLSelectElement>(null);
+  const newColor = useRef<string>("slate");
 
   function rename(tag: Tag, value: string) {
     const name = value.trim();
@@ -50,7 +54,7 @@ export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] })
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = newName.current?.value.trim() ?? "";
-    const color = newColor.current?.value ?? "slate";
+    const color = newColor.current;
     if (!name) return;
     run(() => createTagAction(boardId, name, color), `Tag "${name}" added.`, () => {
       if (newName.current) newName.current.value = "";
@@ -73,23 +77,17 @@ export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] })
               onKeyDown={(event) => onKeyDown(event, tag)}
               className="h-10 md:h-8"
             />
-            <select
+            <AppSelect
               key={`${tag.id}:${tag.color}`}
               defaultValue={tag.color}
-              aria-label={`Color of tag ${tag.name}`}
+              ariaLabel={`Color of tag ${tag.name}`}
               disabled={pending}
-              onChange={(event) => {
-                const color = event.currentTarget.value;
-                run(() => updateTagAction(tag.id, { color }), `Tag "${tag.name}" is now ${color}.`);
-              }}
-              className={SELECT}
-            >
-              {PALETTE.map((color) => (
-                <option key={color} value={color}>
-                  {color}
-                </option>
-              ))}
-            </select>
+              options={COLOR_OPTIONS}
+              onValueChange={(color) =>
+                run(() => updateTagAction(tag.id, { color }), `Tag "${tag.name}" is now ${color}.`)
+              }
+              className="w-32 shrink-0"
+            />
             <Button
               type="button"
               variant="ghost"
@@ -113,13 +111,15 @@ export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] })
           aria-label="New tag name"
           className="h-10 min-w-40 flex-1 md:h-8"
         />
-        <select ref={newColor} defaultValue="slate" aria-label="New tag color" className={SELECT}>
-          {PALETTE.map((color) => (
-            <option key={color} value={color}>
-              {color}
-            </option>
-          ))}
-        </select>
+        <AppSelect
+          defaultValue="slate"
+          ariaLabel="New tag color"
+          options={COLOR_OPTIONS}
+          onValueChange={(color) => {
+            newColor.current = color;
+          }}
+          className="w-32"
+        />
         <Button type="submit" variant="outline" disabled={pending} className="h-10 md:h-8">
           <Plus aria-hidden="true" /> Add
         </Button>

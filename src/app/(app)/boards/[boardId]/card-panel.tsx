@@ -5,6 +5,7 @@ import { Archive, ExternalLink, Plus, Trash2, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 
+import { AppSelect } from "@/components/app-select";
 import { TagChip } from "@/components/card-badges";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,14 @@ import {
 import type { TagInfo } from "./card-tile";
 
 type ColumnOption = { id: string; name: string };
+
+const PRIORITY_LABEL: Record<Priority, string> = { none: "No priority", low: "Low", medium: "Medium", high: "High" };
+const PRIORITY_DOT: Record<Priority, string> = {
+  none: "bg-muted-foreground/40",
+  low: "bg-blue-500",
+  medium: "bg-amber-500",
+  high: "bg-red-500",
+};
 
 const FIELD =
   "w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -123,37 +132,23 @@ export function CardPanel({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Column" htmlFor="card-column">
-                <select
+                <AppSelect
                   id="card-column"
                   key={`column:${card.columnId}`}
                   defaultValue={card.columnId ?? ""}
-                  onChange={(e) =>
-                    save(() => moveCardAction(card.id, card.boardId, e.currentTarget.value, 1000))
-                  }
-                  className={FIELD}
-                >
-                  {columns.map((column) => (
-                    <option key={column.id} value={column.id}>
-                      {column.name}
-                    </option>
-                  ))}
-                </select>
+                  options={columns.map((column) => ({ value: column.id, label: column.name }))}
+                  onValueChange={(columnId) => save(() => moveCardAction(card.id, card.boardId, columnId, 1000))}
+                />
               </Field>
 
               <Field label="Priority" htmlFor="card-priority">
-                <select
+                <AppSelect
                   id="card-priority"
                   key={`priority:${card.priority}`}
                   defaultValue={card.priority}
-                  onChange={(e) => update({ priority: e.currentTarget.value as Priority })}
-                  className={cn(FIELD, "capitalize")}
-                >
-                  {PRIORITIES.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
+                  options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p], dot: PRIORITY_DOT[p] }))}
+                  onValueChange={(priority) => update({ priority: priority as Priority })}
+                />
               </Field>
 
               <Field label="Due date" htmlFor="card-due">
