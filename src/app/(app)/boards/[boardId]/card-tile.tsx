@@ -45,9 +45,6 @@ export function CardTile({ card, tags }: { card: CardSummary; tags: Map<string, 
           </div>
         )}
         <h3 className="pr-6 text-sm leading-snug font-medium break-words">{card.title}</h3>
-        {card.descriptionPreview && (
-          <p className="line-clamp-2 text-xs text-muted-foreground">{card.descriptionPreview}</p>
-        )}
         {hasFooter && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <PriorityPill priority={card.priority} />

@@ -130,7 +130,8 @@ export function CardPanel({
               className="w-full resize-none rounded-md bg-transparent px-1 text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* One row of three equal fields from tablet width up; stacked on phones. */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="Column" htmlFor="card-column">
                 <AppSelect
                   id="card-column"
@@ -152,19 +153,28 @@ export function CardPanel({
               </Field>
 
               <Field label="Due date" htmlFor="card-due">
-                <div className="flex gap-2">
+                {/* Same height and width as the dropdowns; the clear button sits inside the field. */}
+                <div className="relative">
                   <input
                     id="card-due"
                     type="date"
                     key={`due:${card.dueDate}`}
                     defaultValue={card.dueDate ?? ""}
                     onChange={(e) => update({ dueDate: e.currentTarget.value || null })}
-                    className={FIELD}
+                    className={cn(
+                      "h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9",
+                      card.dueDate && "pr-8",
+                    )}
                   />
                   {card.dueDate && (
-                    <Button variant="ghost" size="icon" aria-label="Clear due date" onClick={() => update({ dueDate: null })}>
-                      <X aria-hidden="true" />
-                    </Button>
+                    <button
+                      type="button"
+                      aria-label="Clear due date"
+                      onClick={() => update({ dueDate: null })}
+                      className="absolute top-1/2 right-1.5 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <X className="size-3.5" aria-hidden="true" />
+                    </button>
                   )}
                 </div>
               </Field>

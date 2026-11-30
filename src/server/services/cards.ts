@@ -27,12 +27,11 @@ import type { Db } from "./boards";
 
 type Priority = Database["public"]["Enums"]["priority"];
 
-/** What a card tile on the board needs (no full description: less data sent). */
+/** What a card tile on the board needs (no description: it is shown only in the panel). */
 export type CardSummary = {
   id: string;
   columnId: string | null;
   title: string;
-  descriptionPreview: string;
   priority: Priority;
   dueDate: string | null;
   blocked: boolean;
@@ -57,7 +56,6 @@ export type CardDetail = {
   updatedAt: string;
 };
 
-const PREVIEW_LENGTH = 160;
 const NOT_FOUND = { message: "CB_NOT_FOUND" };
 
 /** All active cards of a board, in column order. */
@@ -65,7 +63,7 @@ export async function listBoardCards(db: Db, boardId: string): Promise<Result<Ca
   const { data, error } = await db
     .from("cards")
     .select(
-      "id, column_id, title, description, priority, due_date, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id)",
+      "id, column_id, title, priority, due_date, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id)",
     )
     .eq("board_id", boardId)
     .is("archived_at", null)
@@ -78,7 +76,6 @@ export async function listBoardCards(db: Db, boardId: string): Promise<Result<Ca
       id: card.id,
       columnId: card.column_id,
       title: card.title,
-      descriptionPreview: card.description.slice(0, PREVIEW_LENGTH),
       priority: card.priority,
       dueDate: card.due_date,
       blocked: card.blocked_reason !== null,

@@ -21,7 +21,7 @@ import { deleteColumnAction, deleteColumnMovingCardsAction, updateColumnAction }
  * "+ Add card" at the bottom of a column. Enter adds the card and keeps the
  * field open for the next one; Escape closes it.
  */
-function AddCardForm({ boardId, columnId }: { boardId: string; columnId: string }) {
+function AddCardForm({ boardId, columnId, empty }: { boardId: string; columnId: string; empty: boolean }) {
   const [open, setOpen] = useState(false);
   const { run, pending } = useQuickAction();
   const input = useRef<HTMLTextAreaElement>(null);
@@ -36,6 +36,23 @@ function AddCardForm({ boardId, columnId }: { boardId: string; columnId: string 
         input.current.focus();
       }
     });
+  }
+
+  // Empty column: the "Add card" button sits inside the "No cards yet" box.
+  if (!open && empty) {
+    return (
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-current/15 px-3 py-5 text-center text-muted-foreground">
+        <Sparkles className="size-5 opacity-60" aria-hidden="true" />
+        <p className="text-xs">No cards yet</p>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex items-center gap-1.5 rounded-lg bg-background/80 px-3 py-1.5 text-sm font-medium text-foreground shadow-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Plus className="size-4" aria-hidden="true" /> Add card
+        </button>
+      </div>
+    );
   }
 
   if (!open) {
@@ -204,7 +221,7 @@ export function ColumnView({
           }
         />
       </h2>
-      {cards.length > 0 ? (
+      {cards.length > 0 && (
         <ul className="flex flex-col gap-2.5">
           {cards.map((card) => (
             <li key={card.id}>
@@ -212,13 +229,8 @@ export function ColumnView({
             </li>
           ))}
         </ul>
-      ) : (
-        <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-current/15 px-3 py-5 text-center text-muted-foreground">
-          <Sparkles className="size-5 opacity-60" aria-hidden="true" />
-          <p className="text-xs">No cards yet</p>
-        </div>
       )}
-      <AddCardForm boardId={boardId} columnId={column.id} />
+      <AddCardForm boardId={boardId} columnId={column.id} empty={cards.length === 0} />
     </section>
   );
 }
