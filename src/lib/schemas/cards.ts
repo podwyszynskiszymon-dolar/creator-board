@@ -115,3 +115,25 @@ export const updateLinkSchema = z.object({
 });
 
 export const cardTagSchema = z.object({ cardId: idSchema, tagId: idSchema });
+
+// --- Photos -------------------------------------------------------------------
+// The same limits are checked by the database (card_photos) and the storage bucket.
+
+export const PHOTO_BUCKET = "card-photos";
+export const MAX_PHOTOS_PER_CARD = 3;
+/** Largest side, in pixels, of a stored photo (it is resized in the browser first). */
+export const MAX_PHOTO_SIDE = 2000;
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+/** File types accepted from the user's device (every photo is then re-saved as WebP). */
+export const PHOTO_INPUT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+const photoSideSchema = z.int().min(1).max(MAX_PHOTO_SIDE);
+
+/** Sent by the browser after both files are uploaded. */
+export const finishPhotoSchema = z.strictObject({
+  cardId: idSchema,
+  photoId: idSchema,
+  width: photoSideSchema,
+  height: photoSideSchema,
+  sizeBytes: z.int().min(1).max(MAX_PHOTO_BYTES),
+});

@@ -29,6 +29,7 @@ import {
   updateChecklistItemAction,
 } from "../../cards/actions";
 
+import { CardPhotos } from "./card-photos";
 import type { TagInfo } from "./card-tile";
 
 type ColumnOption = { id: string; name: string };
@@ -261,6 +262,7 @@ export function CardPanel({
               />
             </Field>
 
+            <CardPhotos cardId={card.id} photos={card.photos} />
             <Checklist card={card} />
             <Links card={card} />
     </PanelShell>

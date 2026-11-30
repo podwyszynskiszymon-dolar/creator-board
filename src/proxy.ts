@@ -32,7 +32,8 @@ export async function proxy(request: NextRequest) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     // Dev tooling injects inline styles; production only allows nonce'd styles.
     `style-src 'self' ${isDev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
-    "img-src 'self' blob: data:",
+    // Card photos are shown through short-lived signed links from Supabase Storage.
+    `img-src 'self' blob: data: ${supabaseHttp}`,
     "font-src 'self'",
     `connect-src 'self' ${supabaseHttp} ${supabaseWs}`,
     "object-src 'none'",

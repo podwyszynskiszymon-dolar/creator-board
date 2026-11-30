@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import { MAX_PHOTOS_PER_CARD, PHOTO_BUCKET } from "@/lib/schemas/cards";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
@@ -18,8 +19,6 @@ import type { Db } from "./boards";
  * Viewing uses signed links that expire after an hour.
  */
 
-export const PHOTO_BUCKET = "card-photos";
-export const MAX_PHOTOS_PER_CARD = 3;
 const LINK_SECONDS = 60 * 60;
 
 function pathsFor(userId: string, cardId: string, photoId: string) {
@@ -43,7 +42,7 @@ export async function prepareUpload(db: Db, userId: string, cardId: string): Pro
     .select("id", { count: "exact", head: true })
     .eq("card_id", cardId);
   if (countError) return { ok: false, error: friendlyDbError(countError) };
-  if ((count ?? 0) >= MAX_PHOTOS_PER_CARD) return { ok: false, error: "A card can have at most 3 photos." };
+  if ((count ?? 0) >= MAX_PHOTOS_PER_CARD) return { ok: false, error: `A card can have at most ${MAX_PHOTOS_PER_CARD} photos.` };
 
   const photoId = randomUUID();
   const { path, thumbPath } = pathsFor(userId, cardId, photoId);
@@ -133,13 +132,33 @@ export async function deletePhoto(db: Db, photoId: string): Promise<Result<null>
   return { ok: true, data: null };
 }
 
-/**
- * Before cards are deleted for good, remove their photo files from storage
- * (the database rows go with the cards, but files are not part of the database).
+/*
+ * Permanent deletes: the photo ROWS go with their card (foreign key cascade),
+ * but the FILES are not part of the database. So: collect the file paths
+ * first, delete in the database, and only then remove the files, so a failed
+ * delete never leaves a card pointing at missing files.
  */
-export async function removePhotoFilesOfCards(db: Db, cardIds: string[]): Promise<void> {
-  if (cardIds.length === 0) return;
-  const { data } = await db.from("card_photos").select("path, thumb_path").in("card_id", cardIds);
-  const paths = (data ?? []).flatMap((photo) => [photo.path, photo.thumb_path]);
-  if (paths.length > 0) await db.storage.from(PHOTO_BUCKET).remove(paths);
+
+type PhotoRow = { path: string; thumb_path: string };
+const toPaths = (rows: PhotoRow[] | null) => (rows ?? []).flatMap((photo) => [photo.path, photo.thumb_path]);
+
+export async function photoFilesOfCard(db: Db, cardId: string): Promise<string[]> {
+  const { data } = await db.from("card_photos").select("path, thumb_path").eq("card_id", cardId);
+  return toPaths(data);
+}
+
+/** All photo files of a board's cards (archived cards included). */
+export async function photoFilesOfBoard(db: Db, boardId: string): Promise<string[]> {
+  const { data } = await db.from("card_photos").select("path, thumb_path, cards!inner(board_id)").eq("cards.board_id", boardId);
+  return toPaths(data);
+}
+
+const REMOVE_BATCH = 100;
+
+/** Best effort: a file that fails to go is logged (path only), not shown to the user. */
+export async function removePhotoFiles(db: Db, paths: string[]): Promise<void> {
+  for (let start = 0; start < paths.length; start += REMOVE_BATCH) {
+    const { error } = await db.storage.from(PHOTO_BUCKET).remove(paths.slice(start, start + REMOVE_BATCH));
+    if (error) console.error("photo files not removed", { count: paths.length, reason: error.message });
+  }
 }

@@ -37,6 +37,17 @@ export function CardTile({ card, tags }: { card: CardSummary; tags: Map<string, 
         scroll={false}
         className="flex flex-col gap-2 rounded-lg p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
+        {card.coverUrl && (
+          // Cover = the card's first photo, edge to edge at the top of the tile.
+          // Plain <img>: a private, short-lived signed link (see card-photos.tsx).
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={card.coverUrl}
+            alt=""
+            loading="lazy"
+            className="-mx-3 -mt-3 mb-1 aspect-[16/9] w-[calc(100%+1.5rem)] max-w-none object-cover"
+          />
+        )}
         {cardTags.length > 0 && (
           <div className="flex flex-wrap gap-1 pr-6">
             {cardTags.map((tag) => (
@@ -73,7 +84,7 @@ export function CardTile({ card, tags }: { card: CardSummary; tags: Map<string, 
           </div>
         )}
       </Link>
-      <CardMenu cardId={card.id} title={card.title} />
+      <CardMenu cardId={card.id} title={card.title} overPhoto={card.coverUrl !== null} />
     </article>
   );
 }
@@ -82,7 +93,7 @@ const ITEM =
   "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted";
 
 /** "…" on a card: archive, or delete permanently (needs a second click). */
-function CardMenu({ cardId, title }: { cardId: string; title: string }) {
+function CardMenu({ cardId, title, overPhoto }: { cardId: string; title: string; overPhoto: boolean }) {
   const { run, pending } = useQuickAction();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -91,7 +102,11 @@ function CardMenu({ cardId, title }: { cardId: string; title: string }) {
       <Menu.Trigger
         disabled={pending}
         aria-label={`Options for card ${title}`}
-        className="absolute top-2 right-2 flex size-8 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring data-popup-open:bg-muted data-popup-open:opacity-100 md:size-6 md:opacity-0 md:group-hover:opacity-100"
+        className={cn(
+          "absolute top-2 right-2 flex size-8 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring data-popup-open:bg-muted data-popup-open:opacity-100 md:size-6 md:opacity-0 md:group-hover:opacity-100",
+          // On a cover photo the button gets its own background so it stays readable.
+          overPhoto && "bg-card/80 text-foreground backdrop-blur-sm",
+        )}
       >
         <MoreHorizontal className="size-4" aria-hidden="true" />
       </Menu.Trigger>

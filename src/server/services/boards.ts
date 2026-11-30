@@ -8,6 +8,8 @@ import type { createBoardSchema, moveSchema, reorderSchema, updateBoardSchema } 
 import type { Database } from "@/server/db/database.types";
 import { friendlyDbError, type Result } from "@/server/errors";
 
+import { photoFilesOfBoard, removePhotoFiles } from "./photos";
+
 /**
  * Board business logic, shared by the web app (Server Actions) and later by
  * Claude's MCP tools. Every function receives a Supabase client that acts as
@@ -106,8 +108,10 @@ export async function reorderBoard(db: Db, input: z.output<typeof reorderSchema>
  * history (database function public.delete_permanently). Cannot be undone.
  */
 export async function deleteBoardPermanently(db: Db, id: string): Promise<Result<null>> {
+  const photoFiles = await photoFilesOfBoard(db, id);
   const { error } = await db.rpc("delete_permanently", { p_entity_type: "board", p_id: id });
   if (error) return { ok: false, error: friendlyDbError(error) };
+  await removePhotoFiles(db, photoFiles);
   return { ok: true, data: null };
 }
 

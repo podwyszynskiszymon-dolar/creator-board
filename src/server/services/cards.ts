@@ -17,6 +17,7 @@ import type { Database } from "@/server/db/database.types";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
+import { photoFilesOfCard, removePhotoFiles, signedUrls } from "./photos";
 
 /**
  * Card business logic, shared by the web app and (later) Claude's MCP tools.
@@ -39,7 +40,11 @@ export type CardSummary = {
   checklistDone: number;
   checklistTotal: number;
   linkCount: number;
+  /** Short-lived link to the small version of the first photo, shown as the tile cover. */
+  coverUrl: string | null;
 };
+
+export type CardPhoto = { id: string; url: string; thumbUrl: string; width: number; height: number };
 
 export type CardDetail = {
   id: string;
@@ -53,6 +58,7 @@ export type CardDetail = {
   tagIds: string[];
   checklist: { id: string; text: string; done: boolean }[];
   links: { id: string; url: string; label: string | null }[];
+  photos: CardPhoto[];
   updatedAt: string;
 };
 
@@ -63,12 +69,21 @@ export async function listBoardCards(db: Db, boardId: string): Promise<Result<Ca
   const { data, error } = await db
     .from("cards")
     .select(
-      "id, column_id, title, priority, due_date, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id)",
+      "id, column_id, title, priority, due_date, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id), card_photos(thumb_path)",
     )
     .eq("board_id", boardId)
     .is("archived_at", null)
-    .order("position");
+    .order("position")
+    // Only the first photo of each card is needed (the cover).
+    .order("position", { referencedTable: "card_photos" })
+    .limit(1, { referencedTable: "card_photos" });
   if (error) return { ok: false, error: friendlyDbError(error) };
+
+  // One request signs all cover links at once.
+  const covers = await signedUrls(
+    db,
+    data.flatMap((card) => card.card_photos.map((photo) => photo.thumb_path)),
+  );
 
   return {
     ok: true,
@@ -83,6 +98,7 @@ export async function listBoardCards(db: Db, boardId: string): Promise<Result<Ca
       checklistDone: card.checklist_items.filter((item) => item.done).length,
       checklistTotal: card.checklist_items.length,
       linkCount: card.card_links.length,
+      coverUrl: covers.get(card.card_photos[0]?.thumb_path ?? "") ?? null,
     })),
   };
 }
@@ -92,15 +108,27 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
   const { data, error } = await db
     .from("cards")
     .select(
-      "id, board_id, column_id, title, description, priority, due_date, blocked_reason, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position)",
+      "id, board_id, column_id, title, description, priority, due_date, blocked_reason, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_photos(id, path, thumb_path, width, height, position)",
     )
     .eq("id", id)
     .is("archived_at", null)
     .order("position", { referencedTable: "checklist_items" })
     .order("position", { referencedTable: "card_links" })
+    .order("position", { referencedTable: "card_photos" })
     .maybeSingle();
   if (error) return { ok: false, error: friendlyDbError(error) };
   if (!data) return { ok: true, data: null };
+
+  const links = await signedUrls(
+    db,
+    data.card_photos.flatMap((photo) => [photo.path, photo.thumb_path]),
+  );
+  // A photo whose link could not be made is left out rather than shown broken.
+  const photos = data.card_photos.flatMap((photo) => {
+    const url = links.get(photo.path);
+    const thumbUrl = links.get(photo.thumb_path);
+    return url && thumbUrl ? [{ id: photo.id, url, thumbUrl, width: photo.width, height: photo.height }] : [];
+  });
 
   return {
     ok: true,
@@ -116,6 +144,7 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
       tagIds: data.card_tags.map((t) => t.tag_id),
       checklist: data.checklist_items.map(({ id: itemId, text, done }) => ({ id: itemId, text, done })),
       links: data.card_links.map(({ id: linkId, url, label }) => ({ id: linkId, url, label })),
+      photos,
       updatedAt: data.updated_at,
     },
   };
@@ -205,10 +234,12 @@ export async function archiveCard(db: Db, id: string): Promise<Result<null>> {
   return { ok: true, data: null };
 }
 
-/** Deletes a card and its history for good (database function). Cannot be undone. */
+/** Deletes a card, its photos and its history for good. Cannot be undone. */
 export async function deleteCardPermanently(db: Db, id: string): Promise<Result<null>> {
+  const photoFiles = await photoFilesOfCard(db, id);
   const { error } = await db.rpc("delete_permanently", { p_entity_type: "card", p_id: id });
   if (error) return { ok: false, error: friendlyDbError(error) };
+  await removePhotoFiles(db, photoFiles);
   return { ok: true, data: null };
 }
 
