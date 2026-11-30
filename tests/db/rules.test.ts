@@ -377,6 +377,53 @@ describe("deleting a column that has cards", () => {
   });
 });
 
+describe("card photos", () => {
+  async function addPhoto(user: string, cardId: string, n: number) {
+    return asUser(user, (db) =>
+      db.query(
+        `insert into public.card_photos (card_id, path, thumb_path, width, height, size_bytes)
+         values ($1, $2, $3, 800, 600, 1000)`,
+        [cardId, `${user}/${cardId}/p${n}.webp`, `${user}/${cardId}/p${n}_thumb.webp`],
+      ),
+    );
+  }
+
+  it("allows 3 photos per card and refuses the 4th", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null);
+    for (const n of [1, 2, 3]) await addPhoto(user, card.id, n);
+    await expect(addPhoto(user, card.id, 4)).rejects.toThrow(/CB_LIMIT_PHOTOS/);
+  });
+
+  it("refuses file paths outside the owner's own card folder", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null);
+    await expect(
+      asUser(user, (db) =>
+        db.query(
+          `insert into public.card_photos (card_id, path, thumb_path, width, height, size_bytes)
+           values ($1, 'someone-else/x.webp', 'someone-else/x_thumb.webp', 10, 10, 10)`,
+          [card.id],
+        ),
+      ),
+    ).rejects.toThrow(/card_photos_path_owner/);
+  });
+
+  it("hides photos from other users and removes them with the card", async () => {
+    const owner = await newUser();
+    const other = await newUser();
+    const card = await addCard(owner, null, null);
+    await addPhoto(owner, card.id, 1);
+
+    const seen = await asUser(other, (db) => db.query("select 1 from public.card_photos where card_id = $1", [card.id]));
+    expect(seen.rowCount).toBe(0);
+
+    await asUser(owner, (db) => db.query("select public.delete_permanently('card', $1)", [card.id]));
+    const left = await asAdmin((db) => db.query("select 1 from public.card_photos where card_id = $1", [card.id]));
+    expect(left.rowCount).toBe(0);
+  });
+});
+
 describe("create_board", () => {
   it("creates a board with 5 default columns as one undoable step", async () => {
     const user = await newUser();

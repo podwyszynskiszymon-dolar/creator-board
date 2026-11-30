@@ -12,6 +12,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "17.1"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       activity_log: {
@@ -176,6 +201,53 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "card_links_card_id_user_id_fkey"
+            columns: ["card_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      card_photos: {
+        Row: {
+          card_id: string
+          created_at: string
+          height: number
+          id: string
+          path: string
+          position: number
+          size_bytes: number
+          thumb_path: string
+          user_id: string
+          width: number
+        }
+        Insert: {
+          card_id: string
+          created_at?: string
+          height: number
+          id?: string
+          path: string
+          position?: number
+          size_bytes: number
+          thumb_path: string
+          user_id?: string
+          width: number
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          height?: number
+          id?: string
+          path?: string
+          position?: number
+          size_bytes?: number
+          thumb_path?: string
+          user_id?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_photos_card_id_user_id_fkey"
             columns: ["card_id", "user_id"]
             isOneToOne: false
             referencedRelation: "cards"
@@ -592,6 +664,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       actor: ["user", "claude"],
