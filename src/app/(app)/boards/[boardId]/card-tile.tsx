@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { BlockedBadge, DueDateChip, PriorityPill, TagChip } from "@/components/card-badges";
 import { useQuickAction } from "@/components/use-quick-action";
+import { PRIORITY_EDGE } from "@/lib/palette-styles";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 
@@ -26,7 +27,10 @@ export function CardTile({ card, tags }: { card: CardSummary; tags: Map<string, 
   return (
     <article
       data-card-id={card.id}
-      className="group relative rounded-lg border bg-card text-card-foreground shadow-xs transition-colors hover:border-primary/40"
+      className={cn(
+        "group relative overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        PRIORITY_EDGE[card.priority],
+      )}
     >
       <Link
         href={`?card=${card.id}`}

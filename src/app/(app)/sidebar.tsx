@@ -10,6 +10,7 @@ import { BoardIcon } from "@/components/board-icon";
 import { DragHandle, SortableArea, useSortableItem } from "@/components/sortable";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
+import { asPaletteColor, ICON_TILE, NAV_ACTIVE } from "@/lib/palette-styles";
 import { cn } from "@/lib/utils";
 
 import { logout } from "./actions";
@@ -190,6 +191,7 @@ function SortableBoardItem({
   onNavigate: () => void;
 }) {
   const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(board.id);
+  const color = asPaletteColor(board.color);
   return (
     <li
       ref={ref}
@@ -197,8 +199,20 @@ function SortableBoardItem({
       className={cn("group relative flex items-center", isDragging && "z-10 rounded-md bg-background shadow-md")}
     >
       <div className="min-w-0 flex-1">
-        <NavLink href={`/boards/${board.id}`} active={active} onNavigate={onNavigate}>
-          <BoardIcon icon={board.icon} color={board.color} />
+        <NavLink
+          href={`/boards/${board.id}`}
+          active={active}
+          onNavigate={onNavigate}
+          activeClassName={color ? NAV_ACTIVE[color] : undefined}
+        >
+          <span
+            className={cn(
+              "flex size-6 shrink-0 items-center justify-center rounded-md",
+              color ? ICON_TILE[color] : "bg-muted",
+            )}
+          >
+            <BoardIcon icon={board.icon} color={board.color} className="size-3.5 text-current" />
+          </span>
           <span className="truncate">{board.name}</span>
         </NavLink>
       </div>
@@ -216,11 +230,14 @@ function NavLink({
   href,
   active,
   onNavigate,
+  activeClassName,
   children,
 }: {
   href: string;
   active: boolean;
   onNavigate: () => void;
+  /** Background when active (defaults to neutral). */
+  activeClassName?: string | undefined;
   children: ReactNode;
 }) {
   return (
@@ -229,8 +246,8 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground/80 transition-colors hover:bg-muted hover:text-foreground",
-        active && "bg-muted font-medium text-foreground",
+        "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-foreground/80 transition-colors hover:bg-muted hover:text-foreground",
+        active && cn("font-medium text-foreground", activeClassName ?? "bg-muted"),
       )}
     >
       {children}

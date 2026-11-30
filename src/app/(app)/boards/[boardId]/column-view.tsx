@@ -1,13 +1,14 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { Check, ChevronRight, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronRight, MoreHorizontal, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { DOT_COLOR } from "@/components/board-icon";
 import { DragHandle, useSortableItem } from "@/components/sortable";
 import { useQuickAction } from "@/components/use-quick-action";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
+import { COLUMN_NEUTRAL, COLUMN_TINT } from "@/lib/palette-styles";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 
@@ -90,20 +91,6 @@ function AddCardForm({ boardId, columnId }: { boardId: string; columnId: string 
 
 export type Column = { id: string; name: string; color: string | null };
 
-/** Colored top edge of a column. Literal class names so Tailwind includes them. */
-const TOP_EDGE: Record<PaletteColor, string> = {
-  slate: "border-t-slate-500",
-  red: "border-t-red-500",
-  orange: "border-t-orange-500",
-  amber: "border-t-amber-500",
-  green: "border-t-green-600",
-  teal: "border-t-teal-600",
-  blue: "border-t-blue-500",
-  indigo: "border-t-indigo-500",
-  violet: "border-t-violet-500",
-  pink: "border-t-pink-500",
-};
-
 function isColor(value: string | null): value is PaletteColor {
   return value !== null && (PALETTE as readonly string[]).includes(value);
 }
@@ -163,13 +150,17 @@ export function ColumnView({
       style={style}
       aria-label={column.name}
       className={cn(
-        "flex w-[85vw] max-w-72 shrink-0 snap-start flex-col gap-3 rounded-xl border bg-background/60 p-3 sm:w-72",
-        color && cn("border-t-4", TOP_EDGE[color]),
+        "flex w-[85vw] max-w-72 shrink-0 snap-start flex-col gap-3 rounded-2xl border p-3 sm:w-72",
+        color ? COLUMN_TINT[color] : COLUMN_NEUTRAL,
         isDragging && "z-10 shadow-lg ring-2 ring-primary/40",
       )}
     >
-      <h2 className="flex items-center gap-1 text-sm font-medium">
+      <h2 className="flex items-center gap-1 text-sm font-semibold">
         <DragHandle label={`Reorder column ${column.name}`} handleRef={handleRef} handleProps={handleProps} />
+        <span
+          aria-hidden="true"
+          className={cn("size-2.5 shrink-0 rounded-full", color ? DOT_COLOR[color] : "bg-muted-foreground/40")}
+        />
         {editing ? (
           <input
             autoFocus
@@ -191,7 +182,7 @@ export function ColumnView({
             {column.name}
           </button>
         )}
-        <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground tabular-nums">
+        <span className="rounded-full bg-background/80 px-2 text-xs font-medium text-muted-foreground tabular-nums">
           <span className="sr-only">Cards: </span>
           {cards.length}
         </span>
@@ -213,13 +204,20 @@ export function ColumnView({
           }
         />
       </h2>
-      <ul className="flex flex-col gap-2">
-        {cards.map((card) => (
-          <li key={card.id}>
-            <CardTile card={card} tags={tags} />
-          </li>
-        ))}
-      </ul>
+      {cards.length > 0 ? (
+        <ul className="flex flex-col gap-2.5">
+          {cards.map((card) => (
+            <li key={card.id}>
+              <CardTile card={card} tags={tags} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-current/15 px-3 py-5 text-center text-muted-foreground">
+          <Sparkles className="size-5 opacity-60" aria-hidden="true" />
+          <p className="text-xs">No cards yet</p>
+        </div>
+      )}
       <AddCardForm boardId={boardId} columnId={column.id} />
     </section>
   );
