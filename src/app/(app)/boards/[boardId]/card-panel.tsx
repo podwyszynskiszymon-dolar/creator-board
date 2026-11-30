@@ -2,7 +2,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Archive, ExternalLink, Plus, Trash2, X } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { AppSelect } from "@/components/app-select";
@@ -11,6 +11,7 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { useQuickAction } from "@/components/use-quick-action";
 import { PRIORITIES, type Priority } from "@/lib/schemas/cards";
+import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardDetail } from "@/server/services/cards";
 
@@ -103,7 +104,9 @@ export function CardPanel({
   const { run, pending } = useQuickAction();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const close = () => router.replace(pathname, { scroll: false });
+  const searchParams = useSearchParams();
+  // Closing keeps the rest of the address (e.g. the board's search and filters).
+  const close = () => router.replace(hrefWith(pathname, searchParams, { card: null }), { scroll: false });
   const update = (changes: Parameters<typeof updateCardAction>[1]) => save(() => updateCardAction(card.id, changes));
 
   return (

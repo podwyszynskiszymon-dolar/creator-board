@@ -83,6 +83,25 @@ describe("row-level security", () => {
     expect(Object.values(counts).every((n) => n === 0)).toBe(true);
   });
 
+  it("board search (the same queries as searchBoardCardIds) never finds another user's cards", async () => {
+    // Title, description and checklist text, like the service does through the REST API.
+    const search = (userId: string) =>
+      asUser(userId, async (db) => {
+        const byTitle = await db.query(
+          "select id from public.cards where board_id = $1 and archived_at is null and title ilike '%secret%'",
+          [aBoard],
+        );
+        const byChecklist = await db.query(
+          `select ci.card_id from public.checklist_items ci join public.cards c on c.id = ci.card_id
+            where c.board_id = $1 and c.archived_at is null and ci.text ilike '%step%'`,
+          [aBoard],
+        );
+        return byTitle.rowCount! + byChecklist.rowCount!; // rowCount is always set for a SELECT
+      });
+    expect(await search(a)).toBe(2); // the owner finds the card by title and by checklist text
+    expect(await search(b)).toBe(0); // another user finds nothing, even knowing the board id
+  });
+
   it("does not let another user change, add to or undo someone else's data", async () => {
     const updated = await asUser(b, (db) => db.query("update public.cards set title = 'hacked' where id = $1", [aCard]));
     expect(updated.rowCount).toBe(0);

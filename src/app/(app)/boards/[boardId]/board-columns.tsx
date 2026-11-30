@@ -21,13 +21,16 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove, horizontalListSortingStrategy, SortableContext, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { Plus } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useLayoutEffect, useMemo, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
 
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuickAction } from "@/components/use-quick-action";
+import { isFiltering, matchesFilters, parseBoardFilters } from "@/lib/board-filters";
 import { columnOf, layoutOf, moveCardInLayout, type Layout } from "@/lib/board-layout";
+import { useToday } from "@/lib/use-today";
 import type { CardSummary } from "@/server/services/cards";
 
 import { moveCardAction } from "../../cards/actions";
@@ -35,6 +38,7 @@ import { reorderColumnAction } from "../actions";
 
 import { CardTile, type TagInfo } from "./card-tile";
 import { ColumnView, type Column } from "./column-view";
+import { FilterBar } from "./filter-bar";
 import { createColumnAction } from "./settings/structure-actions";
 
 /** What a draggable or drop zone is, stored in dnd-kit's `data`. */
@@ -92,16 +96,29 @@ export function BoardColumns({
   columns,
   cards,
   tags,
+  textMatchIds,
 }: {
   boardId: string;
   columns: Column[];
   cards: CardSummary[];
   tags: TagInfo[];
+  /** Ids found by the server's text search, or null when there is no search text. */
+  textMatchIds: string[] | null;
 }) {
   const toast = useToast();
   const [, startTransition] = useTransition();
   const tagMap = useMemo(() => new Map(tags.map((tag) => [tag.id, tag])), [tags]);
   const cardById = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
+
+  // Search and filters come from the address (see filter-bar.tsx).
+  const searchParams = useSearchParams();
+  const filters = useMemo(() => parseBoardFilters(new URLSearchParams(searchParams.toString())), [searchParams]);
+  const filtering = isFiltering(filters);
+  const today = useToday();
+  const visibleIds = useMemo(() => {
+    const textMatches = filters.q ? new Set(textMatchIds ?? []) : null;
+    return new Set(cards.filter((card) => matchesFilters(card, filters, textMatches, today)).map((card) => card.id));
+  }, [cards, filters, textMatchIds, today]);
 
   // Saved state from the server, shown "optimistically" (already moved) while a save runs;
   // React goes back to the server's version by itself when the save ends or fails.
@@ -273,64 +290,77 @@ export function BoardColumns({
   const activeCard = activeCardId ? cardById.get(activeCardId) : undefined;
 
   return (
-    <DndContext
-      id={`board-${boardId}`}
-      sensors={sensors}
-      collisionDetection={collisionDetection}
-      onDragStart={onDragStart}
-      onDragOver={onDragOver}
-      onDragEnd={onDragEnd}
-      onDragCancel={onDragCancel}
-      accessibility={{
-        screenReaderInstructions: {
-          draggable:
-            "To move it, press Space, use the arrow keys, then press Space again to drop it, or Escape to cancel. Enter opens a card.",
-        },
-        announcements: {
-          onDragStart: ({ active }) => `Picked up ${typeOf(active) === "card" ? "card" : "column"} ${nameOf(String(active.id))}.`,
-          onDragOver: ({ active, over }) => {
-            if (!over) return undefined;
-            const id = String(active.id);
-            return typeOf(active) === "card" ? `${nameOf(id)} is ${whereIs(id, layout)}.` : `${nameOf(id)} is at ${columnPosition(String(over.id))}.`;
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <FilterBar filters={filters} tags={tags} matchCount={visibleIds.size} totalCount={cards.length} />
+      <DndContext
+        id={`board-${boardId}`}
+        sensors={sensors}
+        collisionDetection={collisionDetection}
+        onDragStart={onDragStart}
+        onDragOver={onDragOver}
+        onDragEnd={onDragEnd}
+        onDragCancel={onDragCancel}
+        accessibility={{
+          screenReaderInstructions: {
+            draggable:
+              "To move it, press Space, use the arrow keys, then press Space again to drop it, or Escape to cancel. Enter opens a card.",
           },
-          onDragEnd: ({ active }) => `Dropped ${nameOf(String(active.id))}.`,
-          onDragCancel: ({ active }) => `Cancelled. ${nameOf(String(active.id))} was not moved.`,
-        },
-      }}
-    >
-      <SortableContext items={orderedColumns.map((c) => c.id)} strategy={horizontalListSortingStrategy}>
-        {/*
-          Outer box scrolls sideways; the inner row is as wide as its columns
-          (w-max) and centered with mx-auto. So the columns sit in the middle
-          when they fit, and scroll normally (starting at the left) when they don't.
-          "relative" keeps absolutely positioned children (e.g. screen-reader text) inside the scroll area.
-        */}
-        <div className="relative flex flex-1 snap-x snap-mandatory overflow-x-auto pb-2 md:snap-none">
-          <div className="mx-auto flex w-max gap-4">
-            {orderedColumns.map((column) => (
-              <ColumnView
-                key={column.id}
-                column={column}
-                canRemove={orderedColumns.length > 2}
-                cards={(layout[column.id] ?? []).flatMap((id) => cardById.get(id) ?? [])}
-                tags={tagMap}
-                otherColumns={orderedColumns.filter((c) => c.id !== column.id).map(({ id, name }) => ({ id, name }))}
-              />
-            ))}
-            {orderedColumns.length < 12 && <AddColumnTile boardId={boardId} />}
+          announcements: {
+            onDragStart: ({ active }) => `Picked up ${typeOf(active) === "card" ? "card" : "column"} ${nameOf(String(active.id))}.`,
+            onDragOver: ({ active, over }) => {
+              if (!over) return undefined;
+              const id = String(active.id);
+              return typeOf(active) === "card" ? `${nameOf(id)} is ${whereIs(id, layout)}.` : `${nameOf(id)} is at ${columnPosition(String(over.id))}.`;
+            },
+            onDragEnd: ({ active }) => `Dropped ${nameOf(String(active.id))}.`,
+            onDragCancel: ({ active }) => `Cancelled. ${nameOf(String(active.id))} was not moved.`,
+          },
+        }}
+      >
+        {/* While filtering, some cards are hidden, so a drop position among the visible
+            cards could be wrong: dragging (columns and cards) is switched off. */}
+        <SortableContext
+          items={orderedColumns.map((c) => c.id)}
+          strategy={horizontalListSortingStrategy}
+          disabled={filtering}
+        >
+          {/*
+            Outer box scrolls sideways; the inner row is as wide as its columns
+            (w-max) and centered with mx-auto. So the columns sit in the middle
+            when they fit, and scroll normally (starting at the left) when they don't.
+            "relative" keeps absolutely positioned children (e.g. screen-reader text) inside the scroll area.
+          */}
+          <div className="relative flex flex-1 snap-x snap-mandatory overflow-x-auto pb-2 md:snap-none">
+            <div className="mx-auto flex w-max gap-4">
+              {orderedColumns.map((column) => (
+                <ColumnView
+                  key={column.id}
+                  column={column}
+                  canRemove={orderedColumns.length > 2}
+                  cards={(layout[column.id] ?? []).flatMap((id) => {
+                    const card = cardById.get(id);
+                    return card && visibleIds.has(id) ? [card] : [];
+                  })}
+                  filtering={filtering}
+                  tags={tagMap}
+                  otherColumns={orderedColumns.filter((c) => c.id !== column.id).map(({ id, name }) => ({ id, name }))}
+                />
+              ))}
+              {orderedColumns.length < 12 && <AddColumnTile boardId={boardId} />}
+            </div>
           </div>
-        </div>
-      </SortableContext>
-
-      {/* The card that follows the pointer; it floats above the scroll area so it is never cut off. */}
-      <DragOverlay>
-        {activeCard ? (
-          <div className="w-[85vw] max-w-72 rotate-2 cursor-grabbing shadow-xl sm:w-[16.5rem]">
-            <CardTile card={activeCard} tags={tagMap} />
-          </div>
-        ) : null}
-      </DragOverlay>
-    </DndContext>
+        </SortableContext>
+  
+        {/* The card that follows the pointer; it floats above the scroll area so it is never cut off. */}
+        <DragOverlay>
+          {activeCard ? (
+            <div className="w-[85vw] max-w-72 rotate-2 cursor-grabbing shadow-xl sm:w-[16.5rem]">
+              <CardTile card={activeCard} tags={tagMap} />
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+    </div>
   );
 }
 

@@ -5,6 +5,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Check, ChevronRight, MoreHorizontal, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { DOT_COLOR } from "@/components/board-icon";
@@ -12,6 +13,7 @@ import { DragHandle, useSortableItem } from "@/components/sortable";
 import { useQuickAction } from "@/components/use-quick-action";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
 import { COLUMN_NEUTRAL, COLUMN_TINT } from "@/lib/palette-styles";
+import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 
@@ -24,7 +26,7 @@ import { deleteColumnAction, deleteColumnMovingCardsAction, updateColumnAction }
  * data-add-card lets the panel return focus here when it closes.
  */
 function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) {
-  const href = `?new=${columnId}`;
+  const href = hrefWith(usePathname(), useSearchParams(), { new: columnId, card: null });
 
   // Empty column: the "Add card" button sits inside the "No cards yet" box.
   if (empty) {
@@ -74,12 +76,16 @@ export function ColumnView({
   cards,
   tags,
   otherColumns,
+  filtering = false,
 }: {
   column: Column;
   canRemove: boolean;
+  /** The cards to show (while filtering: only the matching ones). */
   cards: CardSummary[];
   tags: Map<string, TagInfo>;
   otherColumns: { id: string; name: string }[];
+  /** A search or filter is active (changes the empty message). */
+  filtering?: boolean;
 }) {
   const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(column.id, { type: "column" });
   const { setNodeRef: setDropRef } = useDroppable({ id: `drop:${column.id}`, data: { type: "column-drop", columnId: column.id } });
@@ -171,7 +177,7 @@ export function ColumnView({
         />
       </h2>
       {/* The card area is also a drop zone, so an empty column accepts cards. */}
-      <SortableContext items={cards.map((card) => card.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext items={cards.map((card) => card.id)} strategy={verticalListSortingStrategy} disabled={filtering}>
         <div ref={setDropRef} className="flex flex-1 flex-col gap-3">
           {cards.length > 0 && (
             <ul className="flex flex-col gap-2.5">
@@ -180,7 +186,12 @@ export function ColumnView({
               ))}
             </ul>
           )}
-          <AddCardLink columnId={column.id} empty={cards.length === 0} />
+          {filtering && cards.length === 0 && (
+            <p className="rounded-xl border border-dashed border-current/15 px-3 py-4 text-center text-xs text-muted-foreground">
+              No matching cards
+            </p>
+          )}
+          <AddCardLink columnId={column.id} empty={!filtering && cards.length === 0} />
         </div>
       </SortableContext>
     </section>

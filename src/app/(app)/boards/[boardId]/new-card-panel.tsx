@@ -1,12 +1,13 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 
 import { AppSelect } from "@/components/app-select";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { prioritySchema, type Priority } from "@/lib/schemas/cards";
+import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 
 import { createCardAction } from "../../cards/actions";
@@ -40,7 +41,8 @@ export function NewCardPanel({
   const titleInput = useRef<HTMLTextAreaElement>(null);
   const descriptionInput = useRef<HTMLTextAreaElement>(null);
 
-  const close = () => router.replace(pathname, { scroll: false });
+  const searchParams = useSearchParams();
+  const close = () => router.replace(hrefWith(pathname, searchParams, { new: null }), { scroll: false });
 
   function create(event: FormEvent) {
     event.preventDefault();
@@ -64,7 +66,7 @@ export function NewCardPanel({
       }
       toast({ message: `Card "${title}" added.`, tone: "default", undoTx: result.undoTx });
       // Open the new card in the full panel, where tags, checklist and links live.
-      if (result.cardId) router.replace(`${pathname}?card=${result.cardId}`, { scroll: false });
+      if (result.cardId) router.replace(hrefWith(pathname, searchParams, { new: null, card: result.cardId }), { scroll: false });
       else close();
     });
   }

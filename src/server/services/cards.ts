@@ -2,6 +2,7 @@ import "server-only";
 
 import type { z } from "zod";
 
+import { containsPattern } from "@/lib/board-filters";
 import { POSITION_STEP, positionForIndex, tooCloseToInsert } from "@/lib/positions";
 import type {
   addChecklistItemSchema,
@@ -72,6 +73,37 @@ export function listBoardCards(db: Db, boardId: string): Promise<Result<CardSumm
 /** All active cards in the inbox (cards on no board), oldest first. */
 export function listInboxCards(db: Db): Promise<Result<CardSummary[]>> {
   return listCards(db, null);
+}
+
+/**
+ * Text search on one board: ids of active cards whose title, description or
+ * checklist text contains `query` (any case). Runs as the user, so row-level
+ * security keeps it to their own cards. Shared with Claude's search tool later.
+ */
+export async function searchBoardCardIds(db: Db, boardId: string, query: string): Promise<Result<string[]>> {
+  const pattern = containsPattern(query);
+  const activeCards = () => db.from("cards").select("id").eq("board_id", boardId).is("archived_at", null);
+
+  const [byTitle, byDescription, byChecklist] = await Promise.all([
+    activeCards().ilike("title", pattern),
+    activeCards().ilike("description", pattern),
+    db
+      .from("checklist_items")
+      .select("card_id, cards!inner(board_id, archived_at)")
+      .eq("cards.board_id", boardId)
+      .is("cards.archived_at", null)
+      .ilike("text", pattern),
+  ]);
+  const error = byTitle.error ?? byDescription.error ?? byChecklist.error;
+  if (error) return { ok: false, error: friendlyDbError(error) };
+
+  // (No error above means data is there; "?? []" only satisfies TypeScript.)
+  const ids = new Set([
+    ...(byTitle.data ?? []).map((card) => card.id),
+    ...(byDescription.data ?? []).map((card) => card.id),
+    ...(byChecklist.data ?? []).map((item) => item.card_id),
+  ]);
+  return { ok: true, data: [...ids] };
 }
 
 /** Card tiles of one board, or of the inbox when boardId is null. */

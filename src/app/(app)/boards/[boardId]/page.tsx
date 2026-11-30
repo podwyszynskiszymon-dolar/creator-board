@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 
 import { BoardIcon } from "@/components/board-icon";
 import { asPaletteColor, COLOR_BAND, ICON_TILE } from "@/lib/palette-styles";
+import { parseBoardFilters, toSearchParams } from "@/lib/board-filters";
 import { idSchema } from "@/lib/schemas/boards";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { getBoard } from "@/server/services/boards";
-import { getCard, listBoardCards } from "@/server/services/cards";
+import { getCard, listBoardCards, searchBoardCardIds } from "@/server/services/cards";
 
 import { BoardColumns } from "./board-columns";
 import { CardPanel } from "./card-panel";
@@ -18,7 +19,8 @@ import { NewCardPanel } from "./new-card-panel";
 export default async function BoardPage({ params, searchParams }: PageProps<"/boards/[boardId]">) {
   await requireUser();
   const { boardId } = await params;
-  const { card: cardParam, new: newParam } = await searchParams;
+  const query = await searchParams;
+  const { card: cardParam, new: newParam } = query;
 
   // A malformed id in the URL is simply "not found" (no database call needed).
   const id = idSchema.safeParse(boardId);
@@ -29,7 +31,13 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
   // Another user's board looks exactly like a missing one (row-level security).
   if (!result.ok || !result.data) notFound();
   const board = result.data;
-  const cards = await listBoardCards(db, board.id);
+  // Text search runs in the database (descriptions and checklists are not loaded for tiles);
+  // the other filters run in the browser on the loaded cards.
+  const { q } = parseBoardFilters(toSearchParams(query));
+  const [cards, textMatches] = await Promise.all([
+    listBoardCards(db, board.id),
+    q ? searchBoardCardIds(db, board.id, q) : null,
+  ]);
   const cardCount = cards.ok ? cards.data.length : 0;
   const boardColor = asPaletteColor(board.color);
 
@@ -80,6 +88,8 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
         columns={board.columns.map(({ id, name, color }) => ({ id, name, color }))}
         cards={cards.ok ? cards.data : []}
         tags={board.tags}
+        // A failed search shows no matches rather than every card.
+        textMatchIds={textMatches ? (textMatches.ok ? textMatches.data : []) : null}
       />
 
       {panelCard && (

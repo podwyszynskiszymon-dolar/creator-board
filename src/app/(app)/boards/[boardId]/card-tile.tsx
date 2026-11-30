@@ -3,11 +3,13 @@
 import { Menu } from "@base-ui/react/menu";
 import { Archive, CheckSquare, Link2, MoreHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { BlockedBadge, DueDateChip, PriorityPill, TagChip } from "@/components/card-badges";
 import { useQuickAction } from "@/components/use-quick-action";
 import { PRIORITY_EDGE } from "@/lib/palette-styles";
+import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 
@@ -29,6 +31,8 @@ export function CardTile({
   /** Drag and drop hooks from the column (left out for the floating copy while dragging). */
   drag?: { ref: (element: HTMLElement | null) => void; props: Record<string, unknown> };
 }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const cardTags = card.tagIds.map((id) => tags.get(id)).filter((t): t is TagInfo => t !== undefined);
   const hasFooter =
     card.priority !== "none" || card.dueDate || card.checklistTotal > 0 || card.linkCount > 0 || card.blocked;
@@ -42,7 +46,8 @@ export function CardTile({
       )}
     >
       <Link
-        href={`?card=${card.id}`}
+        // Keeps the rest of the address (search, filters) while the panel is open.
+        href={hrefWith(pathname, searchParams, { card: card.id, new: null })}
         scroll={false}
         ref={drag?.ref}
         {...drag?.props}

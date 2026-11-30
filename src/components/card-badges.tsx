@@ -1,8 +1,9 @@
 "use client";
 
 import { AlertTriangle, CalendarClock } from "lucide-react";
-import { useSyncExternalStore } from "react";
 
+import { dueState, type DueState } from "@/lib/due-dates";
+import { useToday } from "@/lib/use-today";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
 import type { Priority } from "@/lib/schemas/cards";
 import { cn } from "@/lib/utils";
@@ -56,31 +57,6 @@ export function BlockedBadge() {
 
 // --- Due dates ----------------------------------------------------------------
 
-/**
- * "Today" in the viewer's own time zone. It is only known in the browser, so
- * the server renders the due date without a warning color and the browser adds
- * it right after loading (avoids a server/browser mismatch).
- */
-function todayIso(): string {
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 10);
-}
-const noSubscribe = () => () => {};
-
-function daysBetween(fromIso: string, toIso: string): number {
-  return Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 86_400_000);
-}
-
-export type DueState = "overdue" | "soon" | "later";
-
-export function dueState(dueIso: string, todayIsoValue: string): DueState {
-  const days = daysBetween(todayIsoValue, dueIso);
-  if (days < 0) return "overdue";
-  if (days <= 2) return "soon";
-  return "later";
-}
-
 const DUE_STYLE: Record<DueState, string> = {
   overdue: "bg-red-500/15 text-red-700 dark:text-red-300",
   soon: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
@@ -90,7 +66,8 @@ const DUE_STYLE: Record<DueState, string> = {
 const DUE_LABEL: Record<DueState, string> = { overdue: "Overdue", soon: "Due soon", later: "Due" };
 
 export function DueDateChip({ dueDate }: { dueDate: string }) {
-  const today = useSyncExternalStore(noSubscribe, todayIso, () => null);
+  // null on the server (unknown time zone): the warning color is added in the browser.
+  const today = useToday();
   const state = today ? dueState(dueDate, today) : "later";
   // Fixed format and time zone, so server and browser print the same text.
   const label = new Date(`${dueDate}T00:00:00Z`).toLocaleDateString("en-GB", {
