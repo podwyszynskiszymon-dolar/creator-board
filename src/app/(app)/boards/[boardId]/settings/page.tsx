@@ -11,6 +11,8 @@ import { updateBoardAction } from "../../actions";
 import { BoardForm } from "../../board-form";
 
 import { BoardActions } from "./board-actions";
+import { ColumnsManager } from "./columns-manager";
+import { TagsManager } from "./tags-manager";
 
 export const metadata = { title: "Board settings · Creator Board" };
 
@@ -44,6 +46,22 @@ export default async function BoardSettingsPage({ params }: PageProps<"/boards/[
             submitLabel="Save changes"
             defaults={{ id: board.data.id, name: board.data.name, color: board.data.color, icon: board.data.icon }}
           />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Columns</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ColumnsManager boardId={board.data.id} columns={board.data.columns.map(({ id, name }) => ({ id, name }))} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Tags</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <TagsManager boardId={board.data.id} tags={board.data.tags} />
         </CardContent>
       </Card>
       <Card>

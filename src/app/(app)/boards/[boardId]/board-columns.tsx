@@ -1,13 +1,19 @@
 "use client";
 
 import { arrayMove } from "@dnd-kit/sortable";
-import { useOptimistic, useTransition } from "react";
+import { Plus } from "lucide-react";
+import { useOptimistic, useState, useTransition, type FormEvent } from "react";
 
 import { DragHandle, SortableArea, useSortableItem } from "@/components/sortable";
 import { useToast } from "@/components/toast";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useQuickAction } from "@/components/use-quick-action";
 import { cn } from "@/lib/utils";
 
 import { reorderColumnAction } from "../actions";
+
+import { createColumnAction } from "./settings/structure-actions";
 
 type Column = { id: string; name: string };
 
@@ -46,9 +52,60 @@ export function BoardColumns({ boardId, columns }: { boardId: string; columns: C
           {ordered.map((column) => (
             <ColumnView key={column.id} column={column} />
           ))}
+          {ordered.length < 12 && <AddColumnTile boardId={boardId} />}
         </div>
       </div>
     </SortableArea>
+  );
+}
+
+/** "+ Add column" at the end of the row; turns into a small name field. */
+function AddColumnTile({ boardId }: { boardId: string }) {
+  const [editing, setEditing] = useState(false);
+  const { run, pending } = useQuickAction();
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const input = event.currentTarget.elements.namedItem("name");
+    const name = input instanceof HTMLInputElement ? input.value.trim() : "";
+    if (!name) return;
+    run(() => createColumnAction(boardId, name), `Column "${name}" added.`, () => setEditing(false));
+  }
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="flex h-12 w-[85vw] max-w-72 shrink-0 snap-start items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground hover:bg-muted hover:text-foreground sm:w-56"
+      >
+        <Plus className="size-4" aria-hidden="true" /> Add column
+      </button>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      className="flex w-[85vw] max-w-72 shrink-0 snap-start flex-col gap-2 rounded-xl border bg-background/60 p-3 sm:w-56"
+    >
+      <Input
+        name="name"
+        autoFocus
+        maxLength={40}
+        placeholder="Column name"
+        aria-label="New column name"
+        onKeyDown={(event) => event.key === "Escape" && setEditing(false)}
+      />
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" disabled={pending}>
+          Add
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
+          Cancel
+        </Button>
+      </div>
+    </form>
   );
 }
 
