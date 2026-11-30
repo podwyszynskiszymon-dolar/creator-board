@@ -91,10 +91,13 @@ export function SortableArea({ id, ids, direction, itemLabel, onReorder, nameOf,
   );
 }
 
-/** Makes one item draggable. Spread `handleProps` on the grip handle. */
-export function useSortableItem(id: string) {
+/**
+ * Makes one item draggable. Spread `handleProps` on the grip handle.
+ * `data` tells items apart when one drag area holds several kinds (the board: columns and cards).
+ */
+export function useSortableItem(id: string, data?: Record<string, unknown>) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
-    useSortable({ id });
+    useSortable({ id, data });
   return {
     ref: setNodeRef,
     // Applied by React through the DOM (not as HTML), which the CSP allows.

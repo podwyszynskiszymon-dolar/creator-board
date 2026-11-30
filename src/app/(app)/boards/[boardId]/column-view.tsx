@@ -1,6 +1,8 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
+import { useDroppable } from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Check, ChevronRight, MoreHorizontal, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent } from "react";
@@ -79,7 +81,8 @@ export function ColumnView({
   tags: Map<string, TagInfo>;
   otherColumns: { id: string; name: string }[];
 }) {
-  const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(column.id);
+  const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(column.id, { type: "column" });
+  const { setNodeRef: setDropRef } = useDroppable({ id: `drop:${column.id}`, data: { type: "column-drop", columnId: column.id } });
   const { run, pending } = useQuickAction();
   const [editing, setEditing] = useState(false);
   const color = isColor(column.color) ? column.color : null;
@@ -167,17 +170,31 @@ export function ColumnView({
           }
         />
       </h2>
-      {cards.length > 0 && (
-        <ul className="flex flex-col gap-2.5">
-          {cards.map((card) => (
-            <li key={card.id}>
-              <CardTile card={card} tags={tags} />
-            </li>
-          ))}
-        </ul>
-      )}
-      <AddCardLink columnId={column.id} empty={cards.length === 0} />
+      {/* The card area is also a drop zone, so an empty column accepts cards. */}
+      <SortableContext items={cards.map((card) => card.id)} strategy={verticalListSortingStrategy}>
+        <div ref={setDropRef} className="flex flex-1 flex-col gap-3">
+          {cards.length > 0 && (
+            <ul className="flex flex-col gap-2.5">
+              {cards.map((card) => (
+                <SortableCard key={card.id} card={card} tags={tags} />
+              ))}
+            </ul>
+          )}
+          <AddCardLink columnId={column.id} empty={cards.length === 0} />
+        </div>
+      </SortableContext>
     </section>
+  );
+}
+
+/** One card in a column; the card itself is what you drag. */
+function SortableCard({ card, tags }: { card: CardSummary; tags: Map<string, TagInfo> }) {
+  const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(card.id, { type: "card" });
+  return (
+    // While dragging, the card stays here as a faded placeholder; a copy follows the pointer.
+    <li ref={ref} style={style} className={cn(isDragging && "opacity-40")}>
+      <CardTile card={card} tags={tags} drag={{ ref: handleRef, props: handleProps }} />
+    </li>
   );
 }
 

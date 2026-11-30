@@ -19,7 +19,16 @@ export type TagInfo = { id: string; name: string; color: string };
  * One card on the board. Clicking it opens the details panel (?card=<id> in
  * the address, so it can be linked and survives a reload).
  */
-export function CardTile({ card, tags }: { card: CardSummary; tags: Map<string, TagInfo> }) {
+export function CardTile({
+  card,
+  tags,
+  drag,
+}: {
+  card: CardSummary;
+  tags: Map<string, TagInfo>;
+  /** Drag and drop hooks from the column (left out for the floating copy while dragging). */
+  drag?: { ref: (element: HTMLElement | null) => void; props: Record<string, unknown> };
+}) {
   const cardTags = card.tagIds.map((id) => tags.get(id)).filter((t): t is TagInfo => t !== undefined);
   const hasFooter =
     card.priority !== "none" || card.dueDate || card.checklistTotal > 0 || card.linkCount > 0 || card.blocked;
@@ -35,7 +44,11 @@ export function CardTile({ card, tags }: { card: CardSummary; tags: Map<string, 
       <Link
         href={`?card=${card.id}`}
         scroll={false}
-        className="flex flex-col gap-2 rounded-lg p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        ref={drag?.ref}
+        {...drag?.props}
+        // dnd-kit marks drag handles as buttons; this stays a link (Enter opens the card).
+        role={undefined}
+        className="flex flex-col gap-2 rounded-lg p-3 outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-ring"
       >
         {card.coverUrl && (
           // Cover = the card's first photo, edge to edge at the top of the tile.
