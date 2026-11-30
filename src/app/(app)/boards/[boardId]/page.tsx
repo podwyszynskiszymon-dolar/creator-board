@@ -38,7 +38,7 @@ export default async function BoardPage({ params }: PageProps<"/boards/[boardId]
         </Link>
       </header>
 
-      <BoardColumns boardId={board.id} columns={board.columns.map(({ id, name }) => ({ id, name }))} />
+      <BoardColumns boardId={board.id} columns={board.columns.map(({ id, name, color }) => ({ id, name, color }))} />
     </main>
   );
 }

@@ -7,12 +7,13 @@ import {
   createTagSchema,
   idSchema,
   renameColumnSchema,
+  updateColumnSchema,
   updateTagSchema,
 } from "@/lib/schemas/boards";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { lastChangeOf } from "@/server/services/activity";
-import { createColumn, deleteColumn, renameColumn } from "@/server/services/columns";
+import { createColumn, deleteColumn, renameColumn, updateColumn } from "@/server/services/columns";
 import { createTag, deleteTag, updateTag } from "@/server/services/tags";
 
 import type { QuickActionResult } from "../../actions";
@@ -52,6 +53,22 @@ export async function renameColumnAction(id: string, name: string): Promise<Quic
 
   const db = await createSupabaseServerClient();
   const result = await renameColumn(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+
+  refreshBoardPages();
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data.id) };
+}
+
+export async function updateColumnAction(
+  id: string,
+  changes: { name?: string; color?: string | null },
+): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = updateColumnSchema.safeParse({ id, ...changes });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+
+  const db = await createSupabaseServerClient();
+  const result = await updateColumn(db, parsed.data);
   if (!result.ok) return { error: result.error };
 
   refreshBoardPages();

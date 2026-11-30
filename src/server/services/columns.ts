@@ -3,7 +3,13 @@ import "server-only";
 import type { z } from "zod";
 
 import { POSITION_STEP, positionAfterMove, positionForIndex } from "@/lib/positions";
-import type { createColumnSchema, moveSchema, renameColumnSchema, reorderSchema } from "@/lib/schemas/boards";
+import type {
+  createColumnSchema,
+  moveSchema,
+  renameColumnSchema,
+  reorderSchema,
+  updateColumnSchema,
+} from "@/lib/schemas/boards";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
@@ -30,6 +36,16 @@ export async function createColumn(db: Db, input: z.output<typeof createColumnSc
 
 export async function renameColumn(db: Db, input: z.output<typeof renameColumnSchema>): Promise<Result<null>> {
   const { data, error } = await db.from("board_columns").update({ name: input.name }).eq("id", input.id).select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
+  return { ok: true, data: null };
+}
+
+/** Name and/or color of a column (from the column menu or click-to-rename). */
+export async function updateColumn(db: Db, input: z.output<typeof updateColumnSchema>): Promise<Result<null>> {
+  const { id, ...changes } = input;
+  if (Object.keys(changes).length === 0) return { ok: true, data: null };
+  const { data, error } = await db.from("board_columns").update(changes).eq("id", id).select("id");
   if (error) return { ok: false, error: friendlyDbError(error) };
   if (data.length === 0) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
   return { ok: true, data: null };

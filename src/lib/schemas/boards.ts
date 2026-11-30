@@ -80,6 +80,12 @@ export const txIdSchema = z.string().regex(/^\d{1,18}$/, "Invalid change id.");
 
 export const createColumnSchema = z.object({ boardId: idSchema, name: columnNameSchema });
 export const renameColumnSchema = z.object({ id: idSchema, name: columnNameSchema });
+/** Column changes from the column menu. color null = no color. */
+export const updateColumnSchema = z.object({
+  id: idSchema,
+  name: columnNameSchema.optional(),
+  color: colorSchema.nullable().optional(),
+});
 
 export const createTagSchema = z.object({ boardId: idSchema, name: tagNameSchema, color: colorSchema });
 export const updateTagSchema = z.object({

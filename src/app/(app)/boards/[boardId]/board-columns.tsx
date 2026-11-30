@@ -1,21 +1,19 @@
 "use client";
 
 import { arrayMove } from "@dnd-kit/sortable";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useOptimistic, useState, useTransition, type FormEvent } from "react";
 
-import { DragHandle, SortableArea, useSortableItem } from "@/components/sortable";
+import { SortableArea } from "@/components/sortable";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuickAction } from "@/components/use-quick-action";
-import { cn } from "@/lib/utils";
 
 import { reorderColumnAction } from "../actions";
 
-import { createColumnAction, deleteColumnAction } from "./settings/structure-actions";
-
-type Column = { id: string; name: string };
+import { ColumnView, type Column } from "./column-view";
+import { createColumnAction } from "./settings/structure-actions";
 
 /** The board's columns side by side; drag a column's grip to reorder it. */
 export function BoardColumns({ boardId, columns }: { boardId: string; columns: Column[] }) {
@@ -109,35 +107,3 @@ function AddColumnTile({ boardId }: { boardId: string }) {
   );
 }
 
-function ColumnView({ column, canRemove }: { column: Column; canRemove: boolean }) {
-  const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(column.id);
-  const { run, pending } = useQuickAction();
-  return (
-    <section
-      ref={ref}
-      style={style}
-      aria-label={column.name}
-      className={cn(
-        "flex w-[85vw] max-w-72 shrink-0 snap-start flex-col gap-3 rounded-xl border bg-background/60 p-3 sm:w-72",
-        isDragging && "z-10 shadow-lg ring-2 ring-primary/40",
-      )}
-    >
-      <h2 className="flex items-center gap-1 text-sm font-medium">
-        <DragHandle label={`Reorder column ${column.name}`} handleRef={handleRef} handleProps={handleProps} />
-        <span className="flex-1 truncate">{column.name}</span>
-        <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground tabular-nums">0</span>
-        <button
-          type="button"
-          disabled={pending || !canRemove}
-          aria-label={`Remove column ${column.name}`}
-          title={canRemove ? "Remove column (only when empty)" : "A board needs at least 2 columns"}
-          onClick={() => run(() => deleteColumnAction(column.id), `Column "${column.name}" removed.`)}
-          className="flex size-8 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40 md:size-6"
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-        </button>
-      </h2>
-      <p className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground">No cards yet</p>
-    </section>
-  );
-}
