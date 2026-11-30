@@ -6,6 +6,8 @@ import { publicEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { forgotPasswordSchema, loginSchema, totpCodeSchema } from "@/lib/schemas/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
+import { getTheme } from "@/server/services/profile";
+import { setThemeCookie } from "@/server/theme-cookie";
 
 /**
  * Server Actions for signing in. A Server Action is a function that runs on
@@ -33,6 +35,10 @@ export async function login(_previous: FormState, formData: FormData): Promise<F
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: error.status === 429 ? TOO_MANY : WRONG_LOGIN };
+
+  // Bring this device's colors in line with the saved appearance settings.
+  const theme = await getTheme(supabase);
+  if (theme.ok) await setThemeCookie(theme.data);
 
   // If two-factor is on, requireUser() on the next page sends the user to
   // /login/verify first.

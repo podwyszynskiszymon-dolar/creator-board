@@ -72,7 +72,7 @@ export function Sidebar({ boards, inboxCount, email, boardActions }: SidebarProp
           Archive
         </NavLink>
         <NavLink
-          href="/settings/security"
+          href="/settings"
           active={pathname.startsWith("/settings")}
           onNavigate={() => setOpen(false)}
         >

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { cookies } from "next/headers";
 import { connection } from "next/server";
+
+import { parseThemeCookie, THEME_COOKIE } from "@/lib/theme";
 
 import "./globals.css";
 
@@ -27,9 +30,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Render every page per request so the CSP nonce from src/proxy.ts applies.
   await connection();
 
+  // Appearance from the theme cookie (see src/lib/theme.ts); invalid values
+  // fall back to "system" + neutral, so the cookie can never inject markup.
+  const theme = parseThemeCookie((await cookies()).get(THEME_COOKIE)?.value);
+
   return (
     <html
       lang="en"
+      data-theme={theme.mode}
+      data-accent={theme.accent}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
