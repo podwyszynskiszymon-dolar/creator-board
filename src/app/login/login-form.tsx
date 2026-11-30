@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState, type FormEvent } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -18,8 +19,8 @@ type FieldErrors = Partial<Record<"email" | "password", string>>;
  * loginSchema as the server, to show mistakes instantly; the server checks
  * again because the browser can be bypassed.
  */
-export function LoginForm({ next }: { next: string }) {
-  const [state, formAction, pending] = useActionState<FormState, FormData>(login, { error: null });
+export function LoginForm({ next, notice }: { next: string; notice?: string | undefined }) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(login, { error: notice ?? null });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   function checkBeforeSending(event: FormEvent<HTMLFormElement>) {
@@ -93,6 +94,12 @@ export function LoginForm({ next }: { next: string }) {
           <Button type="submit" disabled={pending}>
             {pending ? "Logging in…" : "Log in"}
           </Button>
+          <Link
+            href="/login/forgot"
+            className="text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+          >
+            Forgot password?
+          </Link>
         </form>
       </CardContent>
     </Card>

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/server/auth";
 
@@ -14,9 +16,14 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="flex items-center justify-between border-b px-6 py-3">
-        <span className="font-semibold">Creator Board</span>
+        <Link href="/" className="font-semibold">
+          Creator Board
+        </Link>
         <div className="flex items-center gap-3 text-sm">
           <span className="text-muted-foreground">Signed in as {user.email}</span>
+          <Link href="/settings/security" className="underline-offset-4 hover:underline">
+            Security
+          </Link>
           <form action={logout}>
             <Button type="submit" variant="outline" size="sm">
               Log out

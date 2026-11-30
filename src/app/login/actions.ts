@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { safeNextPath } from "@/lib/safe-redirect";
-import { loginSchema, totpCodeSchema } from "@/lib/schemas/auth";
+import { forgotPasswordSchema, loginSchema, totpCodeSchema } from "@/lib/schemas/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 
 /**
@@ -36,6 +36,28 @@ export async function login(_previous: FormState, formData: FormData): Promise<F
   // If two-factor is on, requireUser() on the next page sends the user to
   // /login/verify first.
   redirect(safeNextPath(formData.get("next")));
+}
+
+export type ResetRequestState = { error: string | null; sent: boolean };
+
+/**
+ * "Forgot password?": asks Supabase to email a reset link. The answer is the
+ * same whether or not the email has an account, so the form cannot be used to
+ * find out who is registered. The link points to /auth/confirm.
+ */
+export async function requestPasswordReset(
+  _previous: ResetRequestState,
+  formData: FormData,
+): Promise<ResetRequestState> {
+  const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") });
+  if (!parsed.success) return { error: "Enter a valid email address.", sent: false };
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email);
+  if (error?.status === 429) return { error: TOO_MANY, sent: false };
+
+  // Any other error (e.g. unknown email) is deliberately not shown.
+  return { error: null, sent: true };
 }
 
 export async function verifyCode(_previous: FormState, formData: FormData): Promise<FormState> {

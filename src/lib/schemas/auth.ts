@@ -30,6 +30,34 @@ export const loginSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
+// The forms below reuse the email and password rules from loginSchema, so your
+// task above automatically makes these forms strict too.
+
+export const forgotPasswordSchema = z.object({
+  email: loginSchema.shape.email,
+});
+
+export const newPasswordSchema = z
+  .object({
+    password: loginSchema.shape.password,
+    confirm: z.string(),
+  })
+  .refine((data) => data.password === data.confirm, {
+    message: "Passwords do not match.",
+    path: ["confirm"],
+  });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password.").max(200),
+    password: loginSchema.shape.password,
+    confirm: z.string(),
+  })
+  .refine((data) => data.password === data.confirm, {
+    message: "Passwords do not match.",
+    path: ["confirm"],
+  });
+
 /** A 6-digit code from an authenticator app. */
 export const totpCodeSchema = z
   .string()
