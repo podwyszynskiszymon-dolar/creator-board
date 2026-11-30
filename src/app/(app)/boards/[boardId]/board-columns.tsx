@@ -36,10 +36,17 @@ export function BoardColumns({ boardId, columns }: { boardId: string; columns: C
       nameOf={(id) => ordered.find((c) => c.id === id)?.name ?? "column"}
       onReorder={reorder}
     >
-      <div className="flex flex-1 snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:snap-none">
-        {ordered.map((column) => (
-          <ColumnView key={column.id} column={column} />
-        ))}
+      {/*
+        Outer box scrolls sideways; the inner row is as wide as its columns
+        (w-max) and centered with mx-auto. So the columns sit in the middle
+        when they fit, and scroll normally (starting at the left) when they don't.
+      */}
+      <div className="flex flex-1 snap-x snap-mandatory overflow-x-auto pb-2 md:snap-none">
+        <div className="mx-auto flex w-max gap-4">
+          {ordered.map((column) => (
+            <ColumnView key={column.id} column={column} />
+          ))}
+        </div>
       </div>
     </SortableArea>
   );
