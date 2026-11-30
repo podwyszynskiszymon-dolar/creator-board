@@ -2,7 +2,7 @@ export default function Home() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
       <h1 className="text-3xl font-semibold tracking-tight">Creator Board</h1>
-      <p className="text-muted-foreground">Project setup complete. Boards are coming next.</p>
+      <p className="text-muted-foreground">You are signed in. Boards are coming next.</p>
     </main>
   );
 }

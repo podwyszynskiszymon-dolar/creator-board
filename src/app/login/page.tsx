@@ -1,0 +1,22 @@
+import { redirect } from "next/navigation";
+
+import { safeNextPath } from "@/lib/safe-redirect";
+import { getAuthStatus } from "@/server/auth";
+
+import { LoginForm } from "./login-form";
+
+export const metadata = { title: "Log in · Creator Board" };
+
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const status = await getAuthStatus();
+  if (status === "signed-in") redirect("/");
+  if (status === "needs-second-factor") redirect("/login/verify");
+
+  const { next } = await searchParams;
+
+  return (
+    <main className="flex flex-1 items-center justify-center p-4">
+      <LoginForm next={safeNextPath(next)} />
+    </main>
+  );
+}

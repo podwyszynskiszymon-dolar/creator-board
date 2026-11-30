@@ -1,0 +1,100 @@
+"use client";
+
+import { useActionState, useState, type FormEvent } from "react";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { loginSchema } from "@/lib/schemas/auth";
+
+import { login, type FormState } from "./actions";
+
+type FieldErrors = Partial<Record<"email" | "password", string>>;
+
+/**
+ * Runs in the browser ("use client"). It checks the form with the same
+ * loginSchema as the server, to show mistakes instantly; the server checks
+ * again because the browser can be bypassed.
+ */
+export function LoginForm({ next }: { next: string }) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(login, { error: null });
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+
+  function checkBeforeSending(event: FormEvent<HTMLFormElement>) {
+    const data = new FormData(event.currentTarget);
+    const result = loginSchema.safeParse({ email: data.get("email"), password: data.get("password") });
+    if (result.success) {
+      setFieldErrors({});
+      return;
+    }
+    event.preventDefault();
+    const errors: FieldErrors = {};
+    for (const issue of result.error.issues) {
+      const field = issue.path[0];
+      if ((field === "email" || field === "password") && !errors[field]) errors[field] = issue.message;
+    }
+    setFieldErrors(errors);
+  }
+
+  return (
+    <Card className="w-full max-w-sm">
+      <CardHeader>
+        <CardTitle>Log in</CardTitle>
+        <CardDescription>Creator Board</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form action={formAction} onSubmit={checkBeforeSending} noValidate className="flex flex-col gap-4">
+          <input type="hidden" name="next" value={next} />
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              required
+              aria-invalid={fieldErrors.email ? true : undefined}
+              aria-describedby={fieldErrors.email ? "email-error" : undefined}
+            />
+            {fieldErrors.email && (
+              <p id="email-error" className="text-sm text-destructive">
+                {fieldErrors.email}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="password">Password</Label>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              aria-invalid={fieldErrors.password ? true : undefined}
+              aria-describedby={fieldErrors.password ? "password-error" : undefined}
+            />
+            {fieldErrors.password && (
+              <p id="password-error" className="text-sm text-destructive">
+                {fieldErrors.password}
+              </p>
+            )}
+          </div>
+
+          {state.error && (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription>{state.error}</AlertDescription>
+            </Alert>
+          )}
+
+          <Button type="submit" disabled={pending}>
+            {pending ? "Logging in…" : "Log in"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
