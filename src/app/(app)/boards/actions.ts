@@ -7,7 +7,14 @@ import { createBoardSchema, idSchema, moveSchema, reorderSchema, updateBoardSche
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { lastChangeOf } from "@/server/services/activity";
-import { archiveBoard, createBoard, moveBoard, reorderBoard, updateBoard } from "@/server/services/boards";
+import {
+  archiveBoard,
+  createBoard,
+  deleteBoardPermanently,
+  moveBoard,
+  reorderBoard,
+  updateBoard,
+} from "@/server/services/boards";
 import { reorderColumn } from "@/server/services/columns";
 
 /**
@@ -75,6 +82,20 @@ export async function archiveBoardAction(id: string): Promise<QuickActionResult>
 
   revalidatePath("/", "layout");
   return { error: null, undoTx: await lastChangeOf(db, parsed.data) };
+}
+
+export async function deleteBoardPermanentlyAction(id: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return { error: "Invalid request." };
+
+  const db = await createSupabaseServerClient();
+  const result = await deleteBoardPermanently(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+
+  revalidatePath("/", "layout");
+  // No undoTx: a permanent delete cannot be undone.
+  return { error: null };
 }
 
 export async function reorderBoardAction(id: string, toIndex: number): Promise<QuickActionResult> {

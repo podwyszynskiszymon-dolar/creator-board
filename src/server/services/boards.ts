@@ -101,6 +101,16 @@ export async function reorderBoard(db: Db, input: z.output<typeof reorderSchema>
   return { ok: true, data: null };
 }
 
+/**
+ * Deletes a board with its columns, tags and cards for good, and erases their
+ * history (database function public.delete_permanently). Cannot be undone.
+ */
+export async function deleteBoardPermanently(db: Db, id: string): Promise<Result<null>> {
+  const { error } = await db.rpc("delete_permanently", { p_entity_type: "board", p_id: id });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: null };
+}
+
 /** Hides a board (and its cards) without deleting anything; can be undone. */
 export async function archiveBoard(db: Db, id: string): Promise<Result<null>> {
   const { data, error } = await db

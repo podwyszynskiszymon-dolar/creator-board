@@ -26,6 +26,8 @@ const KNOWN: Record<string, string> = {
   CB_NOT_ARCHIVED: "Archive it first; permanent delete is only possible from the archive.",
   CB_RATE_LIMIT: "Too many changes in a short time. Try again in a minute.",
   CB_NOT_FOUND: "Not found. It may have been deleted.",
+  CB_INVALID_MOVE: "Pick another column on the same board.",
+  CB_FORBIDDEN: "This action is not allowed.",
 };
 
 export function friendlyDbError(error: DbError, fallback = "Something went wrong. Try again."): string {

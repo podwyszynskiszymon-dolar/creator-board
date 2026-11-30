@@ -339,6 +339,44 @@ describe("removing a tag", () => {
   });
 });
 
+describe("deleting a column that has cards", () => {
+  it("moves the cards to another column, deletes the column, and undo restores both", async () => {
+    const user = await newUser();
+    const { boardId, columns } = await starterBoard(user);
+    const [idea, todo] = [columns[0]!, columns[1]!];
+    const a = await addCard(user, boardId, idea.id, "A");
+    const b = await addCard(user, boardId, idea.id, "B");
+    await addCard(user, boardId, todo.id, "Already in To do");
+
+    const tx = await asUserTx(user, (db) =>
+      db.query("select public.delete_column_moving_cards($1, $2)", [idea.id, todo.id]),
+    );
+    const moved = await asAdmin((db) =>
+      db.query("select title from public.cards where column_id = $1 order by position", [todo.id]),
+    );
+    expect(moved.rows.map((r) => r.title)).toEqual(["Already in To do", "A", "B"]);
+    expect((await asAdmin((db) => db.query("select 1 from public.board_columns where id = $1", [idea.id]))).rowCount).toBe(0);
+
+    await asUser(user, (db) => db.query("select public.undo_operation($1)", [tx]));
+    const back = await asAdmin((db) =>
+      db.query("select id from public.cards where column_id = $1 order by position", [idea.id]),
+    );
+    // Both test cards were created with the same position, so compare as a set.
+    expect(back.rows.map((r) => r.id).sort()).toEqual([a.id, b.id].sort());
+  });
+
+  it("refuses a target column on another board", async () => {
+    const user = await newUser();
+    const game = await starterBoard(user, "Game");
+    const music = await starterBoard(user, "Music");
+    await expect(
+      asUser(user, (db) =>
+        db.query("select public.delete_column_moving_cards($1, $2)", [game.columns[0]!.id, music.columns[0]!.id]),
+      ),
+    ).rejects.toThrow(/CB_INVALID_MOVE/);
+  });
+});
+
 describe("create_board", () => {
   it("creates a board with 5 default columns as one undoable step", async () => {
     const user = await newUser();
@@ -370,14 +408,11 @@ describe("create_board", () => {
 });
 
 describe("archive and permanent delete", () => {
-  it("needs archiving first, removes the history, keeps a content-free entry, and cannot be undone", async () => {
+  it("works without archiving first, removes the history, keeps a content-free entry, and cannot be undone", async () => {
     const user = await newUser();
     const card = await addCard(user, null, null, "Private idea");
+    await asUser(user, (db) => db.query("update public.cards set title = 'Edited idea' where id = $1", [card.id]));
 
-    await expect(asUser(user, (db) => db.query("select public.delete_permanently('card', $1)", [card.id]))).rejects.toThrow(
-      /CB_NOT_ARCHIVED/,
-    );
-    await asUser(user, (db) => db.query("update public.cards set archived_at = now() where id = $1", [card.id]));
     const tx = await asUserTx(user, (db) => db.query("select public.delete_permanently('card', $1)", [card.id]));
 
     const state = await asAdmin(async (db) => ({
@@ -390,11 +425,10 @@ describe("archive and permanent delete", () => {
     await expect(asUser(user, (db) => db.query("select public.undo_operation($1)", [tx]))).rejects.toThrow(/CB_UNDO_NOT_ALLOWED/);
   });
 
-  it("permanently deletes an archived board with its columns, tags and cards", async () => {
+  it("permanently deletes a board (not archived) with its columns, tags and cards", async () => {
     const user = await newUser();
     const { boardId, columns } = await starterBoard(user, "Music");
     await addCard(user, boardId, columns[0]!.id);
-    await asUser(user, (db) => db.query("update public.boards set archived_at = now() where id = $1", [boardId]));
     await asUser(user, (db) => db.query("select public.delete_permanently('board', $1)", [boardId]));
 
     const left = await asAdmin((db) =>

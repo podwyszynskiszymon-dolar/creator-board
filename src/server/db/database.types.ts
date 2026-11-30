@@ -423,6 +423,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_column_moving_cards: {
+        Args: { p_column_id: string; p_target_column_id: string }
+        Returns: undefined
+      }
       delete_permanently: {
         Args: { p_entity_type: string; p_id: string }
         Returns: undefined
