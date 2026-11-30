@@ -1,17 +1,44 @@
+import Link from "next/link";
+
+import { BoardIcon } from "@/components/board-icon";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { requireUser } from "@/server/auth";
+import { createSupabaseServerClient } from "@/server/db/server-client";
+import { listBoards } from "@/server/services/boards";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
+  await requireUser();
   const { password } = await searchParams;
+  const db = await createSupabaseServerClient();
+  const boards = await listBoards(db);
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+    <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
       {password === "changed" && (
-        <Alert role="status" className="max-w-sm">
+        <Alert role="status" className="max-w-md">
           <AlertDescription>Your new password is saved.</AlertDescription>
         </Alert>
       )}
-      <h1 className="text-3xl font-semibold tracking-tight">Creator Board</h1>
-      <p className="text-muted-foreground">You are signed in. Boards are coming next.</p>
+      <h1 className="text-xl font-semibold tracking-tight">Your boards</h1>
+      {boards.ok ? (
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {boards.data.map((board) => (
+            <li key={board.id}>
+              <Link
+                href={`/boards/${board.id}`}
+                className="flex items-center gap-3 rounded-xl border bg-background p-4 transition-colors hover:bg-muted"
+              >
+                <BoardIcon icon={board.icon} color={board.color} className="size-5" />
+                <span className="font-medium">{board.name}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Alert variant="destructive">
+          <AlertDescription>{boards.error}</AlertDescription>
+        </Alert>
+      )}
     </main>
   );
 }

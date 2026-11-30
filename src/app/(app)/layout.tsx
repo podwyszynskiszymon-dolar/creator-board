@@ -1,9 +1,8 @@
-import Link from "next/link";
-
-import { Button } from "@/components/ui/button";
 import { requireUser } from "@/server/auth";
+import { createSupabaseServerClient } from "@/server/db/server-client";
+import { listBoards } from "@/server/services/boards";
 
-import { logout } from "./actions";
+import { Sidebar } from "./sidebar";
 
 /**
  * Wraps every page of the app (the "(app)" folder is a route group: it adds
@@ -12,26 +11,17 @@ import { logout } from "./actions";
  */
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
+  const db = await createSupabaseServerClient();
+
+  const [boards, inbox] = await Promise.all([
+    listBoards(db),
+    db.from("cards").select("id", { count: "exact", head: true }).is("board_id", null).is("archived_at", null),
+  ]);
 
   return (
-    <div className="flex min-h-full flex-1 flex-col">
-      <header className="flex items-center justify-between border-b px-6 py-3">
-        <Link href="/" className="font-semibold">
-          Creator Board
-        </Link>
-        <div className="flex items-center gap-3 text-sm">
-          <span className="text-muted-foreground">Signed in as {user.email}</span>
-          <Link href="/settings/security" className="underline-offset-4 hover:underline">
-            Security
-          </Link>
-          <form action={logout}>
-            <Button type="submit" variant="outline" size="sm">
-              Log out
-            </Button>
-          </form>
-        </div>
-      </header>
-      {children}
+    <div className="flex min-h-svh flex-col bg-muted/40 md:flex-row">
+      <Sidebar boards={boards.ok ? boards.data : []} inboxCount={inbox.count ?? 0} email={user.email} />
+      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </div>
   );
 }
