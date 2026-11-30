@@ -1,0 +1,56 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { idSchema } from "@/lib/schemas/boards";
+import { requireUser } from "@/server/auth";
+import { createSupabaseServerClient } from "@/server/db/server-client";
+import { getBoard, listBoards } from "@/server/services/boards";
+
+import { updateBoardAction } from "../../actions";
+import { BoardForm } from "../../board-form";
+
+import { BoardActions } from "./board-actions";
+
+export const metadata = { title: "Board settings · Creator Board" };
+
+export default async function BoardSettingsPage({ params }: PageProps<"/boards/[boardId]/settings">) {
+  await requireUser();
+  const id = idSchema.safeParse((await params).boardId);
+  if (!id.success) notFound();
+
+  const db = await createSupabaseServerClient();
+  const [board, all] = await Promise.all([getBoard(db, id.data), listBoards(db)]);
+  if (!board.ok || !board.data) notFound();
+
+  const order = all.ok ? all.data.map((b) => b.id) : [];
+  const index = order.indexOf(board.data.id);
+
+  return (
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-6 p-4 md:p-6">
+      <Link
+        href={`/boards/${board.data.id}`}
+        className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+      >
+        ← Back to {board.data.name}
+      </Link>
+      <Card>
+        <CardHeader>
+          <CardTitle>Board settings</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <BoardForm
+            action={updateBoardAction}
+            submitLabel="Save changes"
+            defaults={{ id: board.data.id, name: board.data.name, color: board.data.color, icon: board.data.icon }}
+          />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent>
+          <BoardActions boardId={board.data.id} isFirst={index <= 0} isLast={index === order.length - 1} />
+        </CardContent>
+      </Card>
+    </main>
+  );
+}

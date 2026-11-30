@@ -1,0 +1,82 @@
+"use client";
+
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { useState, useTransition } from "react";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+
+import { archiveBoardAction, moveBoardAction } from "../../actions";
+
+/** Move the board in the sidebar, and archive it (with a confirmation step). */
+export function BoardActions({ boardId, isFirst, isLast }: { boardId: string; isFirst: boolean; isLast: boolean }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  function run(task: () => Promise<{ error: string | null }>) {
+    setError(null);
+    startTransition(async () => {
+      const result = await task();
+      if (result.error) setError(result.error);
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-medium">Position in the sidebar</h2>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pending || isFirst}
+            onClick={() => run(() => moveBoardAction(boardId, "up"))}
+          >
+            <ArrowUp aria-hidden="true" /> Move up
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pending || isLast}
+            onClick={() => run(() => moveBoardAction(boardId, "down"))}
+          >
+            <ArrowDown aria-hidden="true" /> Move down
+          </Button>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-medium">Archive</h2>
+        <p className="text-sm text-muted-foreground">
+          Hides the board and its cards. Nothing is deleted; you can restore it from the Archive later.
+        </p>
+        {confirming ? (
+          <div className="flex gap-2">
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={pending}
+              onClick={() => run(() => archiveBoardAction(boardId))}
+            >
+              Yes, archive this board
+            </Button>
+            <Button variant="ghost" size="sm" disabled={pending} onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <Button variant="outline" size="sm" className="self-start" onClick={() => setConfirming(true)}>
+            Archive board…
+          </Button>
+        )}
+      </section>
+
+      {error && (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+    </div>
+  );
+}

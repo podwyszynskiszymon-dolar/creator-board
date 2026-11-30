@@ -1,3 +1,5 @@
+import { Settings2 } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BoardIcon } from "@/components/board-icon";
@@ -25,6 +27,13 @@ export default async function BoardPage({ params }: PageProps<"/boards/[boardId]
       <header className="flex items-center gap-2">
         <BoardIcon icon={board.icon} color={board.color} className="size-5" />
         <h1 className="text-xl font-semibold tracking-tight">{board.name}</h1>
+        <Link
+          href={`/boards/${board.id}/settings`}
+          className="ml-auto inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <Settings2 className="size-4" aria-hidden="true" />
+          Board settings
+        </Link>
       </header>
 
       <div className="flex flex-1 gap-4 overflow-x-auto pb-2">

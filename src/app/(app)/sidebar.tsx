@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, History, Inbox, LogOut, Menu, Settings, X } from "lucide-react";
+import { Archive, History, Inbox, LogOut, Menu, Plus, Settings, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -17,15 +17,13 @@ type SidebarProps = {
   boards: SidebarBoard[];
   inboxCount: number;
   email: string | null;
-  /** Extra controls under the board list (e.g. "New board"), rendered by the server. */
-  boardActions?: ReactNode;
 };
 
 /**
  * The app's left-hand navigation. On wide screens it is always visible; on
  * phones it is hidden behind a menu button at the top.
  */
-export function Sidebar({ boards, inboxCount, email, boardActions }: SidebarProps) {
+export function Sidebar({ boards, inboxCount, email }: SidebarProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -59,7 +57,10 @@ export function Sidebar({ boards, inboxCount, email, boardActions }: SidebarProp
           </NavLink>
         ))}
         {boards.length === 0 && <p className="px-2 text-sm text-muted-foreground">No boards yet.</p>}
-        {boardActions}
+        <NavLink href="/boards/new" active={pathname === "/boards/new"} onNavigate={() => setOpen(false)}>
+          <Plus className="size-4 text-muted-foreground" aria-hidden="true" />
+          <span className="text-muted-foreground">New board</span>
+        </NavLink>
       </div>
 
       <div className="mt-auto flex flex-col gap-0.5">
