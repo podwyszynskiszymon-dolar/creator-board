@@ -26,8 +26,8 @@ export function ForgotForm() {
         {state.sent ? (
           <Alert role="status">
             <AlertDescription>
-              If an account exists for that email, a reset link is on its way. It works once and expires after an
-              hour.
+              If an account exists for that email, a reset link is on its way. Open it in this browser. It works once
+              and expires after an hour.
             </AlertDescription>
           </Alert>
         ) : (

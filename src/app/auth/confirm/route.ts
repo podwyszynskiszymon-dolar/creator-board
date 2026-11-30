@@ -1,33 +1,55 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { safeNextPath } from "@/lib/safe-redirect";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 
 /**
- * The link in the "reset password" email lands here (Supabase server-side auth
- * pattern). Supabase's email template must point to:
- *   {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery
+ * Links in Supabase emails land here (Supabase server-side auth pattern).
  *
- * The one-time token is exchanged for a session, then the user is sent on
- * WITHOUT the token in the URL (so it never ends up in history or logs).
- * Only the "recovery" type is accepted for now.
+ * Two link styles are supported:
+ * - ?code=...          (default email templates, "PKCE" flow): the code is
+ *                      swapped for a session using the secret cookie that was
+ *                      stored when the email was requested, so it only works
+ *                      in the browser that asked for it.
+ * - ?token_hash=...&type=recovery  (custom email templates, available once a
+ *                      custom SMTP sender is set up).
+ *
+ * The user is then sent on WITHOUT the one-time value in the URL, so it never
+ * ends up in browser history or logs.
  */
 export async function GET(request: NextRequest) {
-  const tokenHash = request.nextUrl.searchParams.get("token_hash");
-  const type = request.nextUrl.searchParams.get("type");
+  const params = request.nextUrl.searchParams;
+  const code = params.get("code");
+  const tokenHash = params.get("token_hash");
+  const type = params.get("type");
+  const next = safeNextPath(params.get("next"));
 
   const destination = request.nextUrl.clone();
   destination.search = "";
 
-  if (tokenHash && type === "recovery") {
-    const supabase = await createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
+  let ok = false;
+
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    ok = !error;
+  } else if (tokenHash && type === "recovery") {
     const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
-    if (!error) {
-      destination.pathname = "/reset-password";
-      return NextResponse.redirect(destination);
+    ok = !error;
+    destination.pathname = "/reset-password";
+  }
+
+  if (ok) {
+    if (code) {
+      const target = new URL(next, request.nextUrl.origin);
+      destination.pathname = target.pathname;
+      destination.search = target.search;
     }
+    return NextResponse.redirect(destination);
   }
 
   destination.pathname = "/login";
+  destination.search = "";
   destination.searchParams.set("error", "link");
   return NextResponse.redirect(destination);
 }

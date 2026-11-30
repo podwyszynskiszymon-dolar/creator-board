@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { publicEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { forgotPasswordSchema, loginSchema, totpCodeSchema } from "@/lib/schemas/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
@@ -53,7 +54,12 @@ export async function requestPasswordReset(
   if (!parsed.success) return { error: "Enter a valid email address.", sent: false };
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email);
+  // The email link goes through Supabase, then back to /auth/confirm with a
+  // one-time code. The matching secret ("code verifier") is stored in a cookie
+  // in THIS browser now, so the link must be opened in the same browser.
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/confirm?next=/reset-password`,
+  });
   if (error?.status === 429) return { error: TOO_MANY, sent: false };
 
   // Any other error (e.g. unknown email) is deliberately not shown.

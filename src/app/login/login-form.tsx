@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, type FormEvent } from "react";
+import { useActionState, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -19,9 +19,26 @@ type FieldErrors = Partial<Record<"email" | "password", string>>;
  * loginSchema as the server, to show mistakes instantly; the server checks
  * again because the browser can be bypassed.
  */
+const LINK_PROBLEM = "That link is invalid or has expired. Request a new one.";
+
+/**
+ * Supabase reports email-link problems in the URL "#..." part, which only the
+ * browser can see (it is never sent to the server). It holds only error text,
+ * no secrets. Only a fixed message is shown, never text from the URL.
+ */
+function subscribeToNothing() {
+  return () => {};
+}
+function hashHasLinkError() {
+  return /(^#|&)error_code=/.test(window.location.hash);
+}
+
 export function LoginForm({ next, notice }: { next: string; notice?: string | undefined }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(login, { error: notice ?? null });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const linkError = useSyncExternalStore(subscribeToNothing, hashHasLinkError, () => false);
+
+  const message = state.error ?? (linkError ? LINK_PROBLEM : null);
 
   function checkBeforeSending(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget);
@@ -85,9 +102,9 @@ export function LoginForm({ next, notice }: { next: string; notice?: string | un
             )}
           </div>
 
-          {state.error && (
+          {message && (
             <Alert variant="destructive" role="alert">
-              <AlertDescription>{state.error}</AlertDescription>
+              <AlertDescription>{message}</AlertDescription>
             </Alert>
           )}
 
