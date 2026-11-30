@@ -18,6 +18,18 @@ export async function createTag(db: Db, input: z.output<typeof createTagSchema>)
   return { ok: true, data };
 }
 
+/**
+ * Removes a tag from the board and from every card that has it (the database
+ * cascades to card_tags). All of it is one logged change, so Undo restores
+ * the tag and puts it back on those cards.
+ */
+export async function deleteTag(db: Db, id: string): Promise<Result<null>> {
+  const { data, error } = await db.from("tags").delete().eq("id", id).select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
+  return { ok: true, data: null };
+}
+
 export async function updateTag(db: Db, input: z.output<typeof updateTagSchema>): Promise<Result<null>> {
   const { id, ...changes } = input;
   if (Object.keys(changes).length === 0) return { ok: true, data: null };

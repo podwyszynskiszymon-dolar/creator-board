@@ -13,7 +13,7 @@ import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { lastChangeOf } from "@/server/services/activity";
 import { createColumn, deleteColumn, renameColumn } from "@/server/services/columns";
-import { createTag, updateTag } from "@/server/services/tags";
+import { createTag, deleteTag, updateTag } from "@/server/services/tags";
 
 import type { QuickActionResult } from "../../actions";
 
@@ -83,6 +83,19 @@ export async function createTagAction(boardId: string, name: string, color: stri
 
   refreshBoardPages();
   return { error: null, undoTx: await lastChangeOf(db, result.data.id) };
+}
+
+export async function deleteTagAction(id: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return { error: "Invalid request." };
+
+  const db = await createSupabaseServerClient();
+  const result = await deleteTag(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+
+  refreshBoardPages();
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data) };
 }
 
 export async function updateTagAction(

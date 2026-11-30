@@ -1,7 +1,7 @@
 "use client";
 
 import { arrayMove } from "@dnd-kit/sortable";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useOptimistic, useState, useTransition, type FormEvent } from "react";
 
 import { DragHandle, SortableArea, useSortableItem } from "@/components/sortable";
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 import { reorderColumnAction } from "../actions";
 
-import { createColumnAction } from "./settings/structure-actions";
+import { createColumnAction, deleteColumnAction } from "./settings/structure-actions";
 
 type Column = { id: string; name: string };
 
@@ -50,7 +50,7 @@ export function BoardColumns({ boardId, columns }: { boardId: string; columns: C
       <div className="flex flex-1 snap-x snap-mandatory overflow-x-auto pb-2 md:snap-none">
         <div className="mx-auto flex w-max gap-4">
           {ordered.map((column) => (
-            <ColumnView key={column.id} column={column} />
+            <ColumnView key={column.id} column={column} canRemove={ordered.length > 2} />
           ))}
           {ordered.length < 12 && <AddColumnTile boardId={boardId} />}
         </div>
@@ -109,8 +109,9 @@ function AddColumnTile({ boardId }: { boardId: string }) {
   );
 }
 
-function ColumnView({ column }: { column: Column }) {
+function ColumnView({ column, canRemove }: { column: Column; canRemove: boolean }) {
   const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(column.id);
+  const { run, pending } = useQuickAction();
   return (
     <section
       ref={ref}
@@ -125,6 +126,16 @@ function ColumnView({ column }: { column: Column }) {
         <DragHandle label={`Reorder column ${column.name}`} handleRef={handleRef} handleProps={handleProps} />
         <span className="flex-1 truncate">{column.name}</span>
         <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground tabular-nums">0</span>
+        <button
+          type="button"
+          disabled={pending || !canRemove}
+          aria-label={`Remove column ${column.name}`}
+          title={canRemove ? "Remove column (only when empty)" : "A board needs at least 2 columns"}
+          onClick={() => run(() => deleteColumnAction(column.id), `Column "${column.name}" removed.`)}
+          className="flex size-8 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40 md:size-6"
+        >
+          <Trash2 className="size-4" aria-hidden="true" />
+        </button>
       </h2>
       <p className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground">No cards yet</p>
     </section>

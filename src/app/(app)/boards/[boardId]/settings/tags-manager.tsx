@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useRef, type FormEvent, type KeyboardEvent } from "react";
 
 import { DOT_COLOR } from "@/components/board-icon";
@@ -10,7 +10,7 @@ import { useQuickAction } from "@/components/use-quick-action";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
 import { cn } from "@/lib/utils";
 
-import { createTagAction, updateTagAction } from "./structure-actions";
+import { createTagAction, deleteTagAction, updateTagAction } from "./structure-actions";
 
 type Tag = { id: string; name: string; color: string };
 
@@ -27,7 +27,7 @@ function Swatch({ color }: { color: string }) {
   );
 }
 
-/** Tags belong to this board: rename them, change their color, add new ones. */
+/** Tags belong to this board: rename, recolor, remove (also from cards), add. */
 export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] }) {
   const { run, pending } = useQuickAction();
   const newName = useRef<HTMLInputElement>(null);
@@ -90,6 +90,18 @@ export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] })
                 </option>
               ))}
             </select>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={pending}
+              aria-label={`Remove tag ${tag.name}`}
+              title="Remove from the board and its cards"
+              onClick={() => run(() => deleteTagAction(tag.id), `Tag "${tag.name}" removed.`)}
+              className="size-10 shrink-0 md:size-8"
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+            </Button>
           </li>
         ))}
       </ul>

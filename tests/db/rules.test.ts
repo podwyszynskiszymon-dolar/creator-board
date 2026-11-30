@@ -313,6 +313,32 @@ describe("activity log and undo", () => {
   });
 });
 
+describe("removing a tag", () => {
+  it("removes it from cards too, and undo restores both", async () => {
+    const user = await newUser();
+    const { boardId, columns } = await starterBoard(user);
+    const card = await addCard(user, boardId, columns[0]!.id);
+    const tag = await asUser(user, (db) =>
+      one<{ id: string }>(db, "insert into public.tags (board_id, name) values ($1, 'combat') returning id", [boardId]),
+    );
+    await asUser(user, (db) =>
+      db.query("insert into public.card_tags (card_id, tag_id, board_id) values ($1, $2, $3)", [card.id, tag.id, boardId]),
+    );
+
+    const tx = await asUserTx(user, (db) => db.query("delete from public.tags where id = $1", [tag.id]));
+    const afterDelete = await asAdmin((db) => db.query("select 1 from public.card_tags where card_id = $1", [card.id]));
+    expect(afterDelete.rowCount).toBe(0);
+
+    await asUser(user, (db) => db.query("select public.undo_operation($1)", [tx]));
+    const restored = await asUser(user, async (db) => ({
+      tag: (await db.query("select name from public.tags where id = $1", [tag.id])).rows,
+      onCard: (await db.query("select tag_id from public.card_tags where card_id = $1", [card.id])).rows,
+    }));
+    expect(restored.tag).toEqual([{ name: "combat" }]);
+    expect(restored.onCard).toEqual([{ tag_id: tag.id }]);
+  });
+});
+
 describe("create_board", () => {
   it("creates a board with 5 default columns as one undoable step", async () => {
     const user = await newUser();
