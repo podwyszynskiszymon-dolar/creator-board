@@ -1,0 +1,407 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { asAdmin, asUser, asUserTx, createUser, deleteUser, one, pool, starterBoard } from "./helpers";
+
+/**
+ * Checks every database rule from PLAN.md Phase 1 against the TEST project.
+ * Each test user is created fresh and deleted at the end.
+ */
+
+const created: string[] = [];
+async function newUser(): Promise<string> {
+  const id = await createUser();
+  created.push(id);
+  return id;
+}
+
+afterAll(async () => {
+  for (const id of created) await deleteUser(id);
+  await pool.end();
+});
+
+async function addCard(userId: string, boardId: string | null, columnId: string | null, title = "Card") {
+  return asUser(userId, (db) =>
+    one<{ id: string }>(
+      db,
+      "insert into public.cards (board_id, column_id, title) values ($1, $2, $3) returning id",
+      [boardId, columnId, title],
+    ),
+  );
+}
+
+describe("new user setup", () => {
+  it("creates a profile and Game, Video, Music boards with 5 columns each, without activity", async () => {
+    const user = await newUser();
+    const result = await asUser(user, async (db) => ({
+      profiles: (await db.query("select 1 from public.profiles")).rowCount,
+      boards: (await db.query("select name from public.boards order by position")).rows.map((r) => r.name),
+      columns: (await db.query("select board_id, count(*)::int as n from public.board_columns group by board_id")).rows,
+      activity: (await db.query("select 1 from public.activity_log")).rowCount,
+    }));
+    expect(result.profiles).toBe(1);
+    expect(result.boards).toEqual(["Game", "Video", "Music"]);
+    expect(result.columns.map((c) => c.n)).toEqual([5, 5, 5]);
+    expect(result.activity).toBe(0);
+  });
+});
+
+describe("row-level security", () => {
+  let a: string;
+  let b: string;
+  let aBoard: string;
+  let aCard: string;
+  let aTx: string;
+
+  beforeAll(async () => {
+    a = await newUser();
+    b = await newUser();
+    const { boardId, columns } = await starterBoard(a);
+    aBoard = boardId;
+    aTx = await asUserTx(a, async (db) => {
+      aCard = (await one<{ id: string }>(
+        db,
+        "insert into public.cards (board_id, column_id, title) values ($1, $2, 'Secret') returning id",
+        [boardId, columns[0]!.id],
+      )).id;
+      const tag = await one<{ id: string }>(db, "insert into public.tags (board_id, name) values ($1, 'combat') returning id", [boardId]);
+      await db.query("insert into public.card_tags (card_id, tag_id, board_id) values ($1, $2, $3)", [aCard, tag.id, boardId]);
+      await db.query("insert into public.checklist_items (card_id, text) values ($1, 'step')", [aCard]);
+      await db.query("insert into public.card_links (card_id, url) values ($1, 'https://example.com')", [aCard]);
+    });
+  });
+
+  it("hides every table's rows from another user", async () => {
+    const counts = await asUser(b, async (db) => {
+      const out: Record<string, number> = {};
+      for (const t of ["boards", "board_columns", "tags", "cards", "card_tags", "checklist_items", "card_links", "activity_log"]) {
+        const { rows } = await db.query(`select count(*)::int as n from public.${t} where user_id = $1`, [a]);
+        out[t] = rows[0].n;
+      }
+      out.profiles = (await db.query("select 1 from public.profiles where id = $1", [a])).rowCount ?? 0;
+      return out;
+    });
+    expect(Object.values(counts).every((n) => n === 0)).toBe(true);
+  });
+
+  it("does not let another user change, add to or undo someone else's data", async () => {
+    const updated = await asUser(b, (db) => db.query("update public.cards set title = 'hacked' where id = $1", [aCard]));
+    expect(updated.rowCount).toBe(0);
+    await expect(
+      asUser(b, (db) => db.query("insert into public.board_columns (board_id, name) values ($1, 'x')", [aBoard])),
+    ).rejects.toThrow();
+    await expect(asUser(b, (db) => db.query("select public.undo_operation($1)", [aTx]))).rejects.toThrow(/CB_NOT_FOUND/);
+  });
+
+  it("gives signed-out visitors no access at all", async () => {
+    const db = await pool.connect();
+    try {
+      await db.query("begin");
+      await db.query("set local role anon");
+      await expect(db.query("select * from public.cards")).rejects.toThrow(/permission denied/);
+    } finally {
+      await db.query("rollback");
+      db.release();
+    }
+  });
+
+  it("does not allow writing the activity log or deleting boards and cards directly", async () => {
+    await expect(
+      asUser(a, (db) =>
+        db.query(
+          `insert into public.activity_log (user_id, tx_id, entity_type, entity_id, actor, action)
+           values ($1, 1, 'card', $2, 'user', 'insert')`,
+          [a, aCard],
+        ),
+      ),
+    ).rejects.toThrow(/permission denied/);
+    const deleted = await asUser(a, (db) => db.query("delete from public.cards where id = $1", [aCard]));
+    expect(deleted.rowCount).toBe(0);
+  });
+});
+
+describe("data consistency", () => {
+  let user: string;
+  let game: Awaited<ReturnType<typeof starterBoard>>;
+  let music: Awaited<ReturnType<typeof starterBoard>>;
+
+  beforeAll(async () => {
+    user = await newUser();
+    game = await starterBoard(user, "Game");
+    music = await starterBoard(user, "Music");
+  });
+
+  it("refuses a tag from another board on a card", async () => {
+    const card = await addCard(user, game.boardId, game.columns[0]!.id);
+    const musicTag = await asUser(user, (db) =>
+      one<{ id: string }>(db, "insert into public.tags (board_id, name) values ($1, 'mix') returning id", [music.boardId]),
+    );
+    await expect(
+      asUser(user, (db) =>
+        db.query("insert into public.card_tags (card_id, tag_id, board_id) values ($1, $2, $3)", [
+          card.id, musicTag.id, game.boardId,
+        ]),
+      ),
+    ).rejects.toThrow(/foreign key/);
+  });
+
+  it("refuses a column from another board, and a board without a column", async () => {
+    await expect(addCard(user, game.boardId, music.columns[0]!.id)).rejects.toThrow(/foreign key/);
+    await expect(addCard(user, game.boardId, null)).rejects.toThrow(/cards_inbox_or_column/);
+  });
+
+  it("only accepts http and https links", async () => {
+    const card = await addCard(user, null, null);
+    await expect(
+      asUser(user, (db) => db.query("insert into public.card_links (card_id, url) values ($1, 'javascript:alert(1)')", [card.id])),
+    ).rejects.toThrow(/check constraint/);
+  });
+});
+
+describe("limits", () => {
+  it("allows 20 boards and refuses the 21st", async () => {
+    const user = await newUser(); // starts with 3
+    await asUser(user, (db) =>
+      db.query("insert into public.boards (name) select 'B' || g from generate_series(1, 17) g"),
+    );
+    await expect(asUser(user, (db) => db.query("insert into public.boards (name) values ('one too many')"))).rejects.toThrow(
+      /CB_LIMIT_BOARDS/,
+    );
+  });
+
+  it("enforces columns (12), tags (30), checklist items (20) and links (10)", async () => {
+    const user = await newUser();
+    const { boardId } = await starterBoard(user);
+    const card = await addCard(user, null, null);
+
+    await asUser(user, (db) =>
+      db.query("insert into public.board_columns (board_id, name) select $1, 'C' || g from generate_series(1, 7) g", [boardId]),
+    );
+    await expect(
+      asUser(user, (db) => db.query("insert into public.board_columns (board_id, name) values ($1, 'extra')", [boardId])),
+    ).rejects.toThrow(/CB_LIMIT_COLUMNS/);
+
+    await asUser(user, (db) =>
+      db.query("insert into public.tags (board_id, name) select $1, 'T' || g from generate_series(1, 30) g", [boardId]),
+    );
+    await expect(
+      asUser(user, (db) => db.query("insert into public.tags (board_id, name) values ($1, 'extra')", [boardId])),
+    ).rejects.toThrow(/CB_LIMIT_TAGS/);
+
+    await asUser(user, (db) =>
+      db.query("insert into public.checklist_items (card_id, text) select $1, 'I' || g from generate_series(1, 20) g", [card.id]),
+    );
+    await expect(
+      asUser(user, (db) => db.query("insert into public.checklist_items (card_id, text) values ($1, 'extra')", [card.id])),
+    ).rejects.toThrow(/CB_LIMIT_CHECKLIST/);
+
+    await asUser(user, (db) =>
+      db.query("insert into public.card_links (card_id, url) select $1, 'https://e.com/' || g from generate_series(1, 10) g", [
+        card.id,
+      ]),
+    );
+    await expect(
+      asUser(user, (db) => db.query("insert into public.card_links (card_id, url) values ($1, 'https://e.com/x')", [card.id])),
+    ).rejects.toThrow(/CB_LIMIT_LINKS/);
+  });
+
+  it("enforces 200 inbox cards and 500 cards per board", async () => {
+    const user = await newUser();
+    const { boardId, columns } = await starterBoard(user);
+
+    await asUser(user, (db) => db.query("insert into public.cards (title) select 'I' || g from generate_series(1, 200) g"));
+    await expect(addCard(user, null, null)).rejects.toThrow(/CB_LIMIT_INBOX/);
+
+    await asUser(user, (db) =>
+      db.query(
+        "insert into public.cards (board_id, column_id, title) select $1, $2, 'C' || g from generate_series(1, 500) g",
+        [boardId, columns[0]!.id],
+      ),
+    );
+    await expect(addCard(user, boardId, columns[0]!.id)).rejects.toThrow(/CB_LIMIT_CARDS/);
+  });
+});
+
+describe("removing columns", () => {
+  it("refuses a column with cards, refuses going below 2 columns, allows an empty one", async () => {
+    const user = await newUser();
+    const { boardId, columns } = await starterBoard(user);
+    await addCard(user, boardId, columns[0]!.id);
+
+    const remove = (id: string) => asUser(user, (db) => db.query("delete from public.board_columns where id = $1", [id]));
+
+    await expect(remove(columns[0]!.id)).rejects.toThrow(/CB_COLUMN_NOT_EMPTY/);
+    await remove(columns[4]!.id);
+    await remove(columns[3]!.id);
+    await remove(columns[2]!.id);
+    await expect(remove(columns[1]!.id)).rejects.toThrow(/CB_MIN_COLUMNS/);
+  });
+});
+
+describe("activity log and undo", () => {
+  let user: string;
+  let game: Awaited<ReturnType<typeof starterBoard>>;
+  let video: Awaited<ReturnType<typeof starterBoard>>;
+  let cardId: string;
+  let tagId: string;
+
+  beforeAll(async () => {
+    user = await newUser();
+    game = await starterBoard(user, "Game");
+    video = await starterBoard(user, "Video");
+    cardId = (await addCard(user, game.boardId, game.columns[0]!.id, "Boss fight")).id;
+    tagId = (await asUser(user, (db) =>
+      one<{ id: string }>(db, "insert into public.tags (board_id, name) values ($1, 'combat') returning id", [game.boardId]),
+    )).id;
+    await asUser(user, (db) =>
+      db.query("insert into public.card_tags (card_id, tag_id, board_id) values ($1, $2, $3)", [cardId, tagId, game.boardId]),
+    );
+  });
+
+  it("logs a move to another board as one entry, and undo restores board, column and tag", async () => {
+    const tx = await asUserTx(user, (db) =>
+      db.query("select public.move_card($1, $2, $3, 500)", [cardId, video.boardId, video.columns[1]!.id]),
+    );
+
+    const entries = await asAdmin((db) =>
+      db.query("select entity_type, action, actor from public.activity_log where tx_id = $1 order by id", [tx]),
+    );
+    expect(entries.rows).toEqual([
+      { entity_type: "card_tag", action: "delete", actor: "user" },
+      { entity_type: "card", action: "update", actor: "user" },
+    ]);
+
+    await asUser(user, (db) => db.query("select public.undo_operation($1)", [tx]));
+
+    const after = await asUser(user, async (db) => ({
+      card: await one<{ board_id: string; column_id: string }>(db, "select board_id, column_id from public.cards where id = $1", [cardId]),
+      tags: (await db.query("select tag_id from public.card_tags where card_id = $1", [cardId])).rows,
+    }));
+    expect(after.card).toEqual({ board_id: game.boardId, column_id: game.columns[0]!.id });
+    expect(after.tags).toEqual([{ tag_id: tagId }]);
+
+    await expect(asUser(user, (db) => db.query("select public.undo_operation($1)", [tx]))).rejects.toThrow(/CB_ALREADY_UNDONE/);
+  });
+
+  it("refuses to undo a change when the item changed since", async () => {
+    const first = await asUserTx(user, (db) => db.query("update public.cards set title = 'v2' where id = $1", [cardId]));
+    await asUserTx(user, (db) => db.query("update public.cards set title = 'v3' where id = $1", [cardId]));
+    await expect(asUser(user, (db) => db.query("select public.undo_operation($1)", [first]))).rejects.toThrow(/CB_UNDO_CONFLICT/);
+  });
+
+  it("refuses to undo an undo", async () => {
+    const change = await asUserTx(user, (db) => db.query("update public.cards set priority = 'high' where id = $1", [cardId]));
+    await asUser(user, (db) => db.query("select public.undo_operation($1)", [change]));
+    const undoTx = await asAdmin((db) =>
+      one<{ tx: string }>(db, "select tx_id::text as tx from public.activity_log where undo_of_tx = $1 limit 1", [change]),
+    );
+    await expect(asUser(user, (db) => db.query("select public.undo_operation($1)", [undoTx.tx]))).rejects.toThrow(
+      /CB_UNDO_NOT_ALLOWED/,
+    );
+  });
+
+  it("refuses to undo creating a card that has gained a checklist since", async () => {
+    const createTx = await asUserTx(user, (db) =>
+      db.query("insert into public.cards (title) values ('Inbox idea')"),
+    );
+    const idea = await asAdmin((db) =>
+      one<{ id: string }>(db, "select entity_id as id from public.activity_log where tx_id = $1", [createTx]),
+    );
+    await asUser(user, (db) => db.query("insert into public.checklist_items (card_id, text) values ($1, 'later work')", [idea.id]));
+    await expect(asUser(user, (db) => db.query("select public.undo_operation($1)", [createTx]))).rejects.toThrow(
+      /CB_UNDO_CONFLICT/,
+    );
+  });
+});
+
+describe("archive and permanent delete", () => {
+  it("needs archiving first, removes the history, keeps a content-free entry, and cannot be undone", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null, "Private idea");
+
+    await expect(asUser(user, (db) => db.query("select public.delete_permanently('card', $1)", [card.id]))).rejects.toThrow(
+      /CB_NOT_ARCHIVED/,
+    );
+    await asUser(user, (db) => db.query("update public.cards set archived_at = now() where id = $1", [card.id]));
+    const tx = await asUserTx(user, (db) => db.query("select public.delete_permanently('card', $1)", [card.id]));
+
+    const state = await asAdmin(async (db) => ({
+      card: (await db.query("select 1 from public.cards where id = $1", [card.id])).rowCount,
+      log: (await db.query("select action, before, after from public.activity_log where entity_id = $1 or card_id = $1", [card.id])).rows,
+    }));
+    expect(state.card).toBe(0);
+    expect(state.log).toEqual([{ action: "delete", before: null, after: null }]);
+
+    await expect(asUser(user, (db) => db.query("select public.undo_operation($1)", [tx]))).rejects.toThrow(/CB_UNDO_NOT_ALLOWED/);
+  });
+
+  it("permanently deletes an archived board with its columns, tags and cards", async () => {
+    const user = await newUser();
+    const { boardId, columns } = await starterBoard(user, "Music");
+    await addCard(user, boardId, columns[0]!.id);
+    await asUser(user, (db) => db.query("update public.boards set archived_at = now() where id = $1", [boardId]));
+    await asUser(user, (db) => db.query("select public.delete_permanently('board', $1)", [boardId]));
+
+    const left = await asAdmin((db) =>
+      one<{ n: number }>(
+        db,
+        `select (select count(*) from public.board_columns where board_id = $1)
+              + (select count(*) from public.cards where board_id = $1)
+              + (select count(*) from public.boards where id = $1) as n`,
+        [boardId],
+      ),
+    );
+    expect(Number(left.n)).toBe(0);
+  });
+});
+
+describe("Claude (MCP) access", () => {
+  it("records Claude as the actor and refuses deletion by Claude", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null);
+    const tx = await asUserTx(user, (db) => db.query("update public.cards set title = 'From Claude' where id = $1", [card.id]), "claude");
+    const entry = await asAdmin((db) => one<{ actor: string }>(db, "select actor from public.activity_log where tx_id = $1", [tx]));
+    expect(entry.actor).toBe("claude");
+
+    await asUser(user, (db) => db.query("update public.cards set archived_at = now() where id = $1", [card.id]));
+    await expect(
+      asUser(user, (db) => db.query("select public.delete_permanently('card', $1)", [card.id]), "claude"),
+    ).rejects.toThrow(/CB_FORBIDDEN/);
+  });
+
+  it("allows 30 Claude changes per minute and refuses the 31st", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null);
+    for (let i = 1; i <= 30; i++) {
+      await asUser(user, (db) => db.query("update public.cards set title = $2 where id = $1", [card.id, `t${i}`]), "claude");
+    }
+    await expect(
+      asUser(user, (db) => db.query("update public.cards set title = 'too many' where id = $1", [card.id]), "claude"),
+    ).rejects.toThrow(/CB_RATE_LIMIT/);
+    // The user themself is not limited.
+    await asUser(user, (db) => db.query("update public.cards set title = 'mine' where id = $1", [card.id]));
+  });
+});
+
+describe("account deletion", () => {
+  it("removes every row the user owns", async () => {
+    const user = await createUser(); // deleted here, not in afterAll
+    const { boardId, columns } = await starterBoard(user);
+    const card = await addCard(user, boardId, columns[0]!.id);
+    await asUser(user, (db) => db.query("insert into public.checklist_items (card_id, text) values ($1, 'x')", [card.id]));
+    await deleteUser(user);
+
+    const left = await asAdmin((db) =>
+      one<{ n: string }>(
+        db,
+        `select ((select count(*) from public.profiles where id = $1)
+              + (select count(*) from public.boards where user_id = $1)
+              + (select count(*) from public.board_columns where user_id = $1)
+              + (select count(*) from public.cards where user_id = $1)
+              + (select count(*) from public.checklist_items where user_id = $1)
+              + (select count(*) from public.activity_log where user_id = $1))::text as n`,
+        [user],
+      ),
+    );
+    expect(left.n).toBe("0");
+  });
+});

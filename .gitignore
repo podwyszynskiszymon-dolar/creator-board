@@ -23,6 +23,7 @@
 # misc
 .DS_Store
 *.pem
+*.crt
 
 # debug
 npm-debug.log*
@@ -33,6 +34,7 @@ yarn-error.log*
 # env files: never commit real values; only the placeholder template is tracked
 .env*
 !.env.example
+!.env.test.example
 
 # supabase CLI local state
 supabase/.temp/
