@@ -1,0 +1,42 @@
+import "server-only";
+
+/**
+ * Turns database errors into sentences a person can act on. The database
+ * raises short codes (e.g. CB_LIMIT_BOARDS, see supabase/migrations/...) with
+ * a human "detail"; Postgres itself uses numeric codes such as 23505.
+ * Anything unexpected becomes a generic message: internal details are never
+ * shown to the user (they would help an attacker more than the user).
+ */
+
+type DbError = { message?: string; details?: string | null; code?: string } | null | undefined;
+
+const KNOWN: Record<string, string> = {
+  CB_LIMIT_BOARDS: "You can have at most 20 boards (archived ones count too).",
+  CB_LIMIT_COLUMNS: "A board can have at most 12 columns.",
+  CB_LIMIT_TAGS: "A board can have at most 30 tags.",
+  CB_LIMIT_CARDS: "A board can have at most 500 cards (archived ones count too).",
+  CB_LIMIT_INBOX: "The inbox can hold at most 200 cards.",
+  CB_LIMIT_CHECKLIST: "A card can have at most 20 checklist items.",
+  CB_LIMIT_LINKS: "A card can have at most 10 links.",
+  CB_COLUMN_NOT_EMPTY: "Move or delete all cards in this column (archived ones too) before removing it.",
+  CB_MIN_COLUMNS: "A board needs at least 2 columns.",
+  CB_UNDO_CONFLICT: "This item changed after that change. Undo the newer change first.",
+  CB_ALREADY_UNDONE: "That change was already undone.",
+  CB_UNDO_NOT_ALLOWED: "This change cannot be undone.",
+  CB_NOT_ARCHIVED: "Archive it first; permanent delete is only possible from the archive.",
+  CB_RATE_LIMIT: "Too many changes in a short time. Try again in a minute.",
+  CB_NOT_FOUND: "Not found. It may have been deleted.",
+};
+
+export function friendlyDbError(error: DbError, fallback = "Something went wrong. Try again."): string {
+  if (!error) return fallback;
+  const code = error.message ?? "";
+  if (KNOWN[code]) return KNOWN[code];
+  if (error.code === "23505") return "That name is already used here.";
+  if (error.code === "23514") return "Some of the values are not allowed.";
+  // Log for the developer, without user content (privacy rule in CLAUDE.md).
+  console.error("Unexpected database error", { code: error.code, message: code.slice(0, 120) });
+  return fallback;
+}
+
+export type Result<T> = { ok: true; data: T } | { ok: false; error: string };

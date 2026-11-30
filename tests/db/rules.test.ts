@@ -313,6 +313,36 @@ describe("activity log and undo", () => {
   });
 });
 
+describe("create_board", () => {
+  it("creates a board with 5 default columns as one undoable step", async () => {
+    const user = await newUser();
+    const tx = await asUserTx(user, (db) =>
+      db.query("select public.create_board('Podcast', 'pink', 'mic')"),
+    );
+
+    const created = await asUser(user, async (db) => {
+      const board = await one<{ id: string; position: number }>(
+        db,
+        "select id, position from public.boards where name = 'Podcast'",
+      );
+      const columns = (await db.query("select name from public.board_columns where board_id = $1 order by position", [
+        board.id,
+      ])).rows.map((r) => r.name);
+      return { board, columns };
+    });
+    expect(created.columns).toEqual(["Idea", "To do", "In progress", "Review", "Done"]);
+    expect(created.board.position).toBe(4000); // after the 3 starter boards
+
+    await asUser(user, (db) => db.query("select public.undo_operation($1)", [tx]));
+    const left = await asAdmin((db) =>
+      db.query("select 1 from public.board_columns where board_id = $1 union all select 1 from public.boards where id = $1", [
+        created.board.id,
+      ]),
+    );
+    expect(left.rowCount).toBe(0);
+  });
+});
+
 describe("archive and permanent delete", () => {
   it("needs archiving first, removes the history, keeps a content-free entry, and cannot be undone", async () => {
     const user = await newUser();

@@ -400,6 +400,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_board: {
+        Args: { p_color: unknown; p_icon: string; p_name: string }
+        Returns: {
+          archived_at: string | null
+          color: string
+          created_at: string
+          icon: string
+          id: string
+          name: string
+          position: number
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "boards"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       delete_permanently: {
         Args: { p_entity_type: string; p_id: string }
         Returns: undefined

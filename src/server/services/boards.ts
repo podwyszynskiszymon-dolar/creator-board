@@ -1,0 +1,102 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { z } from "zod";
+
+import { positionAfterMove } from "@/lib/positions";
+import type { createBoardSchema, moveSchema, updateBoardSchema } from "@/lib/schemas/boards";
+import type { Database } from "@/server/db/database.types";
+import { friendlyDbError, type Result } from "@/server/errors";
+
+/**
+ * Board business logic, shared by the web app (Server Actions) and later by
+ * Claude's MCP tools. Every function receives a Supabase client that acts as
+ * the signed-in user, so row-level security limits it to their own data, and
+ * input that was already validated with the zod schemas.
+ */
+
+export type Db = SupabaseClient<Database>;
+type BoardRow = Database["public"]["Tables"]["boards"]["Row"];
+type ColumnRow = Database["public"]["Tables"]["board_columns"]["Row"];
+type TagRow = Database["public"]["Tables"]["tags"]["Row"];
+
+export type BoardSummary = Pick<BoardRow, "id" | "name" | "color" | "icon" | "position">;
+export type BoardDetail = BoardSummary & {
+  columns: Pick<ColumnRow, "id" | "name" | "position">[];
+  tags: Pick<TagRow, "id" | "name" | "color">[];
+};
+
+/** Active (not archived) boards, in sidebar order. */
+export async function listBoards(db: Db): Promise<Result<BoardSummary[]>> {
+  const { data, error } = await db
+    .from("boards")
+    .select("id, name, color, icon, position")
+    .is("archived_at", null)
+    .order("position");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data };
+}
+
+/** One active board with its columns and tags. */
+export async function getBoard(db: Db, id: string): Promise<Result<BoardDetail | null>> {
+  const { data, error } = await db
+    .from("boards")
+    .select("id, name, color, icon, position, board_columns(id, name, position), tags(id, name, color)")
+    .eq("id", id)
+    .is("archived_at", null)
+    .order("position", { referencedTable: "board_columns" })
+    .order("name", { referencedTable: "tags" })
+    .maybeSingle();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (!data) return { ok: true, data: null };
+  const { board_columns, tags, ...board } = data;
+  return { ok: true, data: { ...board, columns: board_columns, tags } };
+}
+
+export async function createBoard(db: Db, input: z.output<typeof createBoardSchema>): Promise<Result<BoardSummary>> {
+  const { data, error } = await db
+    .rpc("create_board", { p_name: input.name, p_color: input.color, p_icon: input.icon })
+    .single();
+  if (error || !data) return { ok: false, error: friendlyDbError(error) };
+  const { id, name, color, icon, position } = data;
+  return { ok: true, data: { id, name, color, icon, position } };
+}
+
+export async function updateBoard(db: Db, input: z.output<typeof updateBoardSchema>): Promise<Result<null>> {
+  const { id, ...changes } = input;
+  if (Object.keys(changes).length === 0) return { ok: true, data: null };
+  const { data, error } = await db.from("boards").update(changes).eq("id", id).select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
+  return { ok: true, data: null };
+}
+
+/** Moves a board one place up or down in the sidebar (one row changes). */
+export async function moveBoard(db: Db, input: z.output<typeof moveSchema>): Promise<Result<null>> {
+  const list = await listBoards(db);
+  if (!list.ok) return list;
+  const index = list.data.findIndex((b) => b.id === input.id);
+  if (index === -1) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
+  const position = positionAfterMove(
+    list.data.map((b) => b.position),
+    index,
+    input.direction,
+  );
+  if (position === null) return { ok: true, data: null }; // already first/last
+  const { error } = await db.from("boards").update({ position }).eq("id", input.id);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: null };
+}
+
+/** Hides a board (and its cards) without deleting anything; can be undone. */
+export async function archiveBoard(db: Db, id: string): Promise<Result<null>> {
+  const { data, error } = await db
+    .from("boards")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("archived_at", null)
+    .select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
+  return { ok: true, data: null };
+}
