@@ -1,8 +1,10 @@
 "use client";
 
 import { ArrowDown, ArrowUp } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { useToast } from "@/components/toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
@@ -13,6 +15,8 @@ export function BoardActions({ boardId, isFirst, isLast }: { boardId: string; is
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const toast = useToast();
+  const router = useRouter();
 
   function run(task: () => Promise<{ error: string | null }>) {
     setError(null);
@@ -57,7 +61,16 @@ export function BoardActions({ boardId, isFirst, isLast }: { boardId: string; is
               variant="destructive"
               size="sm"
               disabled={pending}
-              onClick={() => run(() => archiveBoardAction(boardId))}
+              onClick={() =>
+                run(async () => {
+                  const result = await archiveBoardAction(boardId);
+                  if (!result.error) {
+                    toast({ message: "Board archived.", tone: "default", undoTx: result.undoTx });
+                    router.push("/");
+                  }
+                  return result;
+                })
+              }
             >
               Yes, archive this board
             </Button>

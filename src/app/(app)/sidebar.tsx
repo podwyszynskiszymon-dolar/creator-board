@@ -1,15 +1,19 @@
 "use client";
 
+import { arrayMove } from "@dnd-kit/sortable";
 import { Archive, History, Inbox, LogOut, Menu, Plus, Settings, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 
 import { BoardIcon } from "@/components/board-icon";
+import { DragHandle, SortableArea, useSortableItem } from "@/components/sortable";
+import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { logout } from "./actions";
+import { reorderBoardAction } from "./boards/actions";
 
 export type SidebarBoard = { id: string; name: string; color: string; icon: string };
 
@@ -45,17 +49,7 @@ export function Sidebar({ boards, inboxCount, email }: SidebarProps) {
 
       <div className="flex flex-col gap-0.5">
         <p className="px-2 pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Boards</p>
-        {boards.map((board) => (
-          <NavLink
-            key={board.id}
-            href={`/boards/${board.id}`}
-            active={pathname === `/boards/${board.id}`}
-            onNavigate={() => setOpen(false)}
-          >
-            <BoardIcon icon={board.icon} color={board.color} />
-            <span className="truncate">{board.name}</span>
-          </NavLink>
-        ))}
+        <SortableBoards boards={boards} pathname={pathname} onNavigate={() => setOpen(false)} />
         {boards.length === 0 && <p className="px-2 text-sm text-muted-foreground">No boards yet.</p>}
         <NavLink href="/boards/new" active={pathname === "/boards/new"} onNavigate={() => setOpen(false)}>
           <Plus className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -132,6 +126,89 @@ export function Sidebar({ boards, inboxCount, email }: SidebarProps) {
         />
       )}
     </>
+  );
+}
+
+/**
+ * The board list, reorderable by drag and drop. useOptimistic shows the new
+ * order immediately; if the server refuses, React puts the old order back
+ * when the transition ends, and a toast explains why.
+ */
+function SortableBoards({
+  boards,
+  pathname,
+  onNavigate,
+}: {
+  boards: SidebarBoard[];
+  pathname: string;
+  onNavigate: () => void;
+}) {
+  const [ordered, setOrdered] = useOptimistic(boards);
+  const [, startTransition] = useTransition();
+  const toast = useToast();
+
+  function reorder(id: string, toIndex: number) {
+    const from = ordered.findIndex((b) => b.id === id);
+    startTransition(async () => {
+      setOrdered(arrayMove(ordered, from, toIndex));
+      const result = await reorderBoardAction(id, toIndex);
+      if (result.error) toast({ message: result.error, tone: "error" });
+      else toast({ message: "Board moved.", tone: "default", undoTx: result.undoTx });
+    });
+  }
+
+  return (
+    <SortableArea
+      id="sidebar-boards"
+      ids={ordered.map((b) => b.id)}
+      direction="vertical"
+      itemLabel="board"
+      nameOf={(id) => ordered.find((b) => b.id === id)?.name ?? "board"}
+      onReorder={reorder}
+    >
+      <ul className="flex flex-col gap-0.5">
+        {ordered.map((board) => (
+          <SortableBoardItem
+            key={board.id}
+            board={board}
+            active={pathname === `/boards/${board.id}`}
+            onNavigate={onNavigate}
+          />
+        ))}
+      </ul>
+    </SortableArea>
+  );
+}
+
+function SortableBoardItem({
+  board,
+  active,
+  onNavigate,
+}: {
+  board: SidebarBoard;
+  active: boolean;
+  onNavigate: () => void;
+}) {
+  const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(board.id);
+  return (
+    <li
+      ref={ref}
+      style={style}
+      className={cn("group relative flex items-center", isDragging && "z-10 rounded-md bg-background shadow-md")}
+    >
+      <div className="min-w-0 flex-1">
+        <NavLink href={`/boards/${board.id}`} active={active} onNavigate={onNavigate}>
+          <BoardIcon icon={board.icon} color={board.color} />
+          <span className="truncate">{board.name}</span>
+        </NavLink>
+      </div>
+      <DragHandle
+        label={`Reorder board ${board.name}`}
+        handleRef={handleRef}
+        handleProps={handleProps}
+        className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+      />
+    </li>
   );
 }
 

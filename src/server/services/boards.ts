@@ -3,8 +3,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 
-import { positionAfterMove } from "@/lib/positions";
-import type { createBoardSchema, moveSchema, updateBoardSchema } from "@/lib/schemas/boards";
+import { positionAfterMove, positionForIndex } from "@/lib/positions";
+import type { createBoardSchema, moveSchema, reorderSchema, updateBoardSchema } from "@/lib/schemas/boards";
 import type { Database } from "@/server/db/database.types";
 import { friendlyDbError, type Result } from "@/server/errors";
 
@@ -83,6 +83,19 @@ export async function moveBoard(db: Db, input: z.output<typeof moveSchema>): Pro
     input.direction,
   );
   if (position === null) return { ok: true, data: null }; // already first/last
+  const { error } = await db.from("boards").update({ position }).eq("id", input.id);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: null };
+}
+
+/** Drag and drop: puts a board at `toIndex` in the sidebar (one row changes). */
+export async function reorderBoard(db: Db, input: z.output<typeof reorderSchema>): Promise<Result<null>> {
+  const list = await listBoards(db);
+  if (!list.ok) return list;
+  if (!list.data.some((b) => b.id === input.id)) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
+
+  const others = list.data.filter((b) => b.id !== input.id).map((b) => b.position);
+  const position = positionForIndex(others, input.toIndex);
   const { error } = await db.from("boards").update({ position }).eq("id", input.id);
   if (error) return { ok: false, error: friendlyDbError(error) };
   return { ok: true, data: null };

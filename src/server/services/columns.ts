@@ -2,8 +2,8 @@ import "server-only";
 
 import type { z } from "zod";
 
-import { POSITION_STEP, positionAfterMove } from "@/lib/positions";
-import type { createColumnSchema, moveSchema, renameColumnSchema } from "@/lib/schemas/boards";
+import { POSITION_STEP, positionAfterMove, positionForIndex } from "@/lib/positions";
+import type { createColumnSchema, moveSchema, renameColumnSchema, reorderSchema } from "@/lib/schemas/boards";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
@@ -56,6 +56,28 @@ export async function moveColumn(db: Db, input: z.output<typeof moveSchema>): Pr
   if (position === null) return { ok: true, data: null };
 
   const { error } = await db.from("board_columns").update({ position }).eq("id", input.id);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: null };
+}
+
+/** Drag and drop: puts a column at `toIndex` on its board (one row changes). */
+export async function reorderColumn(db: Db, input: z.output<typeof reorderSchema>): Promise<Result<null>> {
+  const { data: column, error: findError } = await db
+    .from("board_columns")
+    .select("board_id")
+    .eq("id", input.id)
+    .maybeSingle();
+  if (findError) return { ok: false, error: friendlyDbError(findError) };
+  if (!column) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
+
+  const { data: siblings, error: listError } = await columnsOf(db, column.board_id);
+  if (listError) return { ok: false, error: friendlyDbError(listError) };
+  const others = siblings.filter((c) => c.id !== input.id).map((c) => c.position);
+
+  const { error } = await db
+    .from("board_columns")
+    .update({ position: positionForIndex(others, input.toIndex) })
+    .eq("id", input.id);
   if (error) return { ok: false, error: friendlyDbError(error) };
   return { ok: true, data: null };
 }

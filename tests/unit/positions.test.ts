@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { positionAfterMove, positionBetween } from "@/lib/positions";
+import { positionAfterMove, positionBetween, positionForIndex } from "@/lib/positions";
+
+describe("positionForIndex", () => {
+  // The other items (the dragged one is already removed).
+  const others = [1000, 2000, 3000];
+
+  it("places the item between its new neighbours", () => {
+    expect(positionForIndex(others, 0)).toBe(0); // first
+    expect(positionForIndex(others, 1)).toBe(1500);
+    expect(positionForIndex(others, 3)).toBe(4000); // last
+  });
+
+  it("clamps out-of-range indexes and handles an empty list", () => {
+    expect(positionForIndex(others, 99)).toBe(4000);
+    expect(positionForIndex([], 0)).toBe(1000);
+  });
+});
 
 describe("positionBetween", () => {
   it("handles empty lists, both edges and the middle", () => {

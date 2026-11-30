@@ -1,3 +1,4 @@
+import { ToastProvider } from "@/components/toast";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { listBoards } from "@/server/services/boards";
@@ -19,9 +20,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   ]);
 
   return (
-    <div className="flex min-h-svh flex-col bg-muted/40 md:flex-row">
-      <Sidebar boards={boards.ok ? boards.data : []} inboxCount={inbox.count ?? 0} email={user.email} />
-      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
-    </div>
+    <ToastProvider>
+      <div className="flex min-h-svh flex-col bg-muted/40 md:flex-row">
+        <Sidebar boards={boards.ok ? boards.data : []} inboxCount={inbox.count ?? 0} email={user.email} />
+        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      </div>
+    </ToastProvider>
   );
 }

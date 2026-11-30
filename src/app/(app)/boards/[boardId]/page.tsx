@@ -8,6 +8,8 @@ import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { getBoard } from "@/server/services/boards";
 
+import { BoardColumns } from "./board-columns";
+
 export default async function BoardPage({ params }: PageProps<"/boards/[boardId]">) {
   await requireUser();
   const { boardId } = await params;
@@ -36,23 +38,7 @@ export default async function BoardPage({ params }: PageProps<"/boards/[boardId]
         </Link>
       </header>
 
-      <div className="flex flex-1 gap-4 overflow-x-auto pb-2">
-        {board.columns.map((column) => (
-          <section
-            key={column.id}
-            aria-label={column.name}
-            className="flex w-72 shrink-0 flex-col gap-3 rounded-xl border bg-background/60 p-3"
-          >
-            <h2 className="flex items-center justify-between text-sm font-medium">
-              {column.name}
-              <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground tabular-nums">0</span>
-            </h2>
-            <p className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground">
-              No cards yet
-            </p>
-          </section>
-        ))}
-      </div>
+      <BoardColumns boardId={board.id} columns={board.columns.map(({ id, name }) => ({ id, name }))} />
     </main>
   );
 }

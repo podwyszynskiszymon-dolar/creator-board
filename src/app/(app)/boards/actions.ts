@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { createBoardSchema, idSchema, moveSchema, updateBoardSchema } from "@/lib/schemas/boards";
+import { createBoardSchema, idSchema, moveSchema, reorderSchema, updateBoardSchema } from "@/lib/schemas/boards";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
-import { archiveBoard, createBoard, moveBoard, updateBoard } from "@/server/services/boards";
+import { lastChangeOf } from "@/server/services/activity";
+import { archiveBoard, createBoard, moveBoard, reorderBoard, updateBoard } from "@/server/services/boards";
+import { reorderColumn } from "@/server/services/columns";
 
 /**
  * Server Actions for boards. Each one: checks the user, validates the form
@@ -59,7 +61,10 @@ export async function moveBoardAction(id: string, direction: "up" | "down"): Pro
   return { error: null };
 }
 
-export async function archiveBoardAction(id: string): Promise<BoardFormState> {
+/** Result of a quick action; undoTx lets the toast offer "Undo" for exactly this change. */
+export type QuickActionResult = { error: string | null; undoTx?: string | null };
+
+export async function archiveBoardAction(id: string): Promise<QuickActionResult> {
   await requireUser();
   const parsed = idSchema.safeParse(id);
   if (!parsed.success) return { error: "Invalid request." };
@@ -69,5 +74,31 @@ export async function archiveBoardAction(id: string): Promise<BoardFormState> {
   if (!result.ok) return { error: result.error };
 
   revalidatePath("/", "layout");
-  redirect("/?archived=board");
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data) };
+}
+
+export async function reorderBoardAction(id: string, toIndex: number): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = reorderSchema.safeParse({ id, toIndex });
+  if (!parsed.success) return { error: "Invalid request." };
+
+  const db = await createSupabaseServerClient();
+  const result = await reorderBoard(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+
+  revalidatePath("/", "layout");
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data.id) };
+}
+
+export async function reorderColumnAction(id: string, toIndex: number): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = reorderSchema.safeParse({ id, toIndex });
+  if (!parsed.success) return { error: "Invalid request." };
+
+  const db = await createSupabaseServerClient();
+  const result = await reorderColumn(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+
+  revalidatePath("/boards/[boardId]", "page");
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data.id) };
 }

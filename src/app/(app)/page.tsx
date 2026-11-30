@@ -8,7 +8,7 @@ import { listBoards } from "@/server/services/boards";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   await requireUser();
-  const { password, archived } = await searchParams;
+  const { password } = await searchParams;
   const db = await createSupabaseServerClient();
   const boards = await listBoards(db);
 
@@ -17,11 +17,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       {password === "changed" && (
         <Alert role="status" className="max-w-md">
           <AlertDescription>Your new password is saved.</AlertDescription>
-        </Alert>
-      )}
-      {archived === "board" && (
-        <Alert role="status" className="max-w-md">
-          <AlertDescription>The board was archived. Nothing was deleted.</AlertDescription>
         </Alert>
       )}
       <h1 className="text-xl font-semibold tracking-tight">Your boards</h1>

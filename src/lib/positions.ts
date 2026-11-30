@@ -16,6 +16,16 @@ export function positionBetween(before: number | undefined, after: number | unde
 }
 
 /**
+ * Drag and drop: new position for an item dropped at `toIndex`, given the
+ * positions of the OTHER items in the list (sorted ascending, the dragged item
+ * already removed). Returns a value between its new neighbours.
+ */
+export function positionForIndex(otherPositions: readonly number[], toIndex: number): number {
+  const index = Math.max(0, Math.min(toIndex, otherPositions.length));
+  return positionBetween(otherPositions[index - 1], otherPositions[index]);
+}
+
+/**
  * New position for the item at `index` after moving it one place up or down
  * in `positions` (sorted ascending). Returns null if it is already at the edge.
  */

@@ -69,6 +69,15 @@ export const moveSchema = z.object({
   direction: z.enum(["up", "down"]),
 });
 
+/** Drag and drop: put item `id` at position `toIndex` (0 = first) of its list. */
+export const reorderSchema = z.object({
+  id: idSchema,
+  toIndex: z.int().min(0).max(1000),
+});
+
+/** An activity-log transaction id, as text (it is a 64-bit number in the database). */
+export const txIdSchema = z.string().regex(/^\d{1,18}$/, "Invalid change id.");
+
 export const createColumnSchema = z.object({ boardId: idSchema, name: columnNameSchema });
 export const renameColumnSchema = z.object({ id: idSchema, name: columnNameSchema });
 
