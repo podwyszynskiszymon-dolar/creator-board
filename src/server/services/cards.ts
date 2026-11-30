@@ -1,0 +1,324 @@
+import "server-only";
+
+import type { z } from "zod";
+
+import { POSITION_STEP, positionForIndex } from "@/lib/positions";
+import type {
+  addChecklistItemSchema,
+  addLinkSchema,
+  cardTagSchema,
+  createCardSchema,
+  moveCardSchema,
+  updateCardSchema,
+  updateChecklistItemSchema,
+  updateLinkSchema,
+} from "@/lib/schemas/cards";
+import type { Database } from "@/server/db/database.types";
+import { friendlyDbError, type Result } from "@/server/errors";
+
+import type { Db } from "./boards";
+
+/**
+ * Card business logic, shared by the web app and (later) Claude's MCP tools.
+ * Every function runs as the signed-in user, so row-level security limits it
+ * to their own cards; limits (500 per board, 20 checklist items, 10 links...)
+ * are enforced by the database.
+ */
+
+type Priority = Database["public"]["Enums"]["priority"];
+
+/** What a card tile on the board needs (no full description: less data sent). */
+export type CardSummary = {
+  id: string;
+  columnId: string | null;
+  title: string;
+  descriptionPreview: string;
+  priority: Priority;
+  dueDate: string | null;
+  blocked: boolean;
+  tagIds: string[];
+  checklistDone: number;
+  checklistTotal: number;
+  linkCount: number;
+};
+
+export type CardDetail = {
+  id: string;
+  boardId: string | null;
+  columnId: string | null;
+  title: string;
+  description: string;
+  priority: Priority;
+  dueDate: string | null;
+  blockedReason: string | null;
+  tagIds: string[];
+  checklist: { id: string; text: string; done: boolean }[];
+  links: { id: string; url: string; label: string | null }[];
+  updatedAt: string;
+};
+
+const PREVIEW_LENGTH = 160;
+const NOT_FOUND = { message: "CB_NOT_FOUND" };
+
+/** All active cards of a board, in column order. */
+export async function listBoardCards(db: Db, boardId: string): Promise<Result<CardSummary[]>> {
+  const { data, error } = await db
+    .from("cards")
+    .select(
+      "id, column_id, title, description, priority, due_date, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id)",
+    )
+    .eq("board_id", boardId)
+    .is("archived_at", null)
+    .order("position");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+
+  return {
+    ok: true,
+    data: data.map((card) => ({
+      id: card.id,
+      columnId: card.column_id,
+      title: card.title,
+      descriptionPreview: card.description.slice(0, PREVIEW_LENGTH),
+      priority: card.priority,
+      dueDate: card.due_date,
+      blocked: card.blocked_reason !== null,
+      tagIds: card.card_tags.map((t) => t.tag_id),
+      checklistDone: card.checklist_items.filter((item) => item.done).length,
+      checklistTotal: card.checklist_items.length,
+      linkCount: card.card_links.length,
+    })),
+  };
+}
+
+/** One card with everything on it (for the details panel). */
+export async function getCard(db: Db, id: string): Promise<Result<CardDetail | null>> {
+  const { data, error } = await db
+    .from("cards")
+    .select(
+      "id, board_id, column_id, title, description, priority, due_date, blocked_reason, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position)",
+    )
+    .eq("id", id)
+    .is("archived_at", null)
+    .order("position", { referencedTable: "checklist_items" })
+    .order("position", { referencedTable: "card_links" })
+    .maybeSingle();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (!data) return { ok: true, data: null };
+
+  return {
+    ok: true,
+    data: {
+      id: data.id,
+      boardId: data.board_id,
+      columnId: data.column_id,
+      title: data.title,
+      description: data.description,
+      priority: data.priority,
+      dueDate: data.due_date,
+      blockedReason: data.blocked_reason,
+      tagIds: data.card_tags.map((t) => t.tag_id),
+      checklist: data.checklist_items.map(({ id: itemId, text, done }) => ({ id: itemId, text, done })),
+      links: data.card_links.map(({ id: linkId, url, label }) => ({ id: linkId, url, label })),
+      updatedAt: data.updated_at,
+    },
+  };
+}
+
+/** Position after the last card of a column (or of the inbox when columnId is null). */
+async function endOfList(db: Db, columnId: string | null): Promise<Result<number>> {
+  let query = db.from("cards").select("position").order("position", { ascending: false }).limit(1);
+  query = columnId === null ? query.is("board_id", null) : query.eq("column_id", columnId);
+  const { data, error } = await query;
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: (data[0]?.position ?? 0) + POSITION_STEP };
+}
+
+/** Adds a card at the bottom of a column, or to the inbox. */
+export async function createCard(db: Db, input: z.output<typeof createCardSchema>): Promise<Result<{ id: string }>> {
+  const position = await endOfList(db, input.columnId);
+  if (!position.ok) return position;
+
+  const { data, error } = await db
+    .from("cards")
+    .insert({ board_id: input.boardId, column_id: input.columnId, title: input.title, position: position.data })
+    .select("id")
+    .single();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data };
+}
+
+export async function updateCard(db: Db, input: z.output<typeof updateCardSchema>): Promise<Result<null>> {
+  const changes: Database["public"]["Tables"]["cards"]["Update"] = {};
+  if (input.title !== undefined) changes.title = input.title;
+  if (input.description !== undefined) changes.description = input.description;
+  if (input.priority !== undefined) changes.priority = input.priority;
+  if (input.dueDate !== undefined) changes.due_date = input.dueDate;
+  if (input.blockedReason !== undefined) changes.blocked_reason = input.blockedReason;
+  if (Object.keys(changes).length === 0) return { ok: true, data: null };
+
+  const { data, error } = await db.from("cards").update(changes).eq("id", input.id).select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: false, error: friendlyDbError(NOT_FOUND) };
+  return { ok: true, data: null };
+}
+
+/**
+ * Moves a card to a column (or the inbox) at a place in the list. Uses the
+ * database function move_card, which also removes the card's tags when it
+ * changes board (tags belong to a board), all as one undoable step.
+ */
+export async function moveCard(db: Db, input: z.output<typeof moveCardSchema>): Promise<Result<null>> {
+  let query = db.from("cards").select("id, position").is("archived_at", null).neq("id", input.id).order("position");
+  query = input.columnId === null ? query.is("board_id", null) : query.eq("column_id", input.columnId);
+  const { data: others, error: listError } = await query;
+  if (listError) return { ok: false, error: friendlyDbError(listError) };
+
+  const { error } = await db.rpc("move_card", {
+    p_card_id: input.id,
+    p_board_id: input.boardId as string,
+    p_column_id: input.columnId as string,
+    p_position: positionForIndex(
+      others.map((c) => c.position),
+      input.toIndex,
+    ),
+  });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: null };
+}
+
+/** Hides a card; nothing is deleted and it can be undone or restored later. */
+export async function archiveCard(db: Db, id: string): Promise<Result<null>> {
+  const { data, error } = await db
+    .from("cards")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("archived_at", null)
+    .select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: false, error: friendlyDbError(NOT_FOUND) };
+  return { ok: true, data: null };
+}
+
+/** Deletes a card and its history for good (database function). Cannot be undone. */
+export async function deleteCardPermanently(db: Db, id: string): Promise<Result<null>> {
+  const { error } = await db.rpc("delete_permanently", { p_entity_type: "card", p_id: id });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: null };
+}
+
+// --- Checklist --------------------------------------------------------------
+
+export async function addChecklistItem(
+  db: Db,
+  input: z.output<typeof addChecklistItemSchema>,
+): Promise<Result<{ id: string }>> {
+  const { data: last, error: lastError } = await db
+    .from("checklist_items")
+    .select("position")
+    .eq("card_id", input.cardId)
+    .order("position", { ascending: false })
+    .limit(1);
+  if (lastError) return { ok: false, error: friendlyDbError(lastError) };
+
+  const { data, error } = await db
+    .from("checklist_items")
+    .insert({ card_id: input.cardId, text: input.text, position: (last[0]?.position ?? 0) + POSITION_STEP })
+    .select("id")
+    .single();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data };
+}
+
+export async function updateChecklistItem(
+  db: Db,
+  input: z.output<typeof updateChecklistItemSchema>,
+): Promise<Result<null>> {
+  const { id, ...changes } = input;
+  if (Object.keys(changes).length === 0) return { ok: true, data: null };
+  const { data, error } = await db.from("checklist_items").update(changes).eq("id", id).select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: false, error: friendlyDbError(NOT_FOUND) };
+  return { ok: true, data: null };
+}
+
+export async function deleteChecklistItem(db: Db, id: string): Promise<Result<null>> {
+  const { data, error } = await db.from("checklist_items").delete().eq("id", id).select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: false, error: friendlyDbError(NOT_FOUND) };
+  return { ok: true, data: null };
+}
+
+// --- Links ------------------------------------------------------------------
+
+export async function addLink(db: Db, input: z.output<typeof addLinkSchema>): Promise<Result<{ id: string }>> {
+  const { data: last, error: lastError } = await db
+    .from("card_links")
+    .select("position")
+    .eq("card_id", input.cardId)
+    .order("position", { ascending: false })
+    .limit(1);
+  if (lastError) return { ok: false, error: friendlyDbError(lastError) };
+
+  const { data, error } = await db
+    .from("card_links")
+    .insert({
+      card_id: input.cardId,
+      url: input.url,
+      label: input.label ?? null,
+      position: (last[0]?.position ?? 0) + POSITION_STEP,
+    })
+    .select("id")
+    .single();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data };
+}
+
+export async function updateLink(db: Db, input: z.output<typeof updateLinkSchema>): Promise<Result<null>> {
+  const { id, ...changes } = input;
+  if (Object.keys(changes).length === 0) return { ok: true, data: null };
+  const { data, error } = await db.from("card_links").update(changes).eq("id", id).select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: false, error: friendlyDbError(NOT_FOUND) };
+  return { ok: true, data: null };
+}
+
+export async function deleteLink(db: Db, id: string): Promise<Result<null>> {
+  const { data, error } = await db.from("card_links").delete().eq("id", id).select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: false, error: friendlyDbError(NOT_FOUND) };
+  return { ok: true, data: null };
+}
+
+// --- Tags on a card -----------------------------------------------------------
+
+/** Puts a board tag on a card. The database refuses a tag from another board. */
+export async function addTagToCard(db: Db, input: z.output<typeof cardTagSchema>): Promise<Result<{ id: string }>> {
+  const { data: card, error: cardError } = await db
+    .from("cards")
+    .select("board_id")
+    .eq("id", input.cardId)
+    .maybeSingle();
+  if (cardError) return { ok: false, error: friendlyDbError(cardError) };
+  if (!card?.board_id) return { ok: false, error: "Cards in the inbox cannot have tags yet. Move it to a board first." };
+
+  const { data, error } = await db
+    .from("card_tags")
+    .insert({ card_id: input.cardId, tag_id: input.tagId, board_id: card.board_id })
+    .select("id")
+    .single();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data };
+}
+
+export async function removeTagFromCard(db: Db, input: z.output<typeof cardTagSchema>): Promise<Result<{ id: string }>> {
+  const { data, error } = await db
+    .from("card_tags")
+    .delete()
+    .eq("card_id", input.cardId)
+    .eq("tag_id", input.tagId)
+    .select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  const removed = data[0];
+  if (!removed) return { ok: false, error: friendlyDbError(NOT_FOUND) };
+  return { ok: true, data: removed };
+}

@@ -1,0 +1,113 @@
+import { z } from "zod";
+
+import { idSchema } from "./boards";
+
+/**
+ * Rules for cards and everything on them. Shared by the forms, the server
+ * actions and (later) Claude's MCP tools. The database checks the same
+ * limits again (see supabase/migrations/..._01_schema.sql).
+ */
+
+export const PRIORITIES = ["none", "low", "medium", "high"] as const;
+export type Priority = (typeof PRIORITIES)[number];
+
+export const cardTitleSchema = z
+  .string()
+  .trim()
+  .min(1, "Give the card a title.")
+  .max(200, "Titles can be at most 200 characters.");
+
+export const descriptionSchema = z
+  .string()
+  .max(10_000, "Descriptions can be at most 10,000 characters.")
+  .transform((value) => value.trimEnd());
+
+export const prioritySchema = z.enum(PRIORITIES, { error: "Pick a priority." });
+
+/** A calendar date like 2026-12-24, or null for "no due date". */
+export const dueDateSchema = z.iso.date({ error: "Pick a valid date." }).nullable();
+
+/** Empty text means "not blocked" (stored as null). */
+export const blockedReasonSchema = z
+  .string()
+  .trim()
+  .max(500, "Keep the reason under 500 characters.")
+  .transform((value) => (value === "" ? null : value))
+  .nullable();
+
+export const checklistTextSchema = z
+  .string()
+  .trim()
+  .min(1, "Write something for the checklist item.")
+  .max(300, "Checklist items can be at most 300 characters.");
+
+/**
+ * ---------------------------------------------------------------------------
+ * HAND-WRITTEN TASK FOR SZYMON (week 2)
+ * ---------------------------------------------------------------------------
+ * Make linkUrlSchema strict so tests/unit/link-url.test.ts passes:
+ *   - spaces at the start and end are removed
+ *   - must be a valid URL, AND start with http:// or https://
+ *     (so "javascript:alert(1)" or "ftp://..." are rejected: they could be
+ *     used to run code or open unexpected apps when someone clicks the link)
+ *   - at most 2000 characters
+ *   - friendly messages, e.g. "Enter a web address starting with https://"
+ * Hint: z.url() accepts an option { protocol: /^https?$/ }. Docs: https://zod.dev/api
+ * ---------------------------------------------------------------------------
+ */
+export const linkUrlSchema = z.string();
+
+export const linkLabelSchema = z
+  .string()
+  .trim()
+  .max(100, "Labels can be at most 100 characters.")
+  .transform((value) => (value === "" ? null : value))
+  .nullable();
+
+/** New card: on a board (board + column) or in the inbox (neither). */
+export const createCardSchema = z
+  .object({
+    boardId: idSchema.nullable(),
+    columnId: idSchema.nullable(),
+    title: cardTitleSchema,
+  })
+  .refine((card) => (card.boardId === null) === (card.columnId === null), {
+    message: "Choose both a board and a column, or neither for the inbox.",
+  });
+
+export const updateCardSchema = z.object({
+  id: idSchema,
+  title: cardTitleSchema.optional(),
+  description: descriptionSchema.optional(),
+  priority: prioritySchema.optional(),
+  dueDate: dueDateSchema.optional(),
+  blockedReason: blockedReasonSchema.optional(),
+});
+
+/** Move a card to a column (or the inbox) at a place in the list (0 = top). */
+export const moveCardSchema = z
+  .object({
+    id: idSchema,
+    boardId: idSchema.nullable(),
+    columnId: idSchema.nullable(),
+    toIndex: z.int().min(0).max(1000),
+  })
+  .refine((move) => (move.boardId === null) === (move.columnId === null), {
+    message: "Choose both a board and a column, or neither for the inbox.",
+  });
+
+export const addChecklistItemSchema = z.object({ cardId: idSchema, text: checklistTextSchema });
+export const updateChecklistItemSchema = z.object({
+  id: idSchema,
+  text: checklistTextSchema.optional(),
+  done: z.boolean().optional(),
+});
+
+export const addLinkSchema = z.object({ cardId: idSchema, url: linkUrlSchema, label: linkLabelSchema.optional() });
+export const updateLinkSchema = z.object({
+  id: idSchema,
+  url: linkUrlSchema.optional(),
+  label: linkLabelSchema.optional(),
+});
+
+export const cardTagSchema = z.object({ cardId: idSchema, tagId: idSchema });
