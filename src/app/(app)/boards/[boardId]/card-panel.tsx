@@ -41,9 +41,15 @@ const PRIORITY_DOT: Record<Priority, string> = {
   high: "bg-red-500",
 };
 
-const FIELD =
+/** Priority choices for the dropdown, with a colored dot each. */
+export const PRIORITY_OPTIONS = PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p], dot: PRIORITY_DOT[p] }));
+
+export const FIELD =
   "w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 const LABEL = "text-xs font-medium text-muted-foreground";
+/** Same height and look as the dropdowns (AppSelect). */
+export const DATE_INPUT =
+  "h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9";
 
 /**
  * Silent save for edits in the panel: shows "Saving…" / "Saved" at the top
@@ -92,28 +98,46 @@ export function CardPanel({
   const update = (changes: Parameters<typeof updateCardAction>[1]) => save(() => updateCardAction(card.id, changes));
 
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && close()}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/30 transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
-        <Dialog.Popup
-          // Return focus to the card that was opened, so keyboard users keep their place.
-          finalFocus={() => document.querySelector<HTMLElement>(`[data-card-id="${card.id}"] a`) ?? true}
-          className="fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-2xl outline-none transition-transform duration-200 data-ending-style:translate-x-full data-starting-style:translate-x-full sm:max-w-lg sm:border-l"
-        >
-          <header className="flex items-center gap-2 border-b px-4 py-3">
-            <Dialog.Title className="flex-1 truncate text-sm font-medium text-muted-foreground">Card details</Dialog.Title>
-            <span className="text-xs text-muted-foreground" aria-live="polite">
-              {status}
-            </span>
-            <Dialog.Close
-              aria-label="Close card details"
-              className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </Dialog.Close>
-          </header>
-
-          <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 py-5">
+    <PanelShell
+      title="Card details"
+      status={status}
+      onClose={close}
+      // Return focus to the card that was opened, so keyboard users keep their place.
+      returnFocusTo={`[data-card-id="${card.id}"] a`}
+      footer={
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pending}
+            onClick={() => run(() => archiveCardAction(card.id), `Card "${card.title}" archived.`, close)}
+          >
+            <Archive aria-hidden="true" /> Archive
+          </Button>
+          {confirmDelete ? (
+            <>
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={pending}
+                onClick={() =>
+                  run(() => deleteCardPermanentlyAction(card.id), `Card "${card.title}" deleted permanently.`, close)
+                }
+              >
+                Yes, delete forever
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setConfirmDelete(true)}>
+              <Trash2 aria-hidden="true" /> Delete permanently…
+            </Button>
+          )}
+        </>
+      }
+    >
             {/* key = value: the field resets to the saved value after each refresh or undo */}
             <textarea
               key={`title:${card.title}`}
@@ -147,7 +171,7 @@ export function CardPanel({
                   id="card-priority"
                   key={`priority:${card.priority}`}
                   defaultValue={card.priority}
-                  options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p], dot: PRIORITY_DOT[p] }))}
+                  options={PRIORITY_OPTIONS}
                   onValueChange={(priority) => update({ priority: priority as Priority })}
                 />
               </Field>
@@ -161,10 +185,7 @@ export function CardPanel({
                     key={`due:${card.dueDate}`}
                     defaultValue={card.dueDate ?? ""}
                     onChange={(e) => update({ dueDate: e.currentTarget.value || null })}
-                    className={cn(
-                      "h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9",
-                      card.dueDate && "pr-8",
-                    )}
+                    className={cn(DATE_INPUT, card.dueDate && "pr-8")}
                   />
                   {card.dueDate && (
                     <button
@@ -242,46 +263,59 @@ export function CardPanel({
 
             <Checklist card={card} />
             <Links card={card} />
-          </div>
+    </PanelShell>
+  );
+}
 
-          <footer className="flex flex-wrap items-center gap-2 border-t px-4 py-3">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={pending}
-              onClick={() => run(() => archiveCardAction(card.id), `Card "${card.title}" archived.`, close)}
+/**
+ * The slide-in frame shared by the card panel and the new-card panel:
+ * backdrop, header with title / save status / close, scrolling body, footer.
+ */
+export function PanelShell({
+  title,
+  status,
+  onClose,
+  returnFocusTo,
+  footer,
+  children,
+}: {
+  title: string;
+  status?: string;
+  onClose: () => void;
+  /** CSS selector of the element that gets focus back when the panel closes. */
+  returnFocusTo: string;
+  footer: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/30 transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <Dialog.Popup
+          finalFocus={() => document.querySelector<HTMLElement>(returnFocusTo) ?? true}
+          className="fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-2xl outline-none transition-transform duration-200 data-ending-style:translate-x-full data-starting-style:translate-x-full sm:max-w-lg sm:border-l"
+        >
+          <header className="flex items-center gap-2 border-b px-4 py-3">
+            <Dialog.Title className="flex-1 truncate text-sm font-medium text-muted-foreground">{title}</Dialog.Title>
+            <span className="text-xs text-muted-foreground" aria-live="polite">
+              {status}
+            </span>
+            <Dialog.Close
+              aria-label={`Close ${title.toLowerCase()}`}
+              className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
             >
-              <Archive aria-hidden="true" /> Archive
-            </Button>
-            {confirmDelete ? (
-              <>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  disabled={pending}
-                  onClick={() =>
-                    run(() => deleteCardPermanentlyAction(card.id), `Card "${card.title}" deleted permanently.`, close)
-                  }
-                >
-                  Yes, delete forever
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
-                  Cancel
-                </Button>
-              </>
-            ) : (
-              <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setConfirmDelete(true)}>
-                <Trash2 aria-hidden="true" /> Delete permanently…
-              </Button>
-            )}
-          </footer>
+              <X className="size-5" aria-hidden="true" />
+            </Dialog.Close>
+          </header>
+          <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 py-5">{children}</div>
+          <footer className="flex flex-wrap items-center gap-2 border-t px-4 py-3">{footer}</footer>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
   );
 }
 
-function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
+export function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
       {htmlFor ? (

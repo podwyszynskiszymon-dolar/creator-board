@@ -51,19 +51,25 @@ function firstIssue(error: { issues: { message: string }[] }) {
 
 type Changes = Omit<import("zod").input<typeof updateCardSchema>, "id">;
 
+type NewCardDetails = Pick<import("zod").input<typeof createCardSchema>, "description" | "priority" | "dueDate">;
+
+/** Creates a card; also returns its id, so the new-card panel can switch to it. */
 export async function createCardAction(
   boardId: string | null,
   columnId: string | null,
   title: string,
-): Promise<QuickActionResult> {
+  details: NewCardDetails = {},
+): Promise<QuickActionResult & { cardId?: string }> {
   await requireUser();
-  const parsed = createCardSchema.safeParse({ boardId, columnId, title });
+  // Picked one by one (not spread), so extra fields sent to this public endpoint are ignored.
+  const { description, priority, dueDate } = details;
+  const parsed = createCardSchema.safeParse({ boardId, columnId, title, description, priority, dueDate });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const db = await createSupabaseServerClient();
   const result = await createCard(db, parsed.data);
   if (!result.ok) return { error: result.error };
   refresh();
-  return { error: null, undoTx: await lastChangeOf(db, result.data.id) };
+  return { error: null, undoTx: await lastChangeOf(db, result.data.id), cardId: result.data.id };
 }
 
 export async function updateCardAction(id: string, changes: Changes): Promise<QuickActionResult> {

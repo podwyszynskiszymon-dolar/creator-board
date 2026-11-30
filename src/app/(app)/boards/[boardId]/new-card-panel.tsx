@@ -1,0 +1,154 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useRef, useState, useTransition, type FormEvent } from "react";
+
+import { AppSelect } from "@/components/app-select";
+import { useToast } from "@/components/toast";
+import { Button } from "@/components/ui/button";
+import { prioritySchema, type Priority } from "@/lib/schemas/cards";
+import { cn } from "@/lib/utils";
+
+import { createCardAction } from "../../cards/actions";
+
+import { DATE_INPUT, FIELD, Field, PanelShell, PRIORITY_OPTIONS } from "./card-panel";
+
+const FORM_ID = "new-card-form";
+
+/**
+ * The side panel for a new card, open while the address has ?new=<columnId>.
+ * Nothing is saved until "Create card" (or Enter in the title), so closing
+ * the panel leaves nothing behind. After creating, the address switches to
+ * ?card=<id> and the full card panel (tags, checklist, links) takes over.
+ */
+export function NewCardPanel({
+  boardId,
+  columnId,
+  columns,
+}: {
+  boardId: string;
+  columnId: string;
+  columns: { id: string; name: string }[];
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const toast = useToast();
+  const [pending, startTransition] = useTransition();
+  const [column, setColumn] = useState(columnId);
+  const [priority, setPriority] = useState<Priority>("none");
+  const [dueDate, setDueDate] = useState("");
+  const titleInput = useRef<HTMLTextAreaElement>(null);
+  const descriptionInput = useRef<HTMLTextAreaElement>(null);
+
+  const close = () => router.replace(pathname, { scroll: false });
+
+  function create(event: FormEvent) {
+    event.preventDefault();
+    const title = titleInput.current?.value.trim() ?? "";
+    if (!title) {
+      toast({ message: "Give the card a title.", tone: "error" });
+      titleInput.current?.focus();
+      return;
+    }
+    const description = descriptionInput.current?.value ?? "";
+
+    startTransition(async () => {
+      const result = await createCardAction(boardId, column, title, {
+        description,
+        priority,
+        dueDate: dueDate || null,
+      });
+      if (result.error) {
+        toast({ message: result.error, tone: "error" });
+        return;
+      }
+      toast({ message: `Card "${title}" added.`, tone: "default", undoTx: result.undoTx });
+      // Open the new card in the full panel, where tags, checklist and links live.
+      if (result.cardId) router.replace(`${pathname}?card=${result.cardId}`, { scroll: false });
+      else close();
+    });
+  }
+
+  return (
+    <PanelShell
+      title="New card"
+      onClose={close}
+      returnFocusTo={`[data-add-card="${columnId}"]`}
+      footer={
+        <>
+          <Button type="submit" form={FORM_ID} size="sm" disabled={pending}>
+            {pending ? "Creating…" : "Create card"}
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={close}>
+            Cancel
+          </Button>
+        </>
+      }
+    >
+      <form id={FORM_ID} onSubmit={create} className="flex flex-col gap-6">
+        <textarea
+          ref={titleInput}
+          autoFocus
+          aria-label="Title"
+          placeholder="Card title"
+          maxLength={200}
+          rows={2}
+          onKeyDown={(e) => {
+            // Enter creates the card (titles are one line).
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
+          className="w-full resize-none rounded-md bg-transparent px-1 text-lg font-semibold outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring/50"
+        />
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Field label="Column" htmlFor="new-card-column">
+            <AppSelect
+              id="new-card-column"
+              defaultValue={columnId}
+              options={columns.map((c) => ({ value: c.id, label: c.name }))}
+              onValueChange={setColumn}
+            />
+          </Field>
+          <Field label="Priority" htmlFor="new-card-priority">
+            <AppSelect
+              id="new-card-priority"
+              defaultValue="none"
+              options={PRIORITY_OPTIONS}
+              onValueChange={(value) => {
+                const parsed = prioritySchema.safeParse(value);
+                if (parsed.success) setPriority(parsed.data);
+              }}
+            />
+          </Field>
+          <Field label="Due date" htmlFor="new-card-due">
+            <input
+              id="new-card-due"
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.currentTarget.value)}
+              className={DATE_INPUT}
+            />
+          </Field>
+        </div>
+
+        <Field label="Description" htmlFor="new-card-description">
+          <textarea
+            id="new-card-description"
+            ref={descriptionInput}
+            rows={6}
+            maxLength={10_000}
+            placeholder="Notes, ideas, details…"
+            className={cn(FIELD, "min-h-32 resize-y")}
+          />
+        </Field>
+
+        <p className="text-xs text-muted-foreground">
+          Tags, checklist and links can be added once the card is created.
+        </p>
+      </form>
+    </PanelShell>
+  );
+}

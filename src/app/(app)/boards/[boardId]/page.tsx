@@ -13,11 +13,12 @@ import { getCard, listBoardCards } from "@/server/services/cards";
 
 import { BoardColumns } from "./board-columns";
 import { CardPanel } from "./card-panel";
+import { NewCardPanel } from "./new-card-panel";
 
 export default async function BoardPage({ params, searchParams }: PageProps<"/boards/[boardId]">) {
   await requireUser();
   const { boardId } = await params;
-  const { card: cardParam } = await searchParams;
+  const { card: cardParam, new: newParam } = await searchParams;
 
   // A malformed id in the URL is simply "not found" (no database call needed).
   const id = idSchema.safeParse(boardId);
@@ -37,6 +38,10 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
   const cardId = idSchema.safeParse(cardParam);
   const openCard = cardId.success ? await getCard(db, cardId.data) : null;
   const panelCard = openCard?.ok && openCard.data?.boardId === board.id ? openCard.data : null;
+
+  // ?new=<columnId> opens the new-card panel, but only for a column of this board.
+  const newColumnId = typeof newParam === "string" ? newParam : null;
+  const newCardColumn = panelCard ? null : board.columns.find((column) => column.id === newColumnId);
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-4 p-4 md:p-6">
@@ -83,6 +88,15 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
           card={panelCard}
           columns={board.columns.map(({ id, name }) => ({ id, name }))}
           tags={board.tags}
+        />
+      )}
+
+      {newCardColumn && (
+        <NewCardPanel
+          key={newCardColumn.id}
+          boardId={board.id}
+          columnId={newCardColumn.id}
+          columns={board.columns.map(({ id, name }) => ({ id, name }))}
         />
       )}
     </main>

@@ -130,14 +130,23 @@ async function endOfList(db: Db, columnId: string | null): Promise<Result<number
   return { ok: true, data: (data[0]?.position ?? 0) + POSITION_STEP };
 }
 
-/** Adds a card at the bottom of a column, or to the inbox. */
+/** Adds a card (with optional details) at the bottom of a column, or to the inbox. */
 export async function createCard(db: Db, input: z.output<typeof createCardSchema>): Promise<Result<{ id: string }>> {
   const position = await endOfList(db, input.columnId);
   if (!position.ok) return position;
 
   const { data, error } = await db
     .from("cards")
-    .insert({ board_id: input.boardId, column_id: input.columnId, title: input.title, position: position.data })
+    .insert({
+      board_id: input.boardId,
+      column_id: input.columnId,
+      title: input.title,
+      // One insert with everything: one activity-log entry, so Undo removes the whole card.
+      description: input.description ?? "",
+      priority: input.priority ?? "none",
+      due_date: input.dueDate ?? null,
+      position: position.data,
+    })
     .select("id")
     .single();
   if (error) return { ok: false, error: friendlyDbError(error) };

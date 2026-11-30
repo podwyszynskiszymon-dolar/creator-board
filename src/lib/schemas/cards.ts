@@ -70,6 +70,10 @@ export const createCardSchema = z
     boardId: idSchema.nullable(),
     columnId: idSchema.nullable(),
     title: cardTitleSchema,
+    // Optional details from the new-card panel, saved together with the card.
+    description: descriptionSchema.optional(),
+    priority: prioritySchema.optional(),
+    dueDate: dueDateSchema.optional(),
   })
   .refine((card) => (card.boardId === null) === (card.columnId === null), {
     message: "Choose both a board and a column, or neither for the inbox.",

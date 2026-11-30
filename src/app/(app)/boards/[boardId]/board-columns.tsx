@@ -75,7 +75,6 @@ export function BoardColumns({
           {ordered.map((column) => (
             <ColumnView
               key={column.id}
-              boardId={boardId}
               column={column}
               canRemove={ordered.length > 2}
               cards={cardsByColumn.get(column.id) ?? []}

@@ -2,7 +2,8 @@
 
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronRight, MoreHorizontal, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
-import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import Link from "next/link";
+import { useRef, useState, type KeyboardEvent } from "react";
 
 import { DOT_COLOR } from "@/components/board-icon";
 import { DragHandle, useSortableItem } from "@/components/sortable";
@@ -12,97 +13,44 @@ import { COLUMN_NEUTRAL, COLUMN_TINT } from "@/lib/palette-styles";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 
-import { createCardAction } from "../../cards/actions";
-
 import { CardTile, type TagInfo } from "./card-tile";
 import { deleteColumnAction, deleteColumnMovingCardsAction, updateColumnAction } from "./settings/structure-actions";
 
 /**
- * "+ Add card" at the bottom of a column. Enter adds the card and keeps the
- * field open for the next one; Escape closes it.
+ * "+ Add card" at the bottom of a column. It opens the new-card panel
+ * (?new=<columnId>), where the title and details are filled in.
+ * data-add-card lets the panel return focus here when it closes.
  */
-function AddCardForm({ boardId, columnId, empty }: { boardId: string; columnId: string; empty: boolean }) {
-  const [open, setOpen] = useState(false);
-  const { run, pending } = useQuickAction();
-  const input = useRef<HTMLTextAreaElement>(null);
-
-  function submit(event?: FormEvent) {
-    event?.preventDefault();
-    const title = input.current?.value.trim() ?? "";
-    if (!title) return;
-    run(() => createCardAction(boardId, columnId, title), `Card "${title}" added.`, () => {
-      if (input.current) {
-        input.current.value = "";
-        input.current.focus();
-      }
-    });
-  }
+function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) {
+  const href = `?new=${columnId}`;
 
   // Empty column: the "Add card" button sits inside the "No cards yet" box.
-  if (!open && empty) {
+  if (empty) {
     return (
       <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-current/15 px-3 py-5 text-center text-muted-foreground">
         <Sparkles className="size-5 opacity-60" aria-hidden="true" />
         <p className="text-xs">No cards yet</p>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
+        <Link
+          href={href}
+          scroll={false}
+          data-add-card={columnId}
           className="flex items-center gap-1.5 rounded-lg bg-background/80 px-3 py-1.5 text-sm font-medium text-foreground shadow-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Plus className="size-4" aria-hidden="true" /> Add card
-        </button>
+        </Link>
       </div>
-    );
-  }
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <Plus className="size-4" aria-hidden="true" /> Add card
-      </button>
     );
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2">
-      <textarea
-        ref={input}
-        autoFocus
-        rows={2}
-        maxLength={200}
-        placeholder="Card title"
-        aria-label="New card title"
-        onKeyDown={(event) => {
-          // Enter adds the card (Shift+Enter is not needed for titles).
-          if (event.key === "Enter") {
-            event.preventDefault();
-            submit();
-          }
-          if (event.key === "Escape") setOpen(false);
-        }}
-        className="resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
-      />
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-        >
-          Add card
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
-        >
-          Cancel
-        </button>
-      </div>
-    </form>
+    <Link
+      href={href}
+      scroll={false}
+      data-add-card={columnId}
+      className="flex items-center gap-1.5 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <Plus className="size-4" aria-hidden="true" /> Add card
+    </Link>
   );
 }
 
@@ -119,14 +67,12 @@ function isColor(value: string | null): value is PaletteColor {
  * - "…" menu: rename, color, remove
  */
 export function ColumnView({
-  boardId,
   column,
   canRemove,
   cards,
   tags,
   otherColumns,
 }: {
-  boardId: string;
   column: Column;
   canRemove: boolean;
   cards: CardSummary[];
@@ -230,7 +176,7 @@ export function ColumnView({
           ))}
         </ul>
       )}
-      <AddCardForm boardId={boardId} columnId={column.id} empty={cards.length === 0} />
+      <AddCardLink columnId={column.id} empty={cards.length === 0} />
     </section>
   );
 }
