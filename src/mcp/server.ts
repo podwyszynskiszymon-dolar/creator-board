@@ -29,7 +29,16 @@ export const buildMcpServer: McpServerFactory = (ctx) => {
   if (!token) throw new Error("MCP server built without a verified token");
   const db = createMcpDb(token);
 
-  const server = new McpServer({ name: "creator-board", version: "1.0.0" }, { instructions: INSTRUCTIONS });
+  const server = new McpServer(
+    { name: "creator-board", version: "1.0.0" },
+    {
+      instructions: INSTRUCTIONS,
+      // The tool list never changes while the server runs. Saying so means clients
+      // have no reason to hold a "listen for changes" stream open (the SDK's default
+      // is true), which on a serverless host would keep a function running for minutes.
+      capabilities: { tools: { listChanged: false } },
+    },
+  );
   registerListBoards(server, db);
   registerReadCards(server, db);
   registerWriteCards(server, db);

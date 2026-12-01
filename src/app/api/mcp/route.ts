@@ -16,6 +16,13 @@ import { MCP_SERVER_URL, RESOURCE_METADATA_URL } from "@/mcp/urls";
  *    which tells Claude where to sign in.
  */
 
+/**
+ * Safety net on Vercel: no MCP request may run longer than 30 seconds (tool
+ * calls take well under 1 s). It cuts off any stream a client still tries to
+ * hold open, so it cannot keep a function running (and billed) for minutes.
+ */
+export const maxDuration = 30;
+
 const gate = requireBearerAuth({
   verifier: tokenVerifier,
   resourceMetadataUrl: RESOURCE_METADATA_URL,
