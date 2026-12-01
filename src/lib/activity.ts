@@ -83,6 +83,7 @@ const CARD_FIELD_LABEL: Record<string, string> = {
   description: "description",
   priority: "priority",
   due_date: "due date",
+  estimate_minutes: "estimate",
   blocked_reason: "blocked reason",
 };
 

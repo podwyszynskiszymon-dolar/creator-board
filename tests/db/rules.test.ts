@@ -567,6 +567,38 @@ describe("archive and permanent delete", () => {
   });
 });
 
+describe("card time estimate", () => {
+  it("allows 1 minute to 999 hours, or none", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null, "Estimate me");
+    const setEstimate = (minutes: number | null) =>
+      asUser(user, (db) => db.query("update public.cards set estimate_minutes = $1 where id = $2", [minutes, card.id]));
+
+    await setEstimate(1);
+    await setEstimate(59940);
+    await setEstimate(null);
+    await expect(setEstimate(0)).rejects.toThrow(/check/);
+    await expect(setEstimate(59941)).rejects.toThrow(/check/);
+  });
+
+  it("still undoes a change logged before the estimate column existed", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null, "Before");
+    const tx = await asUserTx(user, (db) => db.query("update public.cards set title = 'After' where id = $1", [card.id]));
+    // Make the log look like it did before migration 14: no estimate_minutes key at all.
+    await asAdmin((db) =>
+      db.query(
+        "update public.activity_log set before = before - 'estimate_minutes', after = after - 'estimate_minutes' where tx_id = $1",
+        [tx],
+      ),
+    );
+
+    await asUser(user, (db) => db.query("select public.undo_operation($1)", [tx]));
+    const { title } = await asAdmin((db) => one<{ title: string }>(db, "select title from public.cards where id = $1", [card.id]));
+    expect(title).toBe("Before");
+  });
+});
+
 describe("activity_feed", () => {
   type FeedRow = {
     tx_id: string;

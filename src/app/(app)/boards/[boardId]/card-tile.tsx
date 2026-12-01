@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { BlockedBadge, DueDateChip, PriorityPill, TagChip } from "@/components/card-badges";
+import { BlockedBadge, DueDateChip, EstimateChip, PriorityPill, TagChip } from "@/components/card-badges";
 import { useQuickAction } from "@/components/use-quick-action";
 import { PRIORITY_EDGE } from "@/lib/palette-styles";
 import { hrefWith } from "@/lib/url-params";
@@ -35,7 +35,12 @@ export function CardTile({
   const searchParams = useSearchParams();
   const cardTags = card.tagIds.map((id) => tags.get(id)).filter((t): t is TagInfo => t !== undefined);
   const hasFooter =
-    card.priority !== "none" || card.dueDate || card.checklistTotal > 0 || card.linkCount > 0 || card.blocked;
+    card.priority !== "none" ||
+    card.dueDate ||
+    card.estimateMinutes !== null ||
+    card.checklistTotal > 0 ||
+    card.linkCount > 0 ||
+    card.blocked;
 
   return (
     <article
@@ -78,6 +83,7 @@ export function CardTile({
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <PriorityPill priority={card.priority} />
             {card.dueDate && <DueDateChip dueDate={card.dueDate} />}
+            {card.estimateMinutes !== null && <EstimateChip minutes={card.estimateMinutes} />}
             {card.blocked && <BlockedBadge />}
             {card.checklistTotal > 0 && (
               <span

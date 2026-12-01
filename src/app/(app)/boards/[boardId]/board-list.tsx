@@ -7,7 +7,7 @@ import { useMemo } from "react";
 
 import { AppSelect } from "@/components/app-select";
 import { DOT_COLOR } from "@/components/board-icon";
-import { BlockedBadge, DueDateChip, PriorityPill, TagChip } from "@/components/card-badges";
+import { BlockedBadge, DueDateChip, EstimateChip, PriorityPill, TagChip } from "@/components/card-badges";
 import {
   DEFAULT_SORT,
   nextSort,
@@ -34,6 +34,7 @@ const SORT_LABEL: Record<SortKey, string> = {
   column: "Column",
   priority: "Priority",
   due: "Due date",
+  estimate: "Estimate",
   checklist: "Checklist",
 };
 
@@ -118,6 +119,7 @@ export function BoardList({
                       <ColumnName column={columnById.get(card.columnId ?? "")} />
                       <PriorityPill priority={card.priority} />
                       {card.dueDate && <DueDateChip dueDate={card.dueDate} />}
+                      {card.estimateMinutes !== null && <EstimateChip minutes={card.estimateMinutes} />}
                       {card.blocked && <BlockedBadge />}
                       <Checklist card={card} />
                       <Tags ids={card.tagIds} tags={tagMap} />
@@ -133,11 +135,12 @@ export function BoardList({
             <table className="w-full table-fixed text-sm">
               <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
                 <tr>
-                  <HeaderCell label="Title" sortKey="title" sort={sort} onSort={setSort} className="w-[31%]" />
-                  <HeaderCell label="Column" sortKey="column" sort={sort} onSort={setSort} className="w-[14%]" />
-                  <HeaderCell label="Priority" sortKey="priority" sort={sort} onSort={setSort} className="w-[11%]" />
-                  <HeaderCell label="Due" sortKey="due" sort={sort} onSort={setSort} className="w-[12%]" />
-                  <th scope="col" className="w-[19%] px-3 py-2 font-medium">
+                  <HeaderCell label="Title" sortKey="title" sort={sort} onSort={setSort} className="w-[27%]" />
+                  <HeaderCell label="Column" sortKey="column" sort={sort} onSort={setSort} className="w-[13%]" />
+                  <HeaderCell label="Priority" sortKey="priority" sort={sort} onSort={setSort} className="w-[10%]" />
+                  <HeaderCell label="Due" sortKey="due" sort={sort} onSort={setSort} className="w-[11%]" />
+                  <HeaderCell label="Estimate" sortKey="estimate" sort={sort} onSort={setSort} className="w-[10%]" />
+                  <th scope="col" className="w-[16%] px-3 py-2 font-medium">
                     Tags
                   </th>
                   <HeaderCell label="Checklist" sortKey="checklist" sort={sort} onSort={setSort} className="w-[13%]" />
@@ -164,6 +167,9 @@ export function BoardList({
                       {card.priority === "none" ? <Dash /> : <PriorityPill priority={card.priority} />}
                     </td>
                     <td className="px-3 py-2.5">{card.dueDate ? <DueDateChip dueDate={card.dueDate} /> : <Dash />}</td>
+                    <td className="px-3 py-2.5 text-muted-foreground">
+                      {card.estimateMinutes !== null ? <EstimateChip minutes={card.estimateMinutes} /> : <Dash />}
+                    </td>
                     <td className="px-3 py-2.5">
                       {card.tagIds.length > 0 ? (
                         <span className="flex flex-wrap gap-1">

@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SORT, nextSort, parseBoardSort, sortCards, withSort } from "@/lib/board-sort";
 
 const COLUMNS = ["idea", "todo", "done"];
-const base = { priority: "none" as const, dueDate: null, checklistDone: 0, checklistTotal: 0 };
+const base = { priority: "none" as const, dueDate: null, estimateMinutes: null, checklistDone: 0, checklistTotal: 0 };
 // Board order: idea (A, B), then todo (C), then done (D).
 const cards = [
-  { ...base, title: "banana", columnId: "todo", priority: "high" as const, dueDate: "2026-12-05" },
+  { ...base, title: "banana", columnId: "todo", priority: "high" as const, dueDate: "2026-12-05", estimateMinutes: 90 },
   { ...base, title: "Apple", columnId: "idea", checklistDone: 1, checklistTotal: 2 },
   { ...base, title: "cherry", columnId: "idea", priority: "low" as const, dueDate: "2026-12-01", checklistDone: 2, checklistTotal: 2 },
-  { ...base, title: "date", columnId: "done" },
+  { ...base, title: "date", columnId: "done", estimateMinutes: 30 },
 ];
 const titles = (list: { title: string }[]) => list.map((card) => card.title);
 
@@ -54,6 +54,11 @@ describe("sortCards", () => {
   it("puts cards without a due date last in both directions", () => {
     expect(titles(sortCards(cards, { key: "due", dir: "asc" }, COLUMNS))).toEqual(["cherry", "banana", "Apple", "date"]);
     expect(titles(sortCards(cards, { key: "due", dir: "desc" }, COLUMNS))).toEqual(["banana", "cherry", "Apple", "date"]);
+  });
+
+  it("sorts by estimate, cards without one last in both directions", () => {
+    expect(titles(sortCards(cards, { key: "estimate", dir: "asc" }, COLUMNS))).toEqual(["date", "banana", "Apple", "cherry"]);
+    expect(titles(sortCards(cards, { key: "estimate", dir: "desc" }, COLUMNS))).toEqual(["banana", "date", "Apple", "cherry"]);
   });
 
   it("sorts by checklist progress, cards without a checklist last", () => {

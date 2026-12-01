@@ -3,7 +3,7 @@
 import { Menu } from "@base-ui/react/menu";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Check, ChevronRight, MoreHorizontal, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Check, ChevronRight, Clock, MoreHorizontal, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState, type KeyboardEvent } from "react";
@@ -11,6 +11,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { DOT_COLOR } from "@/components/board-icon";
 import { DragHandle, useSortableItem } from "@/components/sortable";
 import { useQuickAction } from "@/components/use-quick-action";
+import { formatEstimate, totalEstimate } from "@/lib/estimate";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
 import { COLUMN_NEUTRAL, COLUMN_TINT } from "@/lib/palette-styles";
 import { hrefWith } from "@/lib/url-params";
@@ -92,6 +93,7 @@ export function ColumnView({
   const { run, pending } = useQuickAction();
   const [editing, setEditing] = useState(false);
   const color = isColor(column.color) ? column.color : null;
+  const totalMinutes = totalEstimate(cards);
 
   function saveName(value: string) {
     setEditing(false);
@@ -153,6 +155,17 @@ export function ColumnView({
           >
             {column.name}
           </button>
+        )}
+        {totalMinutes !== null && (
+          // Sum of the estimates of the cards shown (while filtering: the matching ones).
+          <span
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground tabular-nums"
+            title="Total estimate of the cards in this column"
+          >
+            <Clock className="size-3" aria-hidden="true" />
+            <span className="sr-only">Total estimate: </span>
+            {formatEstimate(totalMinutes)}
+          </span>
         )}
         <span className="rounded-full bg-background/80 px-2 text-xs font-medium text-muted-foreground tabular-nums">
           <span className="sr-only">Cards: </span>

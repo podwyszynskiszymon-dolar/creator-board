@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { MAX_ESTIMATE_MINUTES } from "@/lib/estimate";
+
 import { idSchema } from "./boards";
 
 /**
@@ -26,6 +28,14 @@ export const prioritySchema = z.enum(PRIORITIES, { error: "Pick a priority." });
 
 /** A calendar date like 2026-12-24, or null for "no due date". */
 export const dueDateSchema = z.iso.date({ error: "Pick a valid date." }).nullable();
+
+/** Time estimate in whole minutes (1 minute .. 999 hours), or null for "no estimate". */
+export const estimateMinutesSchema = z
+  .number({ error: "Use hours and minutes, for example 1h 30m." })
+  .int()
+  .min(1, "An estimate must be at least 1 minute.")
+  .max(MAX_ESTIMATE_MINUTES, "An estimate can be at most 999 hours.")
+  .nullable();
 
 /** Empty text means "not blocked" (stored as null). */
 export const blockedReasonSchema = z
@@ -74,6 +84,7 @@ export const createCardSchema = z
     description: descriptionSchema.optional(),
     priority: prioritySchema.optional(),
     dueDate: dueDateSchema.optional(),
+    estimateMinutes: estimateMinutesSchema.optional(),
   })
   .refine((card) => (card.boardId === null) === (card.columnId === null), {
     message: "Choose both a board and a column, or neither for the inbox.",
@@ -85,6 +96,7 @@ export const updateCardSchema = z.object({
   description: descriptionSchema.optional(),
   priority: prioritySchema.optional(),
   dueDate: dueDateSchema.optional(),
+  estimateMinutes: estimateMinutesSchema.optional(),
   blockedReason: blockedReasonSchema.optional(),
 });
 

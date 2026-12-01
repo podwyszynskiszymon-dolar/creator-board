@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertTriangle, CalendarClock } from "lucide-react";
+import { AlertTriangle, CalendarClock, Clock } from "lucide-react";
 
 import { dueState, type DueState } from "@/lib/due-dates";
+import { formatEstimate } from "@/lib/estimate";
 import { useToday } from "@/lib/use-today";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
 import type { Priority } from "@/lib/schemas/cards";
@@ -83,6 +84,17 @@ export function DueDateChip({ dueDate }: { dueDate: string }) {
       <CalendarClock className="size-3" aria-hidden="true" />
       <span className="sr-only">{DUE_LABEL[state]} </span>
       {label}
+    </span>
+  );
+}
+
+/** Planned effort, e.g. "1h 30m". Neutral color: an estimate is information, not a warning. */
+export function EstimateChip({ minutes }: { minutes: number }) {
+  return (
+    <span className="inline-flex items-center gap-1 tabular-nums" title="Estimate">
+      <Clock className="size-3" aria-hidden="true" />
+      <span className="sr-only">Estimate </span>
+      {formatEstimate(minutes)}
     </span>
   );
 }

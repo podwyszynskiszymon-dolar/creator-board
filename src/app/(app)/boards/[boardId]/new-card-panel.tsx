@@ -6,6 +6,7 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 import { AppSelect } from "@/components/app-select";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
+import { parseEstimate } from "@/lib/estimate";
 import { prioritySchema, type Priority } from "@/lib/schemas/cards";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { createCardAction } from "../../cards/actions";
 
 import { DATE_INPUT, FIELD, Field, PanelShell, PRIORITY_OPTIONS } from "./card-panel";
+import { EstimateInput } from "./estimate-input";
 
 const FORM_ID = "new-card-form";
 
@@ -44,7 +46,7 @@ export function NewCardPanel({
   const searchParams = useSearchParams();
   const close = () => router.replace(hrefWith(pathname, searchParams, { new: null }), { scroll: false });
 
-  function create(event: FormEvent) {
+  function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const title = titleInput.current?.value.trim() ?? "";
     if (!title) {
@@ -53,12 +55,20 @@ export function NewCardPanel({
       return;
     }
     const description = descriptionInput.current?.value ?? "";
+    // Read the estimate as typed: a value we cannot read stops the create.
+    const estimate = parseEstimate(String(new FormData(event.currentTarget).get("estimate") ?? ""));
+    if (!estimate.ok) {
+      toast({ message: estimate.error, tone: "error" });
+      document.getElementById("new-card-estimate")?.focus();
+      return;
+    }
 
     startTransition(async () => {
       const result = await createCardAction(boardId, column, title, {
         description,
         priority,
         dueDate: dueDate || null,
+        estimateMinutes: estimate.minutes,
       });
       if (result.error) {
         toast({ message: result.error, tone: "error" });
@@ -105,7 +115,7 @@ export function NewCardPanel({
           className="w-full resize-none rounded-md bg-transparent px-1 text-lg font-semibold outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring/50"
         />
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Column" htmlFor="new-card-column">
             <AppSelect
               id="new-card-column"
@@ -133,6 +143,10 @@ export function NewCardPanel({
               onChange={(e) => setDueDate(e.currentTarget.value)}
               className={DATE_INPUT}
             />
+          </Field>
+          <Field label="Estimate" htmlFor="new-card-estimate">
+            {/* Saved with the card on Create; onChange only tidies the text meanwhile. */}
+            <EstimateInput id="new-card-estimate" name="estimate" minutes={null} onChange={() => {}} />
           </Field>
         </div>
 

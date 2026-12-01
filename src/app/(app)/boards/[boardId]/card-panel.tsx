@@ -32,6 +32,7 @@ import {
 } from "../../cards/actions";
 
 import { CardPhotos } from "./card-photos";
+import { EstimateInput } from "./estimate-input";
 import type { TagInfo } from "./card-tile";
 
 type ColumnOption = { id: string; name: string };
@@ -166,8 +167,8 @@ export function CardPanel({
               className="w-full resize-none rounded-md bg-transparent px-1 text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             />
 
-            {/* One row of three equal fields from tablet width up; stacked on phones. */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {/* Two rows of two equal fields from tablet width up; stacked on phones. */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {card.boardId === null ? (
                 // An inbox card picks a BOARD; it lands in that board's first column.
                 <Field label="Board" htmlFor="card-column">
@@ -236,6 +237,14 @@ export function CardPanel({
                     </button>
                   )}
                 </div>
+              </Field>
+
+              <Field label="Estimate" htmlFor="card-estimate">
+                <EstimateInput
+                  id="card-estimate"
+                  minutes={card.estimateMinutes}
+                  onChange={(estimateMinutes) => update({ estimateMinutes })}
+                />
               </Field>
             </div>
 

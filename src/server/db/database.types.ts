@@ -56,6 +56,7 @@ export type Database = {
           undone_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor: Database["public"]["Enums"]["actor"]
@@ -101,6 +102,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           board_id: string
           color?: string | null
@@ -143,6 +145,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           color?: string
@@ -178,6 +181,7 @@ export type Database = {
           url: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           card_id: string
           created_at?: string
@@ -221,6 +225,7 @@ export type Database = {
           user_id: string
           width: number
         }
+        ComputedFields: never
         Insert: {
           card_id: string
           created_at?: string
@@ -264,6 +269,7 @@ export type Database = {
           tag_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           board_id: string
           card_id: string
@@ -313,6 +319,7 @@ export type Database = {
           created_at: string
           description: string
           due_date: string | null
+          estimate_minutes: number | null
           id: string
           position: number
           priority: Database["public"]["Enums"]["priority"]
@@ -320,6 +327,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           blocked_reason?: string | null
@@ -328,6 +336,7 @@ export type Database = {
           created_at?: string
           description?: string
           due_date?: string | null
+          estimate_minutes?: number | null
           id?: string
           position?: number
           priority?: Database["public"]["Enums"]["priority"]
@@ -343,6 +352,7 @@ export type Database = {
           created_at?: string
           description?: string
           due_date?: string | null
+          estimate_minutes?: number | null
           id?: string
           position?: number
           priority?: Database["public"]["Enums"]["priority"]
@@ -378,6 +388,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           card_id: string
           created_at?: string
@@ -416,6 +427,7 @@ export type Database = {
           theme_mode: Database["public"]["Enums"]["theme_mode"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accent_color?: string
           created_at?: string
@@ -442,6 +454,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           board_id: string
           color?: string
@@ -547,6 +560,7 @@ export type Database = {
           created_at: string
           description: string
           due_date: string | null
+          estimate_minutes: number | null
           id: string
           position: number
           priority: Database["public"]["Enums"]["priority"]

@@ -5,7 +5,7 @@ import type { Priority } from "@/lib/schemas/cards";
  * ?sort=due&dir=desc. No sort = board order (column by column, top to bottom).
  */
 
-export const SORT_KEYS = ["board", "title", "column", "priority", "due", "checklist"] as const;
+export const SORT_KEYS = ["board", "title", "column", "priority", "due", "estimate", "checklist"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 export type SortDir = "asc" | "desc";
 export type BoardSort = { key: SortKey; dir: SortDir };
@@ -44,6 +44,7 @@ type SortableCard = {
   columnId: string | null;
   priority: Priority;
   dueDate: string | null;
+  estimateMinutes: number | null;
   checklistDone: number;
   checklistTotal: number;
 };
@@ -53,7 +54,7 @@ const PRIORITY_RANK: Record<Priority, number> = { none: 0, low: 1, medium: 2, hi
 /**
  * Sorted copy of `cards`. `cards` must come in board order within each column
  * (as the server sends them) and `columnIds` in column order. Ties keep board
- * order. Cards without a due date or checklist always go last, whichever direction.
+ * order. Cards without a due date, estimate or checklist always go last, whichever direction.
  */
 export function sortCards<T extends SortableCard>(cards: readonly T[], sort: BoardSort, columnIds: readonly string[]): T[] {
   const columnIndex = new Map(columnIds.map((id, index) => [id, index]));
@@ -76,6 +77,7 @@ export function sortCards<T extends SortableCard>(cards: readonly T[], sort: Boa
     column: (a: T, b: T) => ((columnIndex.get(a.columnId ?? "") ?? 0) - (columnIndex.get(b.columnId ?? "") ?? 0)) * flip,
     priority: (a: T, b: T) => (PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]) * flip,
     due: (a: T, b: T) => lastIfMissing(a.dueDate, b.dueDate),
+    estimate: (a: T, b: T) => lastIfMissing(a.estimateMinutes, b.estimateMinutes),
     checklist: (a: T, b: T) => lastIfMissing(progress(a), progress(b)),
   }[sort.key];
 

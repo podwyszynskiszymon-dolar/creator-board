@@ -36,6 +36,8 @@ export type CardSummary = {
   title: string;
   priority: Priority;
   dueDate: string | null;
+  /** Planned effort in minutes; null = no estimate. */
+  estimateMinutes: number | null;
   blocked: boolean;
   tagIds: string[];
   checklistDone: number;
@@ -55,6 +57,8 @@ export type CardDetail = {
   description: string;
   priority: Priority;
   dueDate: string | null;
+  /** Planned effort in minutes; null = no estimate. */
+  estimateMinutes: number | null;
   blockedReason: string | null;
   tagIds: string[];
   checklist: { id: string; text: string; done: boolean }[];
@@ -111,7 +115,7 @@ async function listCards(db: Db, boardId: string | null): Promise<Result<CardSum
   let query = db
     .from("cards")
     .select(
-      "id, column_id, title, priority, due_date, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id), card_photos(thumb_path)",
+      "id, column_id, title, priority, due_date, estimate_minutes, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id), card_photos(thumb_path)",
     )
     .is("archived_at", null);
   query = boardId === null ? query.is("board_id", null) : query.eq("board_id", boardId);
@@ -136,6 +140,7 @@ async function listCards(db: Db, boardId: string | null): Promise<Result<CardSum
       title: card.title,
       priority: card.priority,
       dueDate: card.due_date,
+      estimateMinutes: card.estimate_minutes,
       blocked: card.blocked_reason !== null,
       tagIds: card.card_tags.map((t) => t.tag_id),
       checklistDone: card.checklist_items.filter((item) => item.done).length,
@@ -151,7 +156,7 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
   const { data, error } = await db
     .from("cards")
     .select(
-      "id, board_id, column_id, title, description, priority, due_date, blocked_reason, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_photos(id, path, thumb_path, width, height, position)",
+      "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_photos(id, path, thumb_path, width, height, position)",
     )
     .eq("id", id)
     .is("archived_at", null)
@@ -183,6 +188,7 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
       description: data.description,
       priority: data.priority,
       dueDate: data.due_date,
+      estimateMinutes: data.estimate_minutes,
       blockedReason: data.blocked_reason,
       tagIds: data.card_tags.map((t) => t.tag_id),
       checklist: data.checklist_items.map(({ id: itemId, text, done }) => ({ id: itemId, text, done })),
@@ -217,6 +223,7 @@ export async function createCard(db: Db, input: z.output<typeof createCardSchema
       description: input.description ?? "",
       priority: input.priority ?? "none",
       due_date: input.dueDate ?? null,
+      estimate_minutes: input.estimateMinutes ?? null,
       position: position.data,
     })
     .select("id")
@@ -231,6 +238,7 @@ export async function updateCard(db: Db, input: z.output<typeof updateCardSchema
   if (input.description !== undefined) changes.description = input.description;
   if (input.priority !== undefined) changes.priority = input.priority;
   if (input.dueDate !== undefined) changes.due_date = input.dueDate;
+  if (input.estimateMinutes !== undefined) changes.estimate_minutes = input.estimateMinutes;
   if (input.blockedReason !== undefined) changes.blocked_reason = input.blockedReason;
   if (Object.keys(changes).length === 0) return { ok: true, data: null };
 
