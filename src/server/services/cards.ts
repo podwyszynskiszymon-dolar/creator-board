@@ -526,6 +526,127 @@ export async function deleteCardPermanently(db: Db, id: string): Promise<Result<
   return { ok: true, data: null };
 }
 
+// --- Several at once (Claude) -------------------------------------------------
+// One insert = one database transaction = ONE activity entry, one Undo and one
+// unit of Claude's write limit, however many rows it adds. The per-card limits
+// (20 checklist items, 10 links) are checked by the database for the whole
+// insert, so it either adds all of them or none.
+
+async function nextPositions(
+  db: Db,
+  table: "checklist_items" | "card_links",
+  cardId: string,
+  count: number,
+): Promise<Result<number[]>> {
+  const { data, error } = await db
+    .from(table)
+    .select("position")
+    .eq("card_id", cardId)
+    .order("position", { ascending: false })
+    .limit(1);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  const last = data[0]?.position ?? 0;
+  return { ok: true, data: Array.from({ length: count }, (_, i) => last + (i + 1) * POSITION_STEP) };
+}
+
+/** Adds checklist items to the end of a card's checklist, in the given order. */
+export async function addChecklistItems(db: Db, cardId: string, texts: string[]): Promise<Result<null>> {
+  const positions = await nextPositions(db, "checklist_items", cardId, texts.length);
+  if (!positions.ok) return positions;
+  const rows = texts.map((text, i) => ({ card_id: cardId, text, position: positions.data[i] ?? POSITION_STEP }));
+  const { error } = await db.from("checklist_items").insert(rows);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: null };
+}
+
+/** Adds links to the end of a card's links. */
+export async function addLinks(
+  db: Db,
+  cardId: string,
+  links: { url: string; label: string | null }[],
+): Promise<Result<null>> {
+  const positions = await nextPositions(db, "card_links", cardId, links.length);
+  if (!positions.ok) return positions;
+  const rows = links.map((link, i) => ({
+    card_id: cardId,
+    url: link.url,
+    label: link.label,
+    position: positions.data[i] ?? POSITION_STEP,
+  }));
+  const { error } = await db.from("card_links").insert(rows);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: null };
+}
+
+/** Puts tags on a card (tags it already has are skipped). The tags must belong to the card's board. */
+export async function addTagsToCard(db: Db, cardId: string, tagIds: string[]): Promise<Result<null>> {
+  const { data: card, error: cardError } = await db
+    .from("cards")
+    .select("board_id, card_tags!card_tags_card_id_board_id_fkey(tag_id)")
+    .eq("id", cardId)
+    .maybeSingle();
+  if (cardError) return { ok: false, error: friendlyDbError(cardError) };
+  if (!card) return { ok: false, error: friendlyDbError(NOT_FOUND) };
+  if (!card.board_id) return { ok: false, error: "Cards in the inbox cannot have tags. Move the card to a board first." };
+
+  const has = new Set(card.card_tags.map((link) => link.tag_id));
+  const rows = [...new Set(tagIds)]
+    .filter((tagId) => !has.has(tagId))
+    .map((tagId) => ({ card_id: cardId, tag_id: tagId, board_id: card.board_id as string })); // checked just above
+  if (rows.length === 0) return { ok: true, data: null };
+  // A tag of another board is refused by the database (foreign key on tag + board).
+  const { error } = await db.from("card_tags").insert(rows);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: null };
+}
+
+/** Removes these checklist items of this card (one delete = one Undo brings them all back). */
+export async function removeChecklistItems(db: Db, cardId: string, ids: string[]): Promise<Result<number>> {
+  const { data, error } = await db.from("checklist_items").delete().eq("card_id", cardId).in("id", ids).select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: data.length };
+}
+
+/** Removes these links of this card (one delete, one Undo). */
+export async function removeLinks(db: Db, cardId: string, ids: string[]): Promise<Result<number>> {
+  const { data, error } = await db.from("card_links").delete().eq("card_id", cardId).in("id", ids).select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: data.length };
+}
+
+/** Takes these tags off this card (the tags themselves stay on the board). */
+export async function removeTagsFromCard(db: Db, cardId: string, tagIds: string[]): Promise<Result<number>> {
+  const { data, error } = await db.from("card_tags").delete().eq("card_id", cardId).in("tag_id", tagIds).select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: data.length };
+}
+
+/** A board's first column (null if there is no such board for this user). */
+export async function firstColumnOfBoard(db: Db, boardId: string): Promise<Result<string | null>> {
+  const { data, error } = await db
+    .from("board_columns")
+    .select("id, boards!inner(archived_at)")
+    .eq("board_id", boardId)
+    .is("boards.archived_at", null)
+    .order("position")
+    .limit(1)
+    .maybeSingle();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: data?.id ?? null };
+}
+
+/** The board a column belongs to (null if there is no such column on an active board of this user). */
+export async function boardOfColumn(db: Db, columnId: string): Promise<Result<string | null>> {
+  const { data, error } = await db
+    .from("board_columns")
+    .select("board_id, boards!inner(archived_at)")
+    .eq("id", columnId)
+    .is("boards.archived_at", null)
+    .maybeSingle();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: data?.board_id ?? null };
+}
+
 // --- Checklist --------------------------------------------------------------
 
 export async function addChecklistItem(

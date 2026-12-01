@@ -567,6 +567,45 @@ describe("archive and permanent delete", () => {
   });
 });
 
+describe("several rows in one insert (Claude's batch tools)", () => {
+  /** A multi-row insert, as addChecklistItems sends it (one statement). */
+  const insertItems = (userId: string, cardId: string, count: number, from = 0) =>
+    asUserTx(userId, (db) =>
+      db.query(
+        `insert into public.checklist_items (card_id, text, position)
+         select $1, 'step ' || n, n from generate_series($2::int, $3::int) as n`,
+        [cardId, from + 1, from + count],
+      ),
+    );
+  const countItems = (cardId: string) =>
+    asAdmin((db) => one<{ n: string }>(db, "select count(*) as n from public.checklist_items where card_id = $1", [cardId]));
+
+  it("adds many items as ONE logged change (one Undo removes them all)", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null, "Batch");
+    const tx = await insertItems(user, card.id, 5);
+    expect(Number((await countItems(card.id)).n)).toBe(5);
+    const entries = await asAdmin((db) =>
+      one<{ n: string }>(db, "select count(distinct tx_id) as n from public.activity_log where card_id = $1 and entity_type = 'checklist_item'", [card.id]),
+    );
+    expect(Number(entries.n)).toBe(1);
+
+    await asUser(user, (db) => db.query("select public.undo_operation($1)", [tx]));
+    expect(Number((await countItems(card.id)).n)).toBe(0);
+  });
+
+  it("still enforces the 20-item limit inside one insert, all or nothing", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null, "Limit");
+    await expect(insertItems(user, card.id, 21)).rejects.toThrow(/CB_LIMIT_CHECKLIST/);
+    expect(Number((await countItems(card.id)).n)).toBe(0);
+
+    await insertItems(user, card.id, 18);
+    await expect(insertItems(user, card.id, 3, 18)).rejects.toThrow(/CB_LIMIT_CHECKLIST/);
+    expect(Number((await countItems(card.id)).n)).toBe(18);
+  });
+});
+
 describe("card time estimate", () => {
   it("allows 1 minute to 999 hours, or none", async () => {
     const user = await newUser();
