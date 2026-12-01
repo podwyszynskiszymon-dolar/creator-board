@@ -311,6 +311,16 @@ export function CardPanel({
 }
 
 /**
+ * The first element matching `selector` that is actually on screen. The List view
+ * renders phone rows and a desktop table and hides one with CSS, so the first
+ * match in the page may be invisible (and can't take focus).
+ */
+function firstVisible(selector: string): HTMLElement | null {
+  const matches = document.querySelectorAll<HTMLElement>(selector);
+  return Array.from(matches).find((element) => element.checkVisibility()) ?? null;
+}
+
+/**
  * The slide-in frame shared by the card panel and the new-card panel:
  * backdrop, header with title / save status / close, scrolling body, footer.
  */
@@ -335,7 +345,7 @@ export function PanelShell({
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/30 transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <Dialog.Popup
-          finalFocus={() => document.querySelector<HTMLElement>(returnFocusTo) ?? true}
+          finalFocus={() => firstVisible(returnFocusTo) ?? true}
           className="fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-2xl outline-none transition-transform duration-200 data-ending-style:translate-x-full data-starting-style:translate-x-full sm:max-w-lg sm:border-l"
         >
           <header className="flex items-center gap-2 border-b px-4 py-3">

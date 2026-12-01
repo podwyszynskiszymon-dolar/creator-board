@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { containsPattern } from "@/lib/board-filters";
+
 import { asAdmin, asUser, asUserTx, createUser, deleteUser, one, pool, starterBoard } from "./helpers";
 
 /**
@@ -42,6 +44,40 @@ describe("new user setup", () => {
     expect(result.boards).toEqual(["Game", "Video", "Music"]);
     expect(result.columns.map((c) => c.n)).toEqual([5, 5, 5]);
     expect(result.activity).toBe(0);
+  });
+});
+
+describe("board search", () => {
+  let user: string;
+  let boardId: string;
+
+  /** The title query of searchBoardCardIds, with the pattern built by the app's own containsPattern. */
+  const searchTitles = (text: string) =>
+    asUser(user, async (db) => {
+      const { rows } = await db.query<{ title: string }>(
+        "select title from public.cards where board_id = $1 and archived_at is null and title ilike $2 order by title",
+        [boardId, containsPattern(text)],
+      );
+      return rows.map((row) => row.title);
+    });
+
+  beforeAll(async () => {
+    user = await newUser();
+    const board = await starterBoard(user);
+    boardId = board.boardId;
+    const column = board.columns[0]!.id; // the starter board always has 5 columns
+    for (const title of ["100% done", "a_b plan", "axb sketch", "Old idea"]) await addCard(user, boardId, column, title);
+    await asUser(user, (db) => db.query("update public.cards set archived_at = now() where title = 'Old idea'"));
+  });
+
+  it("treats % and _ as plain characters, not wildcards", async () => {
+    expect(await searchTitles("%")).toEqual(["100% done"]); // unescaped, "%" would match every card
+    expect(await searchTitles("a_b")).toEqual(["a_b plan"]); // unescaped, "_" would also match "axb sketch"
+  });
+
+  it("ignores case and never finds archived cards", async () => {
+    expect(await searchTitles("PLAN")).toEqual(["a_b plan"]);
+    expect(await searchTitles("old idea")).toEqual([]);
   });
 });
 

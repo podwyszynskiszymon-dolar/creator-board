@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, CheckSquare } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, CheckSquare, Columns3 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo } from "react";
@@ -82,10 +82,24 @@ export function BoardList({
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <FilterBar filters={filters} tags={tags} matchCount={visibleIds.size} totalCount={cards.length} />
 
-      {rows.length === 0 ? (
-        <p className="rounded-2xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-          {filtering ? "No matching cards." : "No cards on this board yet. Switch to Board to add some."}
-        </p>
+      {/* Screen readers hear the new order; sighted users see the arrow in the header. */}
+      <p className="sr-only" aria-live="polite">
+        {sort.key === "board"
+          ? "Cards in board order."
+          : `Sorted by ${SORT_LABEL[sort.key]}, ${sort.dir === "asc" ? "ascending" : "descending"}.`}
+      </p>
+
+      {/* While filtering, the filter bar shows its own "no matches" box with Clear filters. */}
+      {rows.length === 0 && filtering ? null : rows.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
+          <p>No cards on this board yet.</p>
+          <Link
+            href={hrefWith(pathname, searchParams, { view: null, card: null, new: null })}
+            className="flex h-10 items-center gap-1.5 rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring md:h-9"
+          >
+            <Columns3 className="size-4" aria-hidden="true" /> Go to Board to add cards
+          </Link>
+        </div>
       ) : (
         <>
           {/* Phones and tablets: compact rows + a sort dropdown. */}

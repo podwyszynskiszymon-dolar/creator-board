@@ -185,6 +185,20 @@ export function FilterBar({
             " · Drag and drop is off while filtering, so cards can't land next to a hidden card. Clear the filters to move cards."}
         </p>
       )}
+
+      {/* Nothing matches: offer the way out right here, not only in the bar above. */}
+      {filtering && matchCount === 0 && totalCount > 0 && !searching && (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-8 text-center text-sm text-muted-foreground">
+          <p>No cards match these filters.</p>
+          <button
+            type="button"
+            onClick={clearAll}
+            className="flex h-10 items-center gap-1.5 rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring md:h-9"
+          >
+            <X className="size-4" aria-hidden="true" /> Clear filters
+          </button>
+        </div>
+      )}
     </div>
   );
 }
