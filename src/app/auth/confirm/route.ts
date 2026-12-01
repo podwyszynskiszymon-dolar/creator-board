@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
 
 import { safeNextPath } from "@/lib/safe-redirect";
 import { createSupabaseServerClient } from "@/server/db/server-client";
@@ -17,11 +18,21 @@ import { createSupabaseServerClient } from "@/server/db/server-client";
  * The user is then sent on WITHOUT the one-time value in the URL, so it never
  * ends up in browser history or logs.
  */
+/** The link's values: Supabase checks the one-time values themselves; here only shape and length. */
+const linkSchema = z.object({
+  code: z.string().min(1).max(512).nullable(),
+  tokenHash: z.string().min(1).max(512).nullable(),
+  type: z.string().max(32).nullable(),
+});
+
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
-  const code = params.get("code");
-  const tokenHash = params.get("token_hash");
-  const type = params.get("type");
+  const parsed = linkSchema.safeParse({
+    code: params.get("code"),
+    tokenHash: params.get("token_hash"),
+    type: params.get("type"),
+  });
+  const { code, tokenHash, type } = parsed.success ? parsed.data : { code: null, tokenHash: null, type: null };
   const next = safeNextPath(params.get("next"));
 
   const destination = request.nextUrl.clone();

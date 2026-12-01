@@ -32,9 +32,16 @@ const getAuthState = cache(async (): Promise<AuthState> => {
 
   // If the user turned on two-factor login, a password alone is not enough:
   // this session must also have passed the code check (level "aal2").
-  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
-    return { status: "needs-second-factor", user };
+  // - The level comes from the VERIFIED token (getClaims above).
+  // - Whether two-factor is on comes from Supabase's server (getUser), never from
+  //   the cookie: the user details stored in the cookie are not signed, so an edited
+  //   cookie could otherwise claim "no two-factor" and skip the code. (Security pass,
+  //   2026-12-01; this also removes Supabase's "getSession() could be insecure" warning.)
+  if (data.claims.aal !== "aal2") {
+    const { data: verified, error: userError } = await supabase.auth.getUser();
+    if (userError || !verified.user) return { status: "signed-out" };
+    const twoFactorOn = (verified.user.factors ?? []).some((factor) => factor.status === "verified");
+    if (twoFactorOn) return { status: "needs-second-factor", user };
   }
 
   return { status: "signed-in", user };
