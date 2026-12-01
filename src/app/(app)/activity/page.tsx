@@ -29,7 +29,7 @@ function activityHref(who: ActorFilter, before: number | null): string {
 }
 
 /**
- * Everything that changed in the last 90 days, newest first, by you or by
+ * Everything that changed in the last 30 days, newest first, by you or by
  * Claude, one entry per change, with Undo where it is still possible.
  */
 export default async function ActivityPage({ searchParams }: PageProps<"/activity">) {
@@ -49,7 +49,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-semibold tracking-tight">Activity</h1>
-          <p className="text-xs text-muted-foreground">Every change from the last 90 days, by you or by Claude.</p>
+          <p className="text-xs text-muted-foreground">Every change from the last 30 days, by you or by Claude.</p>
         </div>
         <nav aria-label="Show changes by" className="flex shrink-0 rounded-lg bg-muted p-0.5">
           {ACTOR_FILTERS.map((filter) => (

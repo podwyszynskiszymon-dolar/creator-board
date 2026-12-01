@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { href: "/settings/appearance", label: "Appearance" },
   { href: "/settings/security", label: "Security" },
+  { href: "/settings/data", label: "Your data" },
 ] as const;
 
 export function SettingsTabs() {

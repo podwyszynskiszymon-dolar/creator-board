@@ -63,3 +63,14 @@ export const totpCodeSchema = z
   .string()
   .trim()
   .regex(/^\d{6}$/, "Enter the 6-digit code from your authenticator app.");
+
+/**
+ * Settings -> Your data -> Delete account. The password is checked again on the
+ * server, the 6-digit code too when two-factor login is on (checked separately,
+ * because only the server knows whether it is on).
+ */
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, "Enter your password.").max(200),
+  // An unticked checkbox is simply missing from the form data.
+  confirm: z.literal("on", { error: "Tick the box to confirm." }),
+});

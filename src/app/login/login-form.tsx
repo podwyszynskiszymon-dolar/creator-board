@@ -33,7 +33,16 @@ function hashHasLinkError() {
   return /(^#|&)error_code=/.test(window.location.hash);
 }
 
-export function LoginForm({ next, notice }: { next: string; notice?: string | undefined }) {
+export function LoginForm({
+  next,
+  notice,
+  info,
+}: {
+  next: string;
+  notice?: string | undefined;
+  /** A neutral message (not an error), e.g. after the account was deleted. */
+  info?: string | undefined;
+}) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(login, { error: notice ?? null });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const linkError = useSyncExternalStore(subscribeToNothing, hashHasLinkError, () => false);
@@ -63,6 +72,11 @@ export function LoginForm({ next, notice }: { next: string; notice?: string | un
         <CardDescription>Creator Board</CardDescription>
       </CardHeader>
       <CardContent>
+        {info && (
+          <p role="status" className="mb-4 rounded-lg bg-muted px-3 py-2 text-sm">
+            {info}
+          </p>
+        )}
         <form action={formAction} onSubmit={checkBeforeSending} noValidate className="flex flex-col gap-4">
           <input type="hidden" name="next" value={next} />
 

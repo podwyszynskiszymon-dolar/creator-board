@@ -666,6 +666,19 @@ describe("activity_feed", () => {
     expect([move!.tx_id, move!.undone, move!.can_undo]).toEqual([moveTx, true, false]);
   });
 
+  it("shows only the last 30 days", async () => {
+    const before = (await feed(user)).length;
+    // A change from 31 days ago (written directly, as the nightly job may not have run yet).
+    await asAdmin((db) =>
+      db.query(
+        `insert into public.activity_log (user_id, tx_id, entity_type, entity_id, actor, action, after, created_at)
+         values ($1, 1, 'card', gen_random_uuid(), 'user', 'insert', '{"title": "Old"}', now() - interval '31 days')`,
+        [user],
+      ),
+    );
+    expect(await feed(user)).toHaveLength(before);
+  });
+
   it("never shows another user's history", async () => {
     const other = await newUser(); // has 3 starter boards, created without activity
     expect(await feed(other)).toEqual([]);

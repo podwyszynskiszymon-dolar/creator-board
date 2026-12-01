@@ -12,13 +12,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (status === "signed-in") redirect("/");
   if (status === "needs-second-factor") redirect("/login/verify");
 
-  const { next, error } = await searchParams;
+  const { next, error, deleted } = await searchParams;
   // Only known codes are shown; the URL can never inject its own text.
   const notice = error === "link" ? "That link is invalid or has expired. Request a new one." : undefined;
+  const info = deleted === "1" ? "Your account and all its data were deleted." : undefined;
 
   return (
     <main className="flex flex-1 items-center justify-center p-4">
-      <LoginForm next={safeNextPath(next)} notice={notice} />
+      <LoginForm next={safeNextPath(next)} notice={notice} info={info} />
     </main>
   );
 }
