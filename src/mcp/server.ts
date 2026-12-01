@@ -4,6 +4,7 @@ import { McpServer, type McpServerFactory } from "@modelcontextprotocol/server";
 
 import { createMcpDb } from "./auth";
 import { registerListBoards } from "./tools/list-boards";
+import { registerReadCards } from "./tools/read-cards";
 
 /**
  * Builds the MCP server for ONE request (the route is stateless, so nothing is
@@ -28,5 +29,6 @@ export const buildMcpServer: McpServerFactory = (ctx) => {
 
   const server = new McpServer({ name: "creator-board", version: "1.0.0" }, { instructions: INSTRUCTIONS });
   registerListBoards(server, db);
+  registerReadCards(server, db);
   return server;
 };

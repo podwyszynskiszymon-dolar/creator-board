@@ -3,6 +3,7 @@ import "server-only";
 import type { z } from "zod";
 
 import { containsPattern } from "@/lib/board-filters";
+import { DUE_SOON_DAYS } from "@/lib/due-dates";
 import { POSITION_STEP, positionForIndex, tooCloseToInsert } from "@/lib/positions";
 import type {
   addChecklistItemSchema,
@@ -14,6 +15,7 @@ import type {
   updateChecklistItemSchema,
   updateLinkSchema,
 } from "@/lib/schemas/cards";
+import type { CardSearch } from "@/lib/schemas/card-search";
 import type { Database } from "@/server/db/database.types";
 import { friendlyDbError, type Result } from "@/server/errors";
 
@@ -79,24 +81,36 @@ export function listInboxCards(db: Db): Promise<Result<CardSummary[]>> {
   return listCards(db, null);
 }
 
+/** Text search on one board (the board's search box). */
+export function searchBoardCardIds(db: Db, boardId: string, query: string): Promise<Result<string[]>> {
+  return textMatchCardIds(db, query, boardId);
+}
+
 /**
- * Text search on one board: ids of active cards whose title, description or
- * checklist text contains `query` (any case). Runs as the user, so row-level
- * security keeps it to their own cards. Shared with Claude's search tool later.
+ * Ids of active cards whose title, description or checklist text contains
+ * `query` (any case), on one board or (boardId undefined) anywhere. Runs as the
+ * user, so row-level security keeps it to their own cards. Used by the board's
+ * search box and by Claude's search_cards tool.
  */
-export async function searchBoardCardIds(db: Db, boardId: string, query: string): Promise<Result<string[]>> {
+async function textMatchCardIds(db: Db, query: string, boardId?: string): Promise<Result<string[]>> {
   const pattern = containsPattern(query);
-  const activeCards = () => db.from("cards").select("id").eq("board_id", boardId).is("archived_at", null);
+  const activeCards = () => {
+    const cards = db.from("cards").select("id").is("archived_at", null);
+    return boardId === undefined ? cards : cards.eq("board_id", boardId);
+  };
+  const checklistItems = () => {
+    const items = db
+      .from("checklist_items")
+      .select("card_id, cards!inner(board_id, archived_at)")
+      .is("cards.archived_at", null)
+      .ilike("text", pattern);
+    return boardId === undefined ? items : items.eq("cards.board_id", boardId);
+  };
 
   const [byTitle, byDescription, byChecklist] = await Promise.all([
     activeCards().ilike("title", pattern),
     activeCards().ilike("description", pattern),
-    db
-      .from("checklist_items")
-      .select("card_id, cards!inner(board_id, archived_at)")
-      .eq("cards.board_id", boardId)
-      .is("cards.archived_at", null)
-      .ilike("text", pattern),
+    checklistItems(),
   ]);
   const error = byTitle.error ?? byDescription.error ?? byChecklist.error;
   if (error) return { ok: false, error: friendlyDbError(error) };
@@ -194,6 +208,175 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
       checklist: data.checklist_items.map(({ id: itemId, text, done }) => ({ id: itemId, text, done })),
       links: data.card_links.map(({ id: linkId, url, label }) => ({ id: linkId, url, label })),
       photos,
+      updatedAt: data.updated_at,
+    },
+  };
+}
+
+// --- Reading for Claude (MCP) ------------------------------------------------
+// Same rules as the app (row-level security, archived cards hidden), but with
+// names instead of only ids, and no signed photo links (Claude cannot see photos).
+
+type Named = { id: string; name: string };
+
+/** A card in search results: enough to choose which card to open with get_card. */
+export type FoundCard = {
+  id: string;
+  title: string;
+  board: Named | null;
+  column: Named | null;
+  priority: Priority;
+  dueDate: string | null;
+  estimateMinutes: number | null;
+  blockedReason: string | null;
+  tags: string[];
+  checklist: { done: number; total: number };
+};
+
+/** Id lists sent to the database are capped, so a very broad text match cannot make an overlong request. */
+const MAX_MATCH_IDS = 500;
+
+/**
+ * Cards matching every given filter, most recently changed first. Searches the
+ * active boards and the inbox unless a board is given. `today` (YYYY-MM-DD)
+ * decides what "overdue" means.
+ */
+export async function searchCards(
+  db: Db,
+  filters: CardSearch,
+  today: string,
+): Promise<Result<{ cards: FoundCard[]; more: boolean }>> {
+  // Cards that must match text or tags are found first, as id lists.
+  let onlyIds: string[] | null = null;
+  if (filters.text !== undefined) {
+    const matches = await textMatchCardIds(
+      db,
+      filters.text,
+      filters.boardId === undefined || filters.boardId === "inbox" ? undefined : filters.boardId,
+    );
+    if (!matches.ok) return matches;
+    onlyIds = matches.data;
+  }
+  if (filters.tagIds !== undefined) {
+    const { data, error } = await db.from("card_tags").select("card_id").in("tag_id", filters.tagIds);
+    if (error) return { ok: false, error: friendlyDbError(error) };
+    const tagged = new Set(data.map((row) => row.card_id));
+    onlyIds = onlyIds === null ? [...tagged] : onlyIds.filter((id) => tagged.has(id));
+  }
+  if (onlyIds !== null && onlyIds.length === 0) return { ok: true, data: { cards: [], more: false } };
+
+  let query = db
+    .from("cards")
+    .select(
+      "id, title, board_id, column_id, priority, due_date, estimate_minutes, blocked_reason, boards(id, name), board_columns(id, name), card_tags!card_tags_card_id_board_id_fkey(tags(name)), checklist_items(done)",
+    )
+    .is("archived_at", null);
+
+  if (filters.boardId === "inbox") {
+    query = query.is("board_id", null);
+  } else if (filters.boardId !== undefined) {
+    query = query.eq("board_id", filters.boardId);
+  } else {
+    // All ACTIVE boards plus the inbox (cards of archived boards stay hidden, as in the app).
+    const { data, error } = await db.from("boards").select("id").is("archived_at", null);
+    if (error) return { ok: false, error: friendlyDbError(error) };
+    // Board ids come from the database (uuids), so they are safe inside this filter text.
+    query =
+      data.length === 0
+        ? query.is("board_id", null)
+        : query.or(`board_id.is.null,board_id.in.(${data.map((board) => board.id).join(",")})`);
+  }
+  if (filters.columnId !== undefined) query = query.eq("column_id", filters.columnId);
+  if (filters.priorities !== undefined) query = query.in("priority", filters.priorities);
+  if (filters.blocked === true) query = query.not("blocked_reason", "is", null);
+  if (filters.blocked === false) query = query.is("blocked_reason", null);
+  if (filters.due === "overdue") query = query.lt("due_date", today);
+  if (filters.due === "due_soon") query = query.gte("due_date", today).lte("due_date", addDays(today, DUE_SOON_DAYS));
+  if (filters.due === "no_date") query = query.is("due_date", null);
+  if (onlyIds !== null) query = query.in("id", onlyIds.slice(0, MAX_MATCH_IDS));
+
+  // One extra row tells whether there are more than `limit`.
+  const { data, error } = await query.order("updated_at", { ascending: false }).limit(filters.limit + 1);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+
+  return {
+    ok: true,
+    data: {
+      more: data.length > filters.limit,
+      cards: data.slice(0, filters.limit).map((card) => ({
+        id: card.id,
+        title: card.title,
+        board: card.boards,
+        column: card.board_columns,
+        priority: card.priority,
+        dueDate: card.due_date,
+        estimateMinutes: card.estimate_minutes,
+        blockedReason: card.blocked_reason,
+        tags: card.card_tags.flatMap((link) => (link.tags ? [link.tags.name] : [])),
+        checklist: {
+          done: card.checklist_items.filter((item) => item.done).length,
+          total: card.checklist_items.length,
+        },
+      })),
+    },
+  };
+}
+
+/** "2026-12-01" + 2 days = "2026-12-03" (calendar dates, no time zone involved). */
+function addDays(isoDate: string, days: number): string {
+  return new Date(Date.parse(`${isoDate}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** One card in full for Claude: names instead of ids, checklist and links with ids (for later edits). */
+export type CardForClaude = {
+  id: string;
+  title: string;
+  description: string;
+  board: Named | null;
+  column: Named | null;
+  priority: Priority;
+  dueDate: string | null;
+  estimateMinutes: number | null;
+  blockedReason: string | null;
+  tags: Named[];
+  checklist: { id: string; text: string; done: boolean }[];
+  links: { id: string; url: string; label: string | null }[];
+  photoCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export async function getCardForClaude(db: Db, id: string): Promise<Result<CardForClaude | null>> {
+  const { data, error } = await db
+    .from("cards")
+    .select(
+      "id, title, description, priority, due_date, estimate_minutes, blocked_reason, created_at, updated_at, boards(id, name), board_columns(id, name), card_tags!card_tags_card_id_board_id_fkey(tags(id, name)), checklist_items(id, text, done, position), card_links(id, url, label, position), card_photos(count)",
+    )
+    .eq("id", id)
+    .is("archived_at", null)
+    .order("position", { referencedTable: "checklist_items" })
+    .order("position", { referencedTable: "card_links" })
+    .maybeSingle();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (!data) return { ok: true, data: null };
+
+  return {
+    ok: true,
+    data: {
+      id: data.id,
+      title: data.title,
+      description: data.description,
+      board: data.boards,
+      column: data.board_columns,
+      priority: data.priority,
+      dueDate: data.due_date,
+      estimateMinutes: data.estimate_minutes,
+      blockedReason: data.blocked_reason,
+      tags: data.card_tags.flatMap((link) => (link.tags ? [link.tags] : [])),
+      checklist: data.checklist_items.map(({ id: itemId, text, done }) => ({ id: itemId, text, done })),
+      links: data.card_links.map(({ id: linkId, url, label }) => ({ id: linkId, url, label })),
+      photoCount: data.card_photos[0]?.count ?? 0,
+      createdAt: data.created_at,
       updatedAt: data.updated_at,
     },
   };
