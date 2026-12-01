@@ -61,8 +61,9 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      // All paths except static files and prefetch requests.
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
+      // All paths except static files and prefetch requests. The MCP endpoint and the
+      // OAuth discovery documents are left out: Claude sends a token, never login cookies.
+      source: "/((?!_next/static|_next/image|favicon.ico|api/mcp|\\.well-known).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

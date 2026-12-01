@@ -39,6 +39,56 @@ export async function listBoards(db: Db): Promise<Result<BoardSummary[]>> {
   return { ok: true, data };
 }
 
+/** Everything Claude needs to refer to boards by name: columns (with card counts) and tags. */
+export type BoardOverview = {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;
+  columns: { id: string; name: string; cardCount: number }[];
+  tags: { id: string; name: string; color: string }[];
+};
+
+/**
+ * Active boards in sidebar order, each with its columns in order (and how many
+ * active cards each holds) and its tags; plus the inbox card count.
+ */
+export async function listBoardOverview(db: Db): Promise<Result<{ boards: BoardOverview[]; inboxCount: number }>> {
+  const [boards, inbox] = await Promise.all([
+    db
+      .from("boards")
+      .select("id, name, color, icon, board_columns(id, name, position, cards(count)), tags(id, name, color)")
+      .is("archived_at", null)
+      // Only active cards are counted.
+      .is("board_columns.cards.archived_at", null)
+      .order("position")
+      .order("position", { referencedTable: "board_columns" })
+      .order("name", { referencedTable: "tags" }),
+    db.from("cards").select("id", { count: "exact", head: true }).is("board_id", null).is("archived_at", null),
+  ]);
+  if (boards.error) return { ok: false, error: friendlyDbError(boards.error) };
+  if (inbox.error) return { ok: false, error: friendlyDbError(inbox.error) };
+
+  return {
+    ok: true,
+    data: {
+      boards: boards.data.map((board) => ({
+        id: board.id,
+        name: board.name,
+        color: board.color,
+        icon: board.icon,
+        columns: board.board_columns.map((column) => ({
+          id: column.id,
+          name: column.name,
+          cardCount: column.cards[0]?.count ?? 0,
+        })),
+        tags: board.tags,
+      })),
+      inboxCount: inbox.count ?? 0,
+    },
+  };
+}
+
 /** One active board with its columns and tags. */
 export async function getBoard(db: Db, id: string): Promise<Result<BoardDetail | null>> {
   const { data, error } = await db
