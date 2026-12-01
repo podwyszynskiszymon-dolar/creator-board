@@ -5,6 +5,7 @@ import { McpServer, type McpServerFactory } from "@modelcontextprotocol/server";
 import { createMcpDb } from "./auth";
 import { registerListBoards } from "./tools/list-boards";
 import { registerReadCards } from "./tools/read-cards";
+import { registerWriteBoards } from "./tools/write-boards";
 import { registerWriteCards } from "./tools/write-cards";
 
 /**
@@ -32,5 +33,6 @@ export const buildMcpServer: McpServerFactory = (ctx) => {
   registerListBoards(server, db);
   registerReadCards(server, db);
   registerWriteCards(server, db);
+  registerWriteBoards(server, db);
   return server;
 };

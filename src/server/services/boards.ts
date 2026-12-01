@@ -89,6 +89,13 @@ export async function listBoardOverview(db: Db): Promise<Result<{ boards: BoardO
   };
 }
 
+/** Whether this user has an active (not archived) board with this id. */
+export async function isActiveBoard(db: Db, id: string): Promise<Result<boolean>> {
+  const { data, error } = await db.from("boards").select("id").eq("id", id).is("archived_at", null).maybeSingle();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: data !== null };
+}
+
 /** One active board with its columns and tags. */
 export async function getBoard(db: Db, id: string): Promise<Result<BoardDetail | null>> {
   const { data, error } = await db

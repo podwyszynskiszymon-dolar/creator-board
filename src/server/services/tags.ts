@@ -38,3 +38,15 @@ export async function updateTag(db: Db, input: z.output<typeof updateTagSchema>)
   if (data.length === 0) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
   return { ok: true, data: null };
 }
+
+/** The active board a tag belongs to (null if there is no such tag on an active board of this user). */
+export async function boardOfTag(db: Db, tagId: string): Promise<Result<string | null>> {
+  const { data, error } = await db
+    .from("tags")
+    .select("board_id, boards!inner(archived_at)")
+    .eq("id", tagId)
+    .is("boards.archived_at", null)
+    .maybeSingle();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: data?.board_id ?? null };
+}

@@ -25,6 +25,7 @@ import {
 } from "@/server/services/cards";
 
 import { fail, ok } from "../result";
+import { runSteps, type Step } from "../steps";
 
 /**
  * The card tools that change data. They call the same services as the web app,
@@ -35,17 +36,6 @@ import { fail, ok } from "../result";
 
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
 const NO_CARD = "No active card with this id. It may be archived, deleted, or the id is wrong.";
-
-/** Runs the steps in order; on a failure, says which steps were already saved (each is its own Undo). */
-async function runSteps(steps: [string, () => Promise<Result<unknown>>][]): Promise<string | null> {
-  const done: string[] = [];
-  for (const [label, step] of steps) {
-    const result = await step();
-    if (!result.ok) return done.length ? `${result.error} Already saved: ${done.join(", ")}.` : result.error;
-    done.push(label);
-  }
-  return null;
-}
 
 async function cardResult(db: Db, cardId: string, extra: Record<string, unknown> = {}): Promise<CallToolResult> {
   const card = await getCardForClaude(db, cardId);
@@ -122,7 +112,7 @@ export function registerWriteCards(server: McpServer, db: Db) {
         return fail("Some checklist item ids are not on this card. Read the card again with get_card.");
       }
 
-      const steps: [string, () => Promise<Result<unknown>>][] = [];
+      const steps: Step[] = [];
       if (Object.keys(fields).length > 0) steps.push(["card details", () => updateCard(db, { id: cardId, ...fields })]);
       if (newItems) steps.push(["new checklist items", () => addChecklistItems(db, cardId, newItems)]);
       for (const item of updateChecklistItems ?? []) {
@@ -202,7 +192,7 @@ export function registerWriteCards(server: McpServer, db: Db) {
       }
 
       const removed = { checklistItems: 0, links: 0, tags: 0 };
-      const steps: [string, () => Promise<Result<unknown>>][] = [];
+      const steps: Step[] = [];
       if (checklistItems) {
         steps.push([
           "checklist items",
