@@ -52,20 +52,20 @@ export const checklistTextSchema = z
   .max(300, "Checklist items can be at most 300 characters.");
 
 /**
- * ---------------------------------------------------------------------------
- * HAND-WRITTEN TASK FOR SZYMON (week 2)
- * ---------------------------------------------------------------------------
- * Make linkUrlSchema strict so tests/unit/link-url.test.ts passes:
- *   - spaces at the start and end are removed
- *   - must be a valid URL, AND start with http:// or https://
- *     (so "javascript:alert(1)" or "ftp://..." are rejected: they could be
- *     used to run code or open unexpected apps when someone clicks the link)
- *   - at most 2000 characters
- *   - friendly messages, e.g. "Enter a web address starting with https://"
- * Hint: z.url() accepts an option { protocol: /^https?$/ }. Docs: https://zod.dev/api
- * ---------------------------------------------------------------------------
+ * Card links (in the app AND in Claude's tools):
+ *   - spaces at both ends removed
+ *   - a valid address that starts with http:// or https:// only. "javascript:alert(1)",
+ *     "data:..." or "ftp://..." are refused: clicking them could run code or open
+ *     unexpected apps. (Not z.httpUrl(): it also demands a real domain, which would
+ *     refuse http://localhost addresses.)
+ *   - at most 2000 characters (the database checks the same)
+ * (Was Szymon's hand-written task for week 2; written by Claude on 2026-12-02 at his request.)
  */
-export const linkUrlSchema = z.string();
+export const linkUrlSchema = z
+  .string()
+  .trim()
+  .max(2000, "Links can be at most 2000 characters.")
+  .pipe(z.url({ protocol: /^https?$/, error: "Enter a web address starting with https:// or http://" }));
 
 export const linkLabelSchema = z
   .string()

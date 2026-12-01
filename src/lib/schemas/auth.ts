@@ -7,25 +7,26 @@ import { z } from "zod";
  * Low-code comparison: this is like the "validation rules" on a Bubble or
  * FlutterFlow form, except it is code, so the server can run the same rules.
  *
- * ---------------------------------------------------------------------------
- * HAND-WRITTEN TASK FOR SZYMON (week 1)
- * ---------------------------------------------------------------------------
- * The schema below accepts any text. Make it strict so that
- * tests/unit/auth-schema.test.ts passes (run: npm test):
+ * Rules (tests/unit/auth-schema.test.ts):
+ *   email:    trimmed, turned into lowercase, a valid email, at most 254 characters
+ *             (254 = the longest address email systems accept)
+ *   password: 12 to 200 characters, NOT trimmed (spaces can be part of a password)
  *
- *   email:    trimmed, turned into lowercase, must be a valid email,
- *             at most 254 characters
- *   password: at least 12 characters, at most 200
- *             (do NOT trim passwords: spaces can be part of a password)
- *
- * Helpful zod pieces: z.string(), .trim(), .toLowerCase(), z.email(),
- * .min(n, "message"), .max(n, "message"). Docs: https://zod.dev/api
- * Write user-friendly messages, e.g. "Password must be at least 12 characters."
- * ---------------------------------------------------------------------------
+ * (Was Szymon's hand-written task for week 1; written by Claude on 2026-12-02 at
+ * his request - his explain-back is still owed.)
  */
 export const loginSchema = z.object({
-  email: z.string(),
-  password: z.string(),
+  // First clean the text (trim + lowercase), THEN check it is an email: .pipe()
+  // hands the cleaned value to the second schema.
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email({ error: "Enter a valid email address." }).max(254, "Email addresses can be at most 254 characters.")),
+  password: z
+    .string()
+    .min(12, "Password must be at least 12 characters.")
+    .max(200, "Password can be at most 200 characters."),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;

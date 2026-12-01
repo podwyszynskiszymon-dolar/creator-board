@@ -24,17 +24,15 @@ export type BoardIcon = (typeof BOARD_ICONS)[number];
 export const idSchema = z.uuid();
 
 /**
- * ---------------------------------------------------------------------------
- * HAND-WRITTEN TASK FOR SZYMON (week 1, part 2)
- * ---------------------------------------------------------------------------
- * Make boardNameSchema strict so tests/unit/board-schemas.test.ts passes:
- *   - spaces at the start and end are removed
- *   - at least 1 character after that, with the message "Give the board a name."
- *   - at most 60 characters, with the message "Board names can be at most 60 characters."
- * Look at columnNameSchema below: it is the same idea.
- * ---------------------------------------------------------------------------
+ * Board names: spaces at both ends removed, then 1 to 60 characters (the database
+ * checks the same limit). Same idea as columnNameSchema below.
+ * (Was Szymon's hand-written task; written by Claude on 2026-12-02 at his request.)
  */
-export const boardNameSchema = z.string();
+export const boardNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Give the board a name.")
+  .max(60, "Board names can be at most 60 characters.");
 
 export const columnNameSchema = z
   .string()
