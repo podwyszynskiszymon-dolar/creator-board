@@ -28,6 +28,7 @@ import {
   moveCard,
   moveCardToBoard,
   removeTagFromCard,
+  restoreCard,
   updateCard,
   updateChecklistItem,
   updateLink,
@@ -122,6 +123,17 @@ export async function archiveCardAction(id: string): Promise<QuickActionResult> 
   if (!parsed.success) return { error: "Invalid card." };
   const db = await createSupabaseServerClient();
   const result = await archiveCard(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data) };
+}
+
+export async function restoreCardAction(id: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return { error: "Invalid card." };
+  const db = await createSupabaseServerClient();
+  const result = await restoreCard(db, parsed.data);
   if (!result.ok) return { error: result.error };
   refresh();
   return { error: null, undoTx: await lastChangeOf(db, parsed.data) };

@@ -13,6 +13,7 @@ import {
   deleteBoardPermanently,
   moveBoard,
   reorderBoard,
+  restoreBoard,
   updateBoard,
 } from "@/server/services/boards";
 import { reorderColumn } from "@/server/services/columns";
@@ -78,6 +79,19 @@ export async function archiveBoardAction(id: string): Promise<QuickActionResult>
 
   const db = await createSupabaseServerClient();
   const result = await archiveBoard(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+
+  revalidatePath("/", "layout");
+  return { error: null, undoTx: await lastChangeOf(db, parsed.data) };
+}
+
+export async function restoreBoardAction(id: string): Promise<QuickActionResult> {
+  await requireUser();
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return { error: "Invalid request." };
+
+  const db = await createSupabaseServerClient();
+  const result = await restoreBoard(db, parsed.data);
   if (!result.ok) return { error: result.error };
 
   revalidatePath("/", "layout");

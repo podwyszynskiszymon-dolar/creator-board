@@ -115,6 +115,22 @@ export async function deleteBoardPermanently(db: Db, id: string): Promise<Result
   return { ok: true, data: null };
 }
 
+/**
+ * Brings an archived board back (with its cards) to its old place in the sidebar.
+ * Logged like any change, so it can be undone.
+ */
+export async function restoreBoard(db: Db, id: string): Promise<Result<null>> {
+  const { data, error } = await db
+    .from("boards")
+    .update({ archived_at: null })
+    .eq("id", id)
+    .not("archived_at", "is", null)
+    .select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
+  return { ok: true, data: null };
+}
+
 /** Hides a board (and its cards) without deleting anything; can be undone. */
 export async function archiveBoard(db: Db, id: string): Promise<Result<null>> {
   const { data, error } = await db

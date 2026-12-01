@@ -310,6 +310,22 @@ export async function archiveCard(db: Db, id: string): Promise<Result<null>> {
   return { ok: true, data: null };
 }
 
+/**
+ * Brings an archived card back to its old column and place (positions are kept
+ * while archived). Logged like any change, so it can be undone.
+ */
+export async function restoreCard(db: Db, id: string): Promise<Result<null>> {
+  const { data, error } = await db
+    .from("cards")
+    .update({ archived_at: null })
+    .eq("id", id)
+    .not("archived_at", "is", null)
+    .select("id");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: false, error: friendlyDbError(NOT_FOUND) };
+  return { ok: true, data: null };
+}
+
 /** Deletes a card, its photos and its history for good. Cannot be undone. */
 export async function deleteCardPermanently(db: Db, id: string): Promise<Result<null>> {
   const photoFiles = await photoFilesOfCard(db, id);

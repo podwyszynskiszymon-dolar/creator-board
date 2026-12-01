@@ -1,0 +1,119 @@
+"use client";
+
+import { RotateCcw, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+
+import { useToast } from "@/components/toast";
+import { Button } from "@/components/ui/button";
+
+import { deleteBoardPermanentlyAction, restoreBoardAction } from "../boards/actions";
+import { deleteCardPermanentlyAction, restoreCardAction } from "../cards/actions";
+
+/** Restore and delete, per kind of item. */
+const ACTIONS = {
+  board: { restore: restoreBoardAction, remove: deleteBoardPermanentlyAction, noun: "Board" },
+  card: { restore: restoreCardAction, remove: deleteCardPermanentlyAction, noun: "Card" },
+} as const;
+
+/**
+ * One archived board or card: Restore (undoable, shows a toast with Undo) and
+ * Delete permanently, which needs a second click because it cannot be undone.
+ * After either, the server refreshes the page and the row disappears.
+ */
+export function ArchiveRow({
+  kind,
+  id,
+  name,
+  children,
+}: {
+  kind: keyof typeof ACTIONS;
+  id: string;
+  /** Used in button labels, so screen readers hear which item a button is for. */
+  name: string;
+  children: ReactNode;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+  const toast = useToast();
+  // The clicked button is replaced, so move keyboard focus to its stand-in:
+  // Cancel when the question appears (the safe choice), Delete… when it goes away.
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const deleteRef = useRef<HTMLButtonElement>(null);
+  const toggledByUser = useRef(false);
+  useEffect(() => {
+    if (!toggledByUser.current) return; // not on first render
+    (confirming ? cancelRef : deleteRef).current?.focus();
+  }, [confirming]);
+
+  function setConfirmingAndFocus(value: boolean) {
+    toggledByUser.current = true;
+    setConfirming(value);
+  }
+  const { restore, remove, noun } = ACTIONS[kind];
+
+  function run(task: () => Promise<{ error: string | null; undoTx?: string | null }>, done: string) {
+    startTransition(async () => {
+      const result = await task();
+      if (result.error) toast({ message: result.error, tone: "error" });
+      else toast({ message: done, tone: "default", undoTx: result.undoTx });
+    });
+  }
+
+  return (
+    <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-3">{children}</div>
+
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {confirming ? (
+          <>
+            <span className="text-xs text-muted-foreground">Delete forever?</span>
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={pending}
+              aria-label={`Yes, delete ${name} forever`}
+              onClick={() => run(() => remove(id), `${noun} deleted permanently.`)}
+              className="max-sm:h-10"
+            >
+              Yes, delete
+            </Button>
+            <Button
+              ref={cancelRef}
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              onClick={() => setConfirmingAndFocus(false)}
+              className="max-sm:h-10"
+            >
+              Cancel
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              aria-label={`Restore ${name}`}
+              onClick={() => run(() => restore(id), `${noun} restored.`)}
+              className="max-sm:h-10"
+            >
+              <RotateCcw aria-hidden="true" /> Restore
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              ref={deleteRef}
+              aria-label={`Delete ${name} permanently`}
+              onClick={() => setConfirmingAndFocus(true)}
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive max-sm:h-10"
+            >
+              <Trash2 aria-hidden="true" /> Delete…
+            </Button>
+          </>
+        )}
+      </div>
+    </li>
+  );
+}

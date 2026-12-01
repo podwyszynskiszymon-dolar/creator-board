@@ -544,6 +544,27 @@ describe("archive and permanent delete", () => {
     );
     expect(Number(left.n)).toBe(0);
   });
+
+  it("restores an archived card for its owner only, and the restore can be undone", async () => {
+    const owner = await newUser();
+    const other = await newUser();
+    const card = await addCard(owner, null, null, "Shelved idea");
+    await asUser(owner, (db) => db.query("update public.cards set archived_at = now() where id = $1", [card.id]));
+    // The same update restoreCard makes.
+    const restore = "update public.cards set archived_at = null where id = $1 and archived_at is not null";
+    const archivedAt = () =>
+      asAdmin((db) => one<{ archived_at: Date | null }>(db, "select archived_at from public.cards where id = $1", [card.id]));
+
+    const byOther = await asUser(other, (db) => db.query(restore, [card.id]));
+    expect(byOther.rowCount).toBe(0); // another user cannot even see it
+    expect((await archivedAt()).archived_at).not.toBeNull();
+
+    const tx = await asUserTx(owner, (db) => db.query(restore, [card.id]));
+    expect((await archivedAt()).archived_at).toBeNull();
+
+    await asUser(owner, (db) => db.query("select public.undo_operation($1)", [tx]));
+    expect((await archivedAt()).archived_at).not.toBeNull(); // undo puts it back in the archive
+  });
 });
 
 describe("Claude (MCP) access", () => {
