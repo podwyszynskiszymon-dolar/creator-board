@@ -567,6 +567,80 @@ describe("archive and permanent delete", () => {
   });
 });
 
+describe("activity_feed", () => {
+  type FeedRow = {
+    tx_id: string;
+    last_id: string;
+    actor: string;
+    row_count: number;
+    is_undo: boolean;
+    undone: boolean;
+    can_undo: boolean;
+    entity_type: string;
+    action: string;
+    changed_fields: string[];
+    after: Record<string, unknown> | null;
+    from_column: string | null;
+    to_column: string | null;
+  };
+  const feed = (userId: string, args = "") =>
+    asUser(userId, async (db) => (await db.query<FeedRow>(`select * from public.activity_feed(${args})`)).rows);
+
+  let user: string;
+  let moveTx: string;
+
+  beforeAll(async () => {
+    user = await newUser();
+    // 1. A new board: 1 board row + 5 column rows in one change.
+    await asUser(user, (db) => db.query("select public.create_board('Podcast', 'pink', 'mic')"));
+    // 2. A card, then 3. a move to another column (by Claude).
+    const { boardId, columns } = await starterBoard(user);
+    const card = await addCard(user, boardId, columns[0]!.id, "Boss fight");
+    moveTx = await asUserTx(
+      user,
+      (db) => db.query("update public.cards set column_id = $1 where id = $2", [columns[1]!.id, card.id]),
+      "claude",
+    );
+  });
+
+  it("returns one entry per change, newest first, described by its biggest item", async () => {
+    const rows = await feed(user);
+    expect(rows.map((row) => [row.entity_type, row.action, row.row_count])).toEqual([
+      ["card", "update", 1],
+      ["card", "insert", 1],
+      ["board", "insert", 6], // the board, not one of its 5 new columns
+    ]);
+    const move = rows[0]!;
+    expect(move.actor).toBe("claude");
+    expect(move.changed_fields).toEqual(["column_id"]);
+    expect([move.from_column, move.to_column]).toEqual(["Idea", "To do"]);
+    expect(move.after).not.toHaveProperty("description"); // long text is left out
+  });
+
+  it("filters by who made the change and pages without repeating entries", async () => {
+    expect((await feed(user, "p_actor => 'claude'")).map((row) => row.tx_id)).toEqual([moveTx]);
+    expect(await feed(user, "p_actor => 'user'")).toHaveLength(2);
+
+    const first = await feed(user, "p_limit => 2");
+    const older = await feed(user, `p_before_id => ${first.at(-1)!.last_id}`);
+    expect(first).toHaveLength(2);
+    expect(older.map((row) => row.entity_type)).toEqual(["board"]);
+  });
+
+  it("marks undone changes and undo entries, which cannot be undone again", async () => {
+    await asUser(user, (db) => db.query("select public.undo_operation($1)", [moveTx]));
+    const [undo, move] = await feed(user, "p_limit => 2");
+    expect([undo!.is_undo, undo!.can_undo]).toEqual([true, false]);
+    expect([move!.tx_id, move!.undone, move!.can_undo]).toEqual([moveTx, true, false]);
+  });
+
+  it("never shows another user's history", async () => {
+    const other = await newUser(); // has 3 starter boards, created without activity
+    expect(await feed(other)).toEqual([]);
+    expect(await feed(other, `p_before_id => 9223372036854775807`)).toEqual([]);
+  });
+});
+
 describe("Claude (MCP) access", () => {
   it("records Claude as the actor and refuses deletion by Claude", async () => {
     const user = await newUser();

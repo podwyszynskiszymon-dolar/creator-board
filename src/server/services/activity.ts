@@ -1,8 +1,102 @@
 import "server-only";
 
+import { z } from "zod";
+
+import type { ActivityEntry, ActorFilter } from "@/lib/activity";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
+
+/** How many changes one page of the Activity view shows. */
+export const ACTIVITY_PAGE_SIZE = 30;
+
+/**
+ * One row of public.activity_feed. Checked at runtime because the generated
+ * types claim the name columns are never null, but they are when the board,
+ * card, tag or column was deleted since.
+ */
+const snapshotSchema = z.record(z.string(), z.unknown()).nullable();
+const feedRowSchema = z.object({
+  tx_id: z.number(),
+  last_id: z.number(),
+  created_at: z.string(),
+  actor: z.enum(["user", "claude"]),
+  row_count: z.number(),
+  undone: z.boolean(),
+  is_undo: z.boolean(),
+  can_undo: z.boolean(),
+  entity_type: z.string(),
+  action: z.enum(["insert", "update", "delete"]),
+  changed_fields: z.array(z.string()),
+  before: snapshotSchema,
+  after: snapshotSchema,
+  board_name: z.string().nullable(),
+  card_title: z.string().nullable(),
+  tag_name: z.string().nullable(),
+  from_column: z.string().nullable(),
+  to_column: z.string().nullable(),
+  from_board: z.string().nullable(),
+  to_board: z.string().nullable(),
+});
+
+export type ActivityPage = {
+  entries: ActivityEntry[];
+  /** Pass back as `beforeId` to load older changes; null when there are none. */
+  nextBeforeId: number | null;
+};
+
+/** One page of the user's history, newest first, one entry per change. */
+export async function listActivity(
+  db: Db,
+  options: { beforeId: number | null; actor: ActorFilter },
+): Promise<Result<ActivityPage>> {
+  const { data, error } = await db.rpc("activity_feed", {
+    // Ask for one extra row: if it comes back, there is an older page.
+    p_limit: ACTIVITY_PAGE_SIZE + 1,
+    ...(options.beforeId !== null && { p_before_id: options.beforeId }),
+    ...(options.actor !== "all" && { p_actor: options.actor }),
+  });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+
+  const rows = z.array(feedRowSchema).safeParse(data);
+  if (!rows.success) {
+    // Only where and what kind of problem, never the values (they may hold card text).
+    const issues = rows.error.issues.slice(0, 3).map(({ path, code }) => ({ path: path.join("."), code }));
+    console.error("activity_feed returned an unexpected shape", issues);
+    return { ok: false, error: friendlyDbError(null) };
+  }
+
+  const page = rows.data.slice(0, ACTIVITY_PAGE_SIZE);
+  const last = page.at(-1);
+  return {
+    ok: true,
+    data: {
+      entries: page.map((row) => ({
+        txId: String(row.tx_id),
+        lastId: row.last_id,
+        createdAt: row.created_at,
+        actor: row.actor,
+        rowCount: row.row_count,
+        undone: row.undone,
+        isUndo: row.is_undo,
+        canUndo: row.can_undo,
+        entityType: row.entity_type,
+        action: row.action,
+        changedFields: row.changed_fields,
+        before: row.before,
+        after: row.after,
+        boardName: row.board_name,
+        cardTitle: row.card_title,
+        tagName: row.tag_name,
+        fromColumn: row.from_column,
+        toColumn: row.to_column,
+        fromBoard: row.from_board,
+        toBoard: row.to_board,
+      })),
+      nextBeforeId: rows.data.length > ACTIVITY_PAGE_SIZE && last ? last.last_id : null,
+    },
+  };
+}
 
 /**
  * The id of the most recent (not undone) logged change to an item, as text.

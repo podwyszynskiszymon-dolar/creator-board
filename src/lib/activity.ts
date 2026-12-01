@@ -1,0 +1,214 @@
+/**
+ * The Activity page's wording: turns one change (as returned by the database
+ * function public.activity_feed) into a short sentence. Pure functions only,
+ * so they are easy to unit-test and safe to use on the server and in the browser.
+ *
+ * Names and titles come from the user's own content. They are returned as plain
+ * text inside the sentence and React renders them as text, never as HTML.
+ */
+
+export const ACTOR_FILTERS = ["all", "user", "claude"] as const;
+export type ActorFilter = (typeof ACTOR_FILTERS)[number];
+
+/** ?who=user / ?who=claude; anything else means everyone. */
+export function parseActorFilter(value: unknown): ActorFilter {
+  return value === "user" || value === "claude" ? value : "all";
+}
+
+/** A row snapshot from the log (long text removed). Values are whatever the row held. */
+export type Snapshot = Record<string, unknown> | null;
+
+/** One change on the Activity page. */
+export type ActivityEntry = {
+  txId: string;
+  lastId: number;
+  createdAt: string;
+  actor: "user" | "claude";
+  rowCount: number;
+  undone: boolean;
+  isUndo: boolean;
+  canUndo: boolean;
+  entityType: string;
+  action: "insert" | "update" | "delete";
+  changedFields: string[];
+  before: Snapshot;
+  after: Snapshot;
+  boardName: string | null;
+  cardTitle: string | null;
+  tagName: string | null;
+  fromColumn: string | null;
+  toColumn: string | null;
+  fromBoard: string | null;
+  toBoard: string | null;
+};
+
+/** The fields a summary needs; the page passes a whole ActivityEntry. */
+export type SummaryInput = Pick<
+  ActivityEntry,
+  | "entityType"
+  | "action"
+  | "changedFields"
+  | "before"
+  | "after"
+  | "rowCount"
+  | "isUndo"
+  | "cardTitle"
+  | "tagName"
+  | "fromColumn"
+  | "toColumn"
+  | "toBoard"
+>;
+
+function text(snapshot: Snapshot, key: string): string | null {
+  const value = snapshot?.[key];
+  return typeof value === "string" ? value : null;
+}
+
+function quoted(value: string | null, fallback: string): string {
+  return value ? `"${value}"` : fallback;
+}
+
+/** Only these fields changed (and at least one did). */
+function onlyChanged(fields: string[], allowed: string[]): boolean {
+  return fields.length > 0 && fields.every((field) => allowed.includes(field));
+}
+
+/** archived_at went from empty to set (archived) or back (restored). */
+function archiveChange(entry: SummaryInput): "archived" | "restored" | null {
+  if (!entry.changedFields.includes("archived_at")) return null;
+  return text(entry.after, "archived_at") ? "archived" : "restored";
+}
+
+const CARD_FIELD_LABEL: Record<string, string> = {
+  description: "description",
+  priority: "priority",
+  due_date: "due date",
+  blocked_reason: "blocked reason",
+};
+
+function boardSentence(entry: SummaryInput): string {
+  const name = quoted(text(entry.after, "name") ?? text(entry.before, "name"), "a board");
+  if (entry.action === "insert") return `Created board ${name}`;
+  if (entry.action === "delete") return entry.before ? `Deleted board ${name}` : "Deleted a board permanently";
+  const archive = archiveChange(entry);
+  if (archive) return `${archive === "archived" ? "Archived" : "Restored"} board ${name}`;
+  if (entry.changedFields.includes("name")) {
+    return `Renamed board ${quoted(text(entry.before, "name"), "a board")} to ${name}`;
+  }
+  if (onlyChanged(entry.changedFields, ["position"])) return `Moved board ${name} in the sidebar`;
+  if (onlyChanged(entry.changedFields, ["color", "icon"])) return `Changed the look of board ${name}`;
+  return `Edited board ${name}`;
+}
+
+function columnSentence(entry: SummaryInput): string {
+  const name = quoted(text(entry.after, "name") ?? text(entry.before, "name"), "a column");
+  if (entry.action === "insert") return `Added column ${name}`;
+  if (entry.action === "delete") {
+    // Deleting a column with cards moves them in the same change.
+    return entry.rowCount > 1 ? `Deleted column ${name} and moved its cards` : `Deleted column ${name}`;
+  }
+  if (entry.changedFields.includes("name")) {
+    return `Renamed column ${quoted(text(entry.before, "name"), "a column")} to ${name}`;
+  }
+  if (onlyChanged(entry.changedFields, ["position"])) return `Moved column ${name}`;
+  if (onlyChanged(entry.changedFields, ["color"])) return `Changed the colour of column ${name}`;
+  return `Edited column ${name}`;
+}
+
+function tagSentence(entry: SummaryInput): string {
+  const name = quoted(text(entry.after, "name") ?? text(entry.before, "name"), "a tag");
+  if (entry.action === "insert") return `Created tag ${name}`;
+  if (entry.action === "delete") return `Deleted tag ${name}`;
+  if (entry.changedFields.includes("name")) return `Renamed tag ${quoted(text(entry.before, "name"), "a tag")} to ${name}`;
+  if (onlyChanged(entry.changedFields, ["color"])) return `Changed the colour of tag ${name}`;
+  return `Edited tag ${name}`;
+}
+
+function cardSentence(entry: SummaryInput): string {
+  const title = quoted(text(entry.after, "title") ?? text(entry.before, "title"), "a card");
+  if (entry.action === "insert") {
+    if (text(entry.after, "board_id") === null) return `Added card ${title} to the Inbox`;
+    return entry.toColumn ? `Added card ${title} to ${entry.toColumn}` : `Added card ${title}`;
+  }
+  if (entry.action === "delete") return entry.before ? `Deleted card ${title}` : "Deleted a card permanently";
+
+  const fields = entry.changedFields;
+  const archive = archiveChange(entry);
+  if (archive) return `${archive === "archived" ? "Archived" : "Restored"} card ${title}`;
+  if (fields.includes("board_id")) {
+    if (text(entry.before, "board_id") === null) return `Moved card ${title} from the Inbox to ${entry.toBoard ?? "a board"}`;
+    if (text(entry.after, "board_id") === null) return `Moved card ${title} to the Inbox`;
+    return `Moved card ${title} to ${entry.toBoard ?? "another board"}`;
+  }
+  if (fields.includes("column_id")) {
+    return `Moved card ${title} from ${entry.fromColumn ?? "a column"} to ${entry.toColumn ?? "a column"}`;
+  }
+  if (onlyChanged(fields, ["position"])) {
+    // Renumbering a column tidies many positions in one change.
+    return entry.rowCount > 1 ? "Tidied the card order in a column" : `Reordered card ${title}`;
+  }
+  if (fields.includes("title")) return `Renamed card ${quoted(text(entry.before, "title"), "a card")} to ${title}`;
+  const labels = fields.map((field) => CARD_FIELD_LABEL[field]).filter((label) => label !== undefined);
+  return labels.length > 0 ? `Edited the ${labels.join(", ")} of card ${title}` : `Edited card ${title}`;
+}
+
+function childSentence(entry: SummaryInput): string {
+  const card = quoted(entry.cardTitle, "a card");
+  if (entry.entityType === "card_tag") {
+    const tag = quoted(entry.tagName, "a tag");
+    return entry.action === "delete" ? `Removed tag ${tag} from card ${card}` : `Added tag ${tag} to card ${card}`;
+  }
+  if (entry.entityType === "checklist_item") {
+    const item = quoted(text(entry.after, "text") ?? text(entry.before, "text"), "an item");
+    if (entry.action === "insert") return `Added checklist item ${item} to card ${card}`;
+    if (entry.action === "delete") return `Removed checklist item ${item} from card ${card}`;
+    if (entry.changedFields.includes("done")) {
+      return `${entry.after?.done === true ? "Ticked" : "Unticked"} ${item} on card ${card}`;
+    }
+    if (onlyChanged(entry.changedFields, ["position"])) return `Reordered the checklist of card ${card}`;
+    return `Edited checklist item ${item} on card ${card}`;
+  }
+  if (entry.entityType === "card_link") {
+    if (entry.action === "insert") return `Added a link to card ${card}`;
+    if (entry.action === "delete") return `Removed a link from card ${card}`;
+    return `Edited a link on card ${card}`;
+  }
+  return "Changed something";
+}
+
+/** One sentence that says what the change did, e.g. 'Moved card "Boss fight" from To do to Done'. */
+export function summarize(entry: SummaryInput): string {
+  const sentence =
+    entry.entityType === "board"
+      ? boardSentence(entry)
+      : entry.entityType === "board_column"
+        ? columnSentence(entry)
+        : entry.entityType === "tag"
+          ? tagSentence(entry)
+          : entry.entityType === "card"
+            ? cardSentence(entry)
+            : childSentence(entry);
+  return entry.isUndo ? `Undo: ${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}` : sentence;
+}
+
+/** "YYYY-MM-DD" of a moment, in the viewer's time zone (or UTC on the server, see useToday). */
+export function dayOf(iso: string, local: boolean): string {
+  const date = new Date(iso);
+  if (!local) return date.toISOString().slice(0, 10);
+  const shifted = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return shifted.toISOString().slice(0, 10);
+}
+
+/** "Today", "Yesterday", or e.g. "28 Nov" / "28 Nov 2025". */
+export function dayLabel(day: string, today: string): string {
+  if (day === today) return "Today";
+  const yesterday = new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10);
+  if (day === yesterday) return "Yesterday";
+  const date = new Date(`${day}T00:00:00Z`);
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: day.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
+    timeZone: "UTC",
+  });
+}

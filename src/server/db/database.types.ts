@@ -475,6 +475,35 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activity_feed: {
+        Args: {
+          p_actor?: Database["public"]["Enums"]["actor"]
+          p_before_id?: number
+          p_limit?: number
+        }
+        Returns: {
+          action: string
+          actor: Database["public"]["Enums"]["actor"]
+          after: Json
+          before: Json
+          board_name: string
+          can_undo: boolean
+          card_title: string
+          changed_fields: string[]
+          created_at: string
+          entity_type: string
+          from_board: string
+          from_column: string
+          is_undo: boolean
+          last_id: number
+          row_count: number
+          tag_name: string
+          to_board: string
+          to_column: string
+          tx_id: number
+          undone: boolean
+        }[]
+      }
       create_board: {
         Args: { p_color: unknown; p_icon: string; p_name: string }
         Returns: {
