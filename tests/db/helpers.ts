@@ -73,6 +73,34 @@ export async function createUser(): Promise<string> {
   return id;
 }
 
+/**
+ * A confirmed user who can sign in with email + password (MCP and browser
+ * tests), with the starter boards from the sign-up trigger. Returns the user id.
+ */
+export async function createPasswordUser(email: string, password: string): Promise<string> {
+  const id = randomUUID();
+  await asAdmin(async (db) => {
+    // Supabase Auth expects these token fields to be empty text, not missing.
+    await db.query(
+      `insert into auth.users
+         (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+          created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
+          confirmation_token, recovery_token, email_change_token_new, email_change)
+       values ($1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', $2,
+               extensions.crypt($3, extensions.gen_salt('bf')), now(), now(), now(),
+               '{"provider":"email","providers":["email"]}', '{}', '', '', '', '')`,
+      [id, email, password],
+    );
+    // Password sign-in also needs the matching "email" identity.
+    await db.query(
+      `insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+       values ($1::text, $1::uuid, jsonb_build_object('sub', $1::text, 'email', $2::text, 'email_verified', true), 'email', now(), now())`,
+      [id, email],
+    );
+  });
+  return id;
+}
+
 /** Deletes a test user; every row they own goes with them (cascades). */
 export async function deleteUser(id: string): Promise<void> {
   await asAdmin((db) => db.query("delete from auth.users where id = $1", [id]));

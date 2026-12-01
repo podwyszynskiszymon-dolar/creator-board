@@ -46,3 +46,9 @@ supabase/.branches/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Playwright output (reports and raw recordings can contain screenshots)
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
