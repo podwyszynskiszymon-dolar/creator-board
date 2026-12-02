@@ -16,11 +16,14 @@ export function Avatar({
   src,
   size = "md",
   className,
+  decorative = false,
 }: {
   name: string;
   src?: string | null;
   size?: keyof typeof SIZE;
   className?: string;
+  /** True when the name is already written next to it (screen readers would hear it twice). */
+  decorative?: boolean;
 }) {
   const letter = name.trim().charAt(0).toUpperCase() || "?";
   return (
@@ -31,6 +34,7 @@ export function Avatar({
         className,
       )}
       title={name}
+      aria-hidden={decorative || undefined}
     >
       {src ? (
         // A plain <img>: the link is signed and short-lived, so Next's image cache would not help.
@@ -39,7 +43,7 @@ export function Avatar({
       ) : (
         <span aria-hidden="true">{letter}</span>
       )}
-      <span className="sr-only">{name}</span>
+      {!decorative && <span className="sr-only">{name}</span>}
     </span>
   );
 }

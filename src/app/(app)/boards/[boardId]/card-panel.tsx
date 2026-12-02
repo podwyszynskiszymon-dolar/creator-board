@@ -997,7 +997,7 @@ function Assignees({
                 : "text-muted-foreground opacity-70 hover:opacity-100",
             )}
           >
-            <Avatar name={person.name} src={person.avatarUrl} size="sm" className="ring-0" />
+            <Avatar name={person.name} src={person.avatarUrl} size="sm" className="ring-0" decorative />
             <span className="max-w-24 truncate">{person.name}</span>
           </button>
         );

@@ -309,7 +309,7 @@ function UserMenu({ user, onNavigate }: { user: SidebarUser; onNavigate: () => v
         className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted"
         aria-label={`Account menu for ${user.name}`}
       >
-        <Avatar name={user.name} src={user.avatarUrl} />
+        <Avatar name={user.name} src={user.avatarUrl} decorative />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-medium">{user.name}</span>
           {user.email && <span className="truncate text-xs text-muted-foreground">{user.email}</span>}
