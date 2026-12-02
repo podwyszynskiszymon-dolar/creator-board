@@ -106,7 +106,7 @@ function TurnOff() {
   if (state.done) {
     return (
       <Alert role="status">
-        <AlertDescription>Two-factor login is off. You can remove Creator Board from your app.</AlertDescription>
+        <AlertDescription>Two-factor login is off. You can remove kanbanOS from your app.</AlertDescription>
       </Alert>
     );
   }

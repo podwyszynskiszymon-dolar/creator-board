@@ -16,7 +16,7 @@ import { CardTile, type TagInfo } from "../boards/[boardId]/card-tile";
 import { MoveToBoard } from "./move-to-board";
 import { QuickCapture } from "./quick-capture";
 
-export const metadata = { title: "Inbox · Creator Board" };
+export const metadata = { title: "Inbox · kanbanOS" };
 
 /** Inbox cards cannot have tags (tags belong to a board), so tiles get an empty tag list. */
 const NO_TAGS = new Map<string, TagInfo>();

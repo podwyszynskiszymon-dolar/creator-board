@@ -22,7 +22,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Creator Board",
+  title: "kanbanOS",
   description: "A personal kanban for game, video and music projects, with Claude via MCP.",
   // Private app: ask search engines not to index it.
   robots: { index: false, follow: false },

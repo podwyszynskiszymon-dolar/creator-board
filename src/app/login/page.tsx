@@ -6,7 +6,7 @@ import { getAuthStatus } from "@/server/auth";
 import { AuthShell } from "./auth-shell";
 import { LoginForm } from "./login-form";
 
-export const metadata = { title: "Log in · Creator Board" };
+export const metadata = { title: "Log in · kanbanOS" };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const status = await getAuthStatus();
@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const info = deleted === "1" ? "Your account and all its data were deleted." : undefined;
 
   return (
-    <AuthShell title="Log in to your account" subtitle="Continue to Creator Board">
+    <AuthShell title="Log in to your account" subtitle="Continue to kanbanOS">
       <LoginForm next={safeNextPath(next)} notice={notice} info={info} />
     </AuthShell>
   );

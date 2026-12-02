@@ -5,7 +5,7 @@ import { getAuthStatus } from "@/server/auth";
 import { NewPasswordForm } from "./new-password-form";
 import { AuthLogo } from "../login/auth-shell";
 
-export const metadata = { title: "Choose a new password · Creator Board" };
+export const metadata = { title: "Choose a new password · kanbanOS" };
 
 export default async function ResetPasswordPage() {
   const status = await getAuthStatus();

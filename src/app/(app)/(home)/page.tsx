@@ -19,7 +19,7 @@ import { RecentActivityPanel } from "./_dashboard/recent-activity-panel";
 import { CaptureButton, TodayLine } from "./_dashboard/today-heading";
 import { QuickCapture } from "../inbox/quick-capture";
 
-export const metadata = { title: "Dashboard · Creator Board" };
+export const metadata = { title: "Dashboard · kanbanOS" };
 
 /** At most this many due cards are loaded; the panel shows the most urgent ones. */
 const DUE_LIMIT = 50;

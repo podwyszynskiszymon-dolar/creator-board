@@ -81,7 +81,7 @@ export async function startTwoFactorSetup(): Promise<TwoFactorSetup> {
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: "totp",
     friendlyName: "Authenticator app",
-    issuer: "Creator Board",
+    issuer: "kanbanOS",
   });
   if (error || data.type !== "totp") return { ok: false, error: "Could not start the setup. Try again." };
 

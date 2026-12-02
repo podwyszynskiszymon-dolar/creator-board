@@ -7,7 +7,7 @@ import { requireUser } from "@/server/auth";
 import { createBoardAction } from "../actions";
 import { BoardForm } from "../board-form";
 
-export const metadata = { title: "New board · Creator Board" };
+export const metadata = { title: "New board · kanbanOS" };
 
 export default async function NewBoardPage() {
   await requireUser();

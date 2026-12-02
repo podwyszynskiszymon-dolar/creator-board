@@ -10,6 +10,7 @@ import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { BoardIcon } from "@/components/board-icon";
 import { DragHandle, SortableArea, useSortableItem } from "@/components/sortable";
 import { useToast } from "@/components/toast";
+import { Logo as AppLogo } from "@/components/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { asPaletteColor, ICON_TILE, NAV_ACTIVE } from "@/lib/palette-styles";
@@ -55,7 +56,7 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
         onClick={() => setOpen(false)}
       >
         <Logo />
-        Creator Board
+        kanbanOS
       </Link>
 
       <div className="flex flex-col gap-1">
@@ -130,7 +131,7 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
       <div className="sticky top-0 z-20 flex items-center justify-between border-b bg-sidebar px-3 py-2 md:hidden">
         <Link href="/" className="flex min-h-10 items-center gap-2 font-semibold">
           <Logo small />
-          Creator Board
+          kanbanOS
         </Link>
         <Button
           variant="ghost"
@@ -281,19 +282,9 @@ function NavLink({
   );
 }
 
-/** The app's mark: a rounded dark tile with a rounded square inside. */
+/** The app's mark (the kabanos logo), smaller in the phone top bar. */
 function Logo({ small = false }: { small?: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-xl bg-foreground text-background",
-        small ? "size-7 rounded-lg" : "size-9",
-      )}
-    >
-      <span className={cn("rounded-md border-2 border-current", small ? "size-3.5" : "size-4")} />
-    </span>
-  );
+  return <AppLogo className={small ? "size-7" : "size-9"} />;
 }
 
 const MENU_ITEM =

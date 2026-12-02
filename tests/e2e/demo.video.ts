@@ -80,7 +80,7 @@ test("demo video", async ({ browser, baseURL }) => {
   await page.mouse.move(640, 560);
 
   // Title card.
-  await page.evaluate(() => window.demo.title(true, "Creator Board", "A kanban board Claude can work on"));
+  await page.evaluate(() => window.demo.title(true, "kanbanOS", "A kanban board Claude can work on"));
   await wait(450);
   mark("title:start");
   await wait(1500);
@@ -168,7 +168,7 @@ test("demo video", async ({ browser, baseURL }) => {
   await page.evaluate(() =>
     window.demo.end(
       true,
-      "Creator Board",
+      "kanbanOS",
       "Next.js · Supabase · an MCP server for Claude",
       "kanban-ultra-sp.vercel.app",
     ),

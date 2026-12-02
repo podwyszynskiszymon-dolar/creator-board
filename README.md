@@ -1,8 +1,8 @@
-# Creator Board
+# kanbanOS
 
 A personal kanban for creative projects (games, videos, music) that **Claude can read and update** through its own MCP server, with proper sign-in, limits, and an undo for every change it makes.
 
-![Creator Board demo: a board, dragging a card, the card panel, the list view, and Claude's changes in the activity log with Undo](docs/media/demo.gif)
+![kanbanOS demo: a board, dragging a card, the card panel, the list view, and Claude's changes in the activity log with Undo](docs/media/demo.gif)
 
 ▶ [Full-quality demo video (MP4)](docs/media/demo.mp4) · Live: [kanban-ultra-sp.vercel.app](https://kanban-ultra-sp.vercel.app) (a personal instance: sign-ups are closed) · All data in the demo is made up.
 

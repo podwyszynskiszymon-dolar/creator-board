@@ -21,7 +21,7 @@ import { listActivity } from "@/server/services/activity";
 
 import { ActivityList } from "./activity-list";
 
-export const metadata = { title: "Activity · Creator Board" };
+export const metadata = { title: "Activity · kanbanOS" };
 
 const FILTER_LABEL: Record<ActorFilter, string> = { all: "All", user: "You", claude: "Claude" };
 

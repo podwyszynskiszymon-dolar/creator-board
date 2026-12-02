@@ -13,7 +13,7 @@ export function GET() {
       resource: MCP_SERVER_URL.href,
       authorization_servers: [AUTHORIZATION_SERVER],
       bearer_methods_supported: ["header"],
-      resource_name: "Creator Board",
+      resource_name: "kanbanOS",
     },
     {
       headers: {

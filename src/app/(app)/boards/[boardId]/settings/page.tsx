@@ -16,7 +16,7 @@ import { BoardActions } from "./board-actions";
 import { ColumnsManager } from "./columns-manager";
 import { TagsManager } from "./tags-manager";
 
-export const metadata = { title: "Board settings · Creator Board" };
+export const metadata = { title: "Board settings · kanbanOS" };
 
 export default async function BoardSettingsPage({ params }: PageProps<"/boards/[boardId]/settings">) {
   const user = await requireUser();

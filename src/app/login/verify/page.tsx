@@ -6,7 +6,7 @@ import { getAuthStatus } from "@/server/auth";
 import { VerifyForm } from "./verify-form";
 import { AuthLogo } from "../auth-shell";
 
-export const metadata = { title: "Two-factor code · Creator Board" };
+export const metadata = { title: "Two-factor code · kanbanOS" };
 
 export default async function VerifyPage({ searchParams }: PageProps<"/login/verify">) {
   const status = await getAuthStatus();

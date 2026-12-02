@@ -7,7 +7,7 @@ import { SettingsCard } from "../settings-card";
 import { ChangePasswordForm } from "./change-password-form";
 import { TwoFactorSection } from "./two-factor-section";
 
-export const metadata = { title: "Security · Settings · Creator Board" };
+export const metadata = { title: "Security · Settings · kanbanOS" };
 
 export default async function SecuritySettingsPage() {
   await requireUser();

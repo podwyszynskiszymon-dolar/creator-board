@@ -8,7 +8,7 @@ import { getTheme } from "@/server/services/profile";
 import { SettingsCard } from "../settings-card";
 import { AppearanceForm } from "./appearance-form";
 
-export const metadata = { title: "Appearance · Settings · Creator Board" };
+export const metadata = { title: "Appearance · Settings · kanbanOS" };
 
 export default async function AppearancePage() {
   await requireUser();

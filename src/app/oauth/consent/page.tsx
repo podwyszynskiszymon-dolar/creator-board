@@ -8,11 +8,11 @@ import { authorizationIdSchema } from "./authorization-id";
 import { ConsentForm } from "./consent-form";
 import { AuthLogo } from "../../login/auth-shell";
 
-export const metadata = { title: "Allow access · Creator Board" };
+export const metadata = { title: "Allow access · kanbanOS" };
 
 /**
  * /oauth/consent?authorization_id=… : Supabase's OAuth server sends you here
- * when an app (Claude) asks to use Creator Board on your behalf.
+ * when an app (Claude) asks to use kanbanOS on your behalf.
  * You must be signed in (with your code, if two-factor is on); then you see who
  * is asking and what it may do, and answer Allow or Deny.
  */
@@ -48,7 +48,7 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
       <AuthLogo />
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Allow {data.client.name} to use Creator Board?</CardTitle>
+          <CardTitle>Allow {data.client.name} to use kanbanOS?</CardTitle>
           <CardDescription>
             Signed in as {data.user.email}. After you answer, you go back to{" "}
             <strong className="text-foreground">{returnHost}</strong>. If that is not the app you just connected, choose

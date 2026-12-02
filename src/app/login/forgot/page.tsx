@@ -1,7 +1,7 @@
 import { ForgotForm } from "./forgot-form";
 import { AuthLogo } from "../auth-shell";
 
-export const metadata = { title: "Forgot password · Creator Board" };
+export const metadata = { title: "Forgot password · kanbanOS" };
 
 export default function ForgotPasswordPage() {
   return (

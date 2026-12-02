@@ -11,7 +11,7 @@ import { DeleteAccountForm } from "./delete-account-form";
 import { ProfileForm } from "./profile-form";
 import { UsageList } from "./usage-list";
 
-export const metadata = { title: "Account · Settings · Creator Board" };
+export const metadata = { title: "Account · Settings · kanbanOS" };
 
 /** Settings -> Account: your profile, what you use, and deleting the account. */
 export default async function AccountSettingsPage() {
@@ -46,7 +46,7 @@ export default async function AccountSettingsPage() {
           <div className="flex flex-col gap-1">
             <h3 className="text-sm font-medium">Delete account</h3>
             <p className="text-sm text-muted-foreground">
-              Deletes your login and everything in Creator Board: boards, cards, attachments and history. This cannot
+              Deletes your login and everything in kanbanOS: boards, cards, attachments and history. This cannot
               be undone, so download your data first (Data tab) if you want to keep a copy.
             </p>
           </div>

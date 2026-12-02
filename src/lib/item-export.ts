@@ -117,7 +117,7 @@ export function cardMarkdown(card: ExportedCard, level = 3): string {
   }
 
   if (card.attachments.length > 0) {
-    lines.push("**Attachments** (kept in Creator Board)", "");
+    lines.push("**Attachments** (kept in kanbanOS)", "");
     for (const file of card.attachments) lines.push(`- ${oneLine(file.name)} (${file.kind === "pdf" ? "PDF" : "photo"}, ${kb(file.sizeBytes)})`);
     lines.push("");
   }
@@ -142,7 +142,7 @@ function kb(bytes: number): string {
 
 /** A whole board as Markdown: a section per column, cards in board order. */
 export function boardMarkdown(board: ExportedBoard, exportedAt: string): string {
-  const lines: string[] = [`# ${oneLine(board.name)}`, "", `Exported from Creator Board on ${day(exportedAt)}.`, ""];
+  const lines: string[] = [`# ${oneLine(board.name)}`, "", `Exported from kanbanOS on ${day(exportedAt)}.`, ""];
   if (board.people.length > 1) {
     lines.push(`People: ${board.people.map((person) => `${oneLine(person.name)} (${person.role})`).join(", ")}`, "");
   }

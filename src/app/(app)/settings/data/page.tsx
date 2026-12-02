@@ -4,7 +4,7 @@ import { requireUser } from "@/server/auth";
 
 import { SettingsCard } from "../settings-card";
 
-export const metadata = { title: "Data · Settings · Creator Board" };
+export const metadata = { title: "Data · Settings · kanbanOS" };
 
 /** Settings -> Data: download everything (deleting the account is on the Account tab). */
 export default async function DataSettingsPage() {

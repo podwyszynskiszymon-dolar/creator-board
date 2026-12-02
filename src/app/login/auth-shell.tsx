@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Logo } from "@/components/logo";
+
 /**
  * The frame of every signed-out page (log in, forgot password, two-factor
  * code, new password, Claude's consent): the logo, a big title, a subtitle
@@ -22,10 +24,8 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
 export function AuthLogo() {
   return (
     <div className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
-      <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-xl bg-foreground text-background">
-        <span className="size-5 rounded-md border-2 border-current" />
-      </span>
-      Creator Board
+      <Logo className="size-11" />
+      kanbanOS
     </div>
   );
 }

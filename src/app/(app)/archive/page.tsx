@@ -12,7 +12,7 @@ import { listArchived } from "@/server/services/archive";
 
 import { ArchiveRow } from "./archive-row";
 
-export const metadata = { title: "Archive · Creator Board" };
+export const metadata = { title: "Archive · kanbanOS" };
 
 type Tab = "boards" | "cards";
 
