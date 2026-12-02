@@ -10,6 +10,7 @@ import { idSchema } from "@/lib/schemas/boards";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { getBoard } from "@/server/services/boards";
+import { listActivity } from "@/server/services/activity";
 import { getCard, listBoardCards, searchBoardCardIds } from "@/server/services/cards";
 
 import { BoardColumns } from "./board-columns";
@@ -17,6 +18,9 @@ import { BoardList } from "./board-list";
 import { CardPanel } from "./card-panel";
 import { NewCardPanel } from "./new-card-panel";
 import { ViewSwitch } from "./view-switch";
+
+/** How many of a card's latest changes its Activity tab shows. */
+const CARD_ACTIVITY = 20;
 
 export default async function BoardPage({ params, searchParams }: PageProps<"/boards/[boardId]">) {
   await requireUser();
@@ -52,7 +56,13 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
   // ?card=<id> opens the details panel. Only cards of THIS board are shown;
   // anything else (bad id, archived, other board) simply shows no panel.
   const cardId = idSchema.safeParse(cardParam);
-  const openCard = cardId.success ? await getCard(db, cardId.data) : null;
+  // The card and its latest changes (the panel's Activity tab) load together.
+  const [openCard, cardActivity] = cardId.success
+    ? await Promise.all([
+        getCard(db, cardId.data),
+        listActivity(db, { beforeId: null, actor: "all", cardId: cardId.data, limit: CARD_ACTIVITY }),
+      ])
+    : [null, null];
   const panelCard = openCard?.ok && openCard.data?.boardId === board.id ? openCard.data : null;
   // Previous / next in the panel follow the board: column by column, top to bottom.
   const order = cards.ok ? board.columns.flatMap((column) => cards.data.filter((c) => c.columnId === column.id).map((c) => c.id)) : [];
@@ -99,10 +109,11 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
       {panelCard && (
         <CardPanel
           key={panelCard.id}
+          activity={cardActivity?.ok ? cardActivity.data.entries : []}
           card={panelCard}
           columns={board.columns.map(({ id, name }) => ({ id, name }))}
           tags={board.tags}
-          board={{ id: board.id, name: board.name, icon: board.icon, color: board.color }}
+          board={{ id: board.id, name: board.name, icon: board.icon, color: board.color, key: board.key }}
           neighbours={neighbours}
         />
       )}

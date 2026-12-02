@@ -24,6 +24,8 @@ type TagRow = Database["public"]["Tables"]["tags"]["Row"];
 
 export type BoardSummary = Pick<BoardRow, "id" | "name" | "color" | "icon" | "position">;
 export type BoardDetail = BoardSummary & {
+  /** Short key for card IDs, e.g. "GAM" in GAM-012. */
+  key: string;
   columns: Pick<ColumnRow, "id" | "name" | "position" | "color">[];
   tags: Pick<TagRow, "id" | "name" | "color">[];
 };
@@ -101,7 +103,7 @@ export async function isActiveBoard(db: Db, id: string): Promise<Result<boolean>
 export async function getBoard(db: Db, id: string): Promise<Result<BoardDetail | null>> {
   const { data, error } = await db
     .from("boards")
-    .select("id, name, color, icon, position, board_columns(id, name, position, color), tags(id, name, color)")
+    .select("id, name, color, icon, position, key, board_columns(id, name, position, color), tags(id, name, color)")
     .eq("id", id)
     .is("archived_at", null)
     .order("position", { referencedTable: "board_columns" })

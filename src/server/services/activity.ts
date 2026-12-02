@@ -54,6 +54,8 @@ export async function listActivity(
     limit?: number;
     /** Leave out changes older than this; paging stops there too. */
     since?: Date;
+    /** Only changes that touched this card (the card panel's Activity tab). */
+    cardId?: string;
   },
 ): Promise<Result<ActivityPage>> {
   const { data, error } = await db.rpc("activity_feed", {
@@ -61,6 +63,7 @@ export async function listActivity(
     p_limit: (options.limit ?? ACTIVITY_PAGE_SIZE) + 1,
     ...(options.beforeId !== null && { p_before_id: options.beforeId }),
     ...(options.actor !== "all" && { p_actor: options.actor }),
+    ...(options.cardId !== undefined && { p_card_id: options.cardId }),
   });
   if (error) return { ok: false, error: friendlyDbError(error) };
 

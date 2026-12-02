@@ -14,7 +14,7 @@ import type { BoardFormState } from "./actions";
 type BoardFormProps = {
   action: (previous: BoardFormState, formData: FormData) => Promise<BoardFormState>;
   submitLabel: string;
-  defaults?: { id: string; name: string; color: string; icon: string };
+  defaults?: { id: string; name: string; color: string; icon: string; key?: string };
 };
 
 const PICKED = "has-checked:ring-2 has-checked:ring-primary has-checked:ring-offset-2 has-checked:ring-offset-background";
@@ -48,6 +48,23 @@ export function BoardForm({ action, submitLabel, defaults }: BoardFormProps) {
         autoComplete="off"
         error={nameError}
       />
+
+      {defaults?.key && (
+        <div className="flex flex-col gap-1.5">
+          <FormField
+            name="key"
+            label="Card ID prefix"
+            defaultValue={defaults.key}
+            maxLength={5}
+            autoComplete="off"
+            className="w-32 uppercase"
+            aria-describedby="key-help"
+          />
+          <p id="key-help" className="text-xs text-muted-foreground">
+            2 to 5 letters. Cards on this board are numbered {defaults.key}-001, {defaults.key}-002…
+          </p>
+        </div>
+      )}
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Color</legend>

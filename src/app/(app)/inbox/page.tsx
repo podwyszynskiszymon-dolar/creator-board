@@ -5,6 +5,7 @@ import { idSchema } from "@/lib/schemas/boards";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { listBoards } from "@/server/services/boards";
+import { listActivity } from "@/server/services/activity";
 import { getCard, listInboxCards } from "@/server/services/cards";
 
 import { CardPanel } from "../boards/[boardId]/card-panel";
@@ -23,6 +24,9 @@ const NO_TAGS = new Map<string, TagInfo>();
  * Capture with one line, add details in the card panel (?card=<id>), and
  * move a card to a board when it is ready.
  */
+/** How many of a card's latest changes its Activity tab shows. */
+const CARD_ACTIVITY = 20;
+
 export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   await requireUser();
   const { card: cardParam } = await searchParams;
@@ -33,7 +37,13 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
 
   // ?card=<id> opens the panel, but only for a card that is in the inbox.
   const cardId = idSchema.safeParse(cardParam);
-  const openCard = cardId.success ? await getCard(db, cardId.data) : null;
+  // The card and its latest changes (the panel's Activity tab) load together.
+  const [openCard, cardActivity] = cardId.success
+    ? await Promise.all([
+        getCard(db, cardId.data),
+        listActivity(db, { beforeId: null, actor: "all", cardId: cardId.data, limit: CARD_ACTIVITY }),
+      ])
+    : [null, null];
   const panelCard = openCard?.ok && openCard.data?.boardId === null ? openCard.data : null;
   const at = panelCard ? inbox.findIndex((c) => c.id === panelCard.id) : -1;
   const neighbours = { previous: at > 0 ? (inbox[at - 1]?.id ?? null) : null, next: at >= 0 ? (inbox[at + 1]?.id ?? null) : null };
@@ -70,6 +80,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
       {panelCard && (
         <CardPanel
           key={panelCard.id}
+          activity={cardActivity?.ok ? cardActivity.data.entries : []}
           card={panelCard}
           columns={[]}
           tags={[]}

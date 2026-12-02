@@ -12,6 +12,7 @@ import {
   Clock,
   ExternalLink,
   Flag,
+  Hash,
   History,
   Inbox,
   Link2,
@@ -33,10 +34,12 @@ import { TagChip } from "@/components/card-badges";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { useQuickAction } from "@/components/use-quick-action";
+import { cardRef } from "@/lib/card-ref";
 import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
 import { PRIORITIES, type Priority } from "@/lib/schemas/cards";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
+import type { ActivityEntry } from "@/lib/activity";
 import type { CardDetail } from "@/server/services/cards";
 
 import type { QuickActionResult } from "../actions";
@@ -55,13 +58,14 @@ import {
   updateChecklistItemAction,
 } from "../../cards/actions";
 
+import { CardActivity } from "./card-activity";
 import { CardPhotos } from "./card-photos";
 import { EstimateInput } from "./estimate-input";
 import type { TagInfo } from "./card-tile";
 
 type ColumnOption = { id: string; name: string };
 /** The board a card is on, for the breadcrumb (null for an inbox card). */
-export type PanelBoard = { id: string; name: string; icon: string; color: string };
+export type PanelBoard = { id: string; name: string; icon: string; color: string; key: string };
 
 /** Select value meaning "the inbox" (not a real id, so it can never clash with one). */
 const INBOX = "inbox";
@@ -128,6 +132,7 @@ export function CardPanel({
   boards = [],
   board = null,
   neighbours = { previous: null, next: null },
+  activity = [],
 }: {
   card: CardDetail;
   /** The board's columns (empty for an inbox card). */
@@ -138,6 +143,8 @@ export function CardPanel({
   board?: PanelBoard | null;
   /** The cards before and after this one (board order), for the arrows at the top. */
   neighbours?: { previous: string | null; next: string | null };
+  /** This card's latest changes (Activity tab). */
+  activity?: ActivityEntry[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -381,6 +388,14 @@ export function CardPanel({
               <Pencil className="size-4" aria-hidden="true" /> Updated
             </dt>
             <dd suppressHydrationWarning>{formatMoment(card.updatedAt)}</dd>
+            {board && card.number !== null && (
+              <>
+                <dt className="flex items-center gap-2 text-muted-foreground">
+                  <Hash className="size-4" aria-hidden="true" /> Card ID
+                </dt>
+                <dd className="font-medium tabular-nums">{cardRef(board.key, card.number)}</dd>
+              </>
+            )}
           </dl>
         </aside>
 
@@ -424,6 +439,12 @@ export function CardPanel({
                     ? `${card.checklist.filter((item) => item.done).length}/${card.checklist.length}`
                     : undefined,
                 content: <Checklist card={card} />,
+              },
+              {
+                id: "activity",
+                icon: History,
+                label: "Activity",
+                content: <CardActivity entries={activity} />,
               },
             ]}
           />

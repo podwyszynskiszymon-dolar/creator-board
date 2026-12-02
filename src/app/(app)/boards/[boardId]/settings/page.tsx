@@ -47,7 +47,7 @@ export default async function BoardSettingsPage({ params }: PageProps<"/boards/[
           <BoardForm
             action={updateBoardAction}
             submitLabel="Save changes"
-            defaults={{ id: board.data.id, name: board.data.name, color: board.data.color, icon: board.data.icon }}
+            defaults={{ id: board.data.id, name: board.data.name, color: board.data.color, icon: board.data.icon, key: board.data.key }}
           />
         </CardContent>
       </Card>

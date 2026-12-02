@@ -46,6 +46,13 @@ export const tagNameSchema = z
   .min(1, "Give the tag a name.")
   .max(30, "Tag names can be at most 30 characters.");
 
+/** Short board key used in card IDs (GAM-012): 2-5 letters, stored in capitals. */
+export const boardKeySchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{2,5}$/, "The key is 2 to 5 letters (A-Z), for example GAM.");
+
 export const colorSchema = z.enum(PALETTE, { error: "Pick one of the colors." });
 export const boardIconSchema = z.enum(BOARD_ICONS, { error: "Pick one of the icons." });
 
@@ -60,6 +67,7 @@ export const updateBoardSchema = z.object({
   name: boardNameSchema.optional(),
   color: colorSchema.optional(),
   icon: boardIconSchema.optional(),
+  key: boardKeySchema.optional(),
 });
 
 export const moveSchema = z.object({

@@ -27,7 +27,13 @@ import { reorderColumn } from "@/server/services/columns";
 export type BoardFormState = { error: string | null; saved?: boolean };
 
 function boardFields(formData: FormData) {
-  return { name: formData.get("name"), color: formData.get("color"), icon: formData.get("icon") };
+  return {
+    name: formData.get("name"),
+    color: formData.get("color"),
+    icon: formData.get("icon"),
+    // Only Board settings has a key field (a new board gets one from its name).
+    key: formData.get("key") ?? undefined,
+  };
 }
 
 export async function createBoardAction(_previous: BoardFormState, formData: FormData): Promise<BoardFormState> {
