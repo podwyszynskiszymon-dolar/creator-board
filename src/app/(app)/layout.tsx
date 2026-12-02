@@ -1,7 +1,9 @@
 import { ToastProvider } from "@/components/toast";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
+import { shownName } from "@/lib/schemas/profile";
 import { listBoards } from "@/server/services/boards";
+import { getProfile } from "@/server/services/profile";
 
 import { Sidebar } from "./sidebar";
 
@@ -14,10 +16,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
   const db = await createSupabaseServerClient();
 
-  const [boards, inbox] = await Promise.all([
+  const [boards, inbox, profile] = await Promise.all([
     listBoards(db),
     db.from("cards").select("id", { count: "exact", head: true }).is("board_id", null).is("archived_at", null),
+    getProfile(db),
   ]);
+  const displayName = profile.ok ? profile.data.displayName : null;
 
   return (
     <ToastProvider>
@@ -25,8 +29,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <Sidebar
           boards={boards.ok ? boards.data : []}
           inboxCount={inbox.count ?? 0}
-          // Until a profile name is set, the part of the email before "@" stands in for it.
-          user={{ name: user.email?.split("@")[0] ?? "You", email: user.email, avatarUrl: null }}
+          user={{
+            name: shownName(displayName, user.email),
+            email: user.email,
+            avatarUrl: profile.ok ? profile.data.avatarUrl : null,
+          }}
         />
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
       </div>

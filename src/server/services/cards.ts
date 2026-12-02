@@ -20,7 +20,7 @@ import type { Database } from "@/server/db/database.types";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
-import { photoFilesOfCard, removePhotoFiles, signedUrls } from "./photos";
+import { downloadUrls, photoFilesOfCard, removePhotoFiles, signedUrls } from "./attachments";
 
 /**
  * Card business logic, shared by the web app and (later) Claude's MCP tools.
@@ -50,6 +50,8 @@ export type CardSummary = {
 };
 
 export type CardPhoto = { id: string; url: string; thumbUrl: string; width: number; height: number };
+/** A PDF on a card: its name and size, and a short-lived link that downloads it. */
+export type CardFile = { id: string; fileName: string; sizeBytes: number; url: string };
 
 export type CardDetail = {
   id: string;
@@ -66,6 +68,7 @@ export type CardDetail = {
   checklist: { id: string; text: string; done: boolean }[];
   links: { id: string; url: string; label: string | null }[];
   photos: CardPhoto[];
+  files: CardFile[];
   /** Number on its board (GAM-012 -> 12); null in the inbox. */
   number: number | null;
   createdAt: string;
@@ -139,6 +142,8 @@ async function listCards(db: Db, boardId: string | null): Promise<Result<CardSum
   const { data, error } = await query
     .order("position")
     // Only the first photo of each card is needed (the cover).
+    // Covers are photos only (a PDF has no picture).
+    .eq("card_attachments.kind", "image")
     .order("position", { referencedTable: "card_attachments" })
     .limit(1, { referencedTable: "card_attachments" });
   if (error) return { ok: false, error: friendlyDbError(error) };
@@ -173,7 +178,7 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
   const { data, error } = await db
     .from("cards")
     .select(
-      "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, number, created_at, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_attachments(id, path, thumb_path, width, height, position)",
+      "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, number, created_at, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_attachments(id, kind, path, thumb_path, width, height, file_name, size_bytes, position)",
     )
     .eq("id", id)
     .is("archived_at", null)
@@ -198,6 +203,15 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
       : [];
   });
 
+  const pdfs = data.card_attachments.flatMap((file) =>
+    file.kind === "pdf" && file.file_name ? [{ ...file, fileName: file.file_name }] : [],
+  );
+  const downloads = await downloadUrls(db, pdfs);
+  const files = pdfs.flatMap((file) => {
+    const url = downloads.get(file.path);
+    return url ? [{ id: file.id, fileName: file.fileName, sizeBytes: file.size_bytes, url }] : [];
+  });
+
   return {
     ok: true,
     data: {
@@ -214,6 +228,7 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
       checklist: data.checklist_items.map(({ id: itemId, text, done }) => ({ id: itemId, text, done })),
       links: data.card_links.map(({ id: linkId, url, label }) => ({ id: linkId, url, label })),
       photos,
+      files,
       number: data.number,
       createdAt: data.created_at,
       updatedAt: data.updated_at,

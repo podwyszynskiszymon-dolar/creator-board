@@ -28,6 +28,11 @@ const KNOWN: Record<string, string> = {
   CB_NOT_FOUND: "Not found. It may have been deleted.",
   CB_INVALID_MOVE: "Pick another column on the same board.",
   CB_FORBIDDEN: "This action is not allowed.",
+  CB_LIMIT_ATTACHMENTS: "A card can have at most 5 attachments.",
+  CB_LIMIT_STORAGE: "Your files can take up at most 500 MB. Remove some attachments first.",
+  CB_UPLOAD_MISSING: "The upload did not finish. Try again.",
+  CB_FILE_TOO_BIG: "A photo can be at most 5 MB.",
+  CB_LIMIT_COMMENTS: "A card can have at most 200 comments.",
 };
 
 export function friendlyDbError(error: DbError, fallback = "Something went wrong. Try again."): string {

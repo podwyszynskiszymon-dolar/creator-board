@@ -59,7 +59,7 @@ import {
 } from "../../cards/actions";
 
 import { CardActivity } from "./card-activity";
-import { CardPhotos } from "./card-photos";
+import { CardAttachments } from "./card-attachments";
 import { EstimateInput } from "./estimate-input";
 import type { TagInfo } from "./card-tile";
 
@@ -450,7 +450,7 @@ export function CardPanel({
           />
 
           <Links card={card} />
-          <CardPhotos cardId={card.id} photos={card.photos} />
+          <CardAttachments cardId={card.id} photos={card.photos} files={card.files} />
         </div>
       </div>
     </PanelShell>

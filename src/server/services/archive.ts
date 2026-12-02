@@ -4,7 +4,7 @@ import { containsPattern } from "@/lib/board-filters";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
-import { signedUrls } from "./photos";
+import { signedUrls } from "./attachments";
 
 /** An archived board, as the Archive page shows it. */
 export type ArchivedBoard = {
@@ -46,6 +46,7 @@ export async function listArchived(db: Db, query = ""): Promise<Result<ArchiveCo
     .select("id, title, archived_at, boards(id, name, color, icon, archived_at), board_columns(name), card_attachments(thumb_path, position)")
     .not("archived_at", "is", null)
     .order("archived_at", { ascending: false })
+    .eq("card_attachments.kind", "image")
     .order("position", { referencedTable: "card_attachments", ascending: true });
   if (query) {
     // containsPattern escapes % and _, so they are searched for literally.

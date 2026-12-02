@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { MAX_PHOTOS_PER_CARD, PHOTO_BUCKET } from "@/lib/schemas/cards";
+import { MAX_ATTACHMENTS_PER_CARD, PHOTO_BUCKET } from "@/lib/schemas/cards";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
@@ -32,7 +32,8 @@ export type PreparedUpload = {
   thumb: { path: string; token: string };
 };
 
-export async function prepareUpload(db: Db, userId: string, cardId: string): Promise<Result<PreparedUpload>> {
+/** The card exists for this user and has room for one more attachment. */
+async function checkRoom(db: Db, cardId: string): Promise<Result<null>> {
   const { data: card, error: cardError } = await db.from("cards").select("id").eq("id", cardId).maybeSingle();
   if (cardError) return { ok: false, error: friendlyDbError(cardError) };
   if (!card) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
@@ -42,7 +43,15 @@ export async function prepareUpload(db: Db, userId: string, cardId: string): Pro
     .select("id", { count: "exact", head: true })
     .eq("card_id", cardId);
   if (countError) return { ok: false, error: friendlyDbError(countError) };
-  if ((count ?? 0) >= MAX_PHOTOS_PER_CARD) return { ok: false, error: `A card can have at most ${MAX_PHOTOS_PER_CARD} photos.` };
+  if ((count ?? 0) >= MAX_ATTACHMENTS_PER_CARD) {
+    return { ok: false, error: `A card can have at most ${MAX_ATTACHMENTS_PER_CARD} attachments.` };
+  }
+  return { ok: true, data: null };
+}
+
+export async function prepareUpload(db: Db, userId: string, cardId: string): Promise<Result<PreparedUpload>> {
+  const room = await checkRoom(db, cardId);
+  if (!room.ok) return room;
 
   const photoId = randomUUID();
   const { path, thumbPath } = pathsFor(userId, cardId, photoId);
@@ -162,4 +171,87 @@ export async function removePhotoFiles(db: Db, paths: string[]): Promise<void> {
     const { error } = await db.storage.from(PHOTO_BUCKET).remove(paths.slice(start, start + REMOVE_BATCH));
     if (error) console.error("photo files not removed", { count: paths.length, reason: error.message });
   }
+}
+
+// --- PDFs -------------------------------------------------------------------------
+// Same three steps as photos, with one file and no resizing. The file is stored
+// as <user>/<card>/<id>.pdf; its original name is only kept in the table, so a
+// name can never point anywhere else in storage.
+
+function pdfPath(userId: string, cardId: string, fileId: string) {
+  return `${userId}/${cardId}/${fileId}.pdf`;
+}
+
+export type PreparedPdfUpload = { fileId: string; path: string; token: string };
+
+export async function preparePdfUpload(db: Db, userId: string, cardId: string): Promise<Result<PreparedPdfUpload>> {
+  const room = await checkRoom(db, cardId);
+  if (!room.ok) return room;
+
+  const fileId = randomUUID();
+  const path = pdfPath(userId, cardId, fileId);
+  const { data, error } = await db.storage.from(PHOTO_BUCKET).createSignedUploadUrl(path);
+  if (error) return { ok: false, error: "Could not start the upload. Try again." };
+  return { ok: true, data: { fileId, path, token: data.token } };
+}
+
+export async function finishPdfUpload(
+  db: Db,
+  userId: string,
+  cardId: string,
+  fileId: string,
+  fileName: string,
+): Promise<Result<{ id: string }>> {
+  const path = pdfPath(userId, cardId, fileId);
+  const { data: last } = await db
+    .from("card_attachments")
+    .select("position")
+    .eq("card_id", cardId)
+    .order("position", { ascending: false })
+    .limit(1);
+
+  // The database checks that the file really exists and records its real size
+  // (size_bytes here is a placeholder the trigger replaces).
+  const { data, error } = await db
+    .from("card_attachments")
+    .insert({
+      id: fileId,
+      card_id: cardId,
+      kind: "pdf",
+      path,
+      file_name: fileName,
+      size_bytes: 1,
+      position: (last?.[0]?.position ?? 0) + 1000,
+    })
+    .select("id")
+    .single();
+  if (error) {
+    // Do not leave an orphaned file behind (limit reached, upload missing…).
+    await db.storage.from(PHOTO_BUCKET).remove([path]);
+    return { ok: false, error: friendlyDbError(error) };
+  }
+  return { ok: true, data };
+}
+
+/**
+ * Short-lived links that DOWNLOAD a PDF under its original name (the browser
+ * saves it instead of opening it inside our page). One request per file;
+ * a card has at most 5.
+ */
+export async function downloadUrls(db: Db, files: { path: string; fileName: string }[]): Promise<Map<string, string>> {
+  const bucket = db.storage.from(PHOTO_BUCKET);
+  const results = await Promise.all(
+    files.map(async (file) => {
+      const { data } = await bucket.createSignedUrl(file.path, LINK_SECONDS, { download: file.fileName });
+      return [file.path, data?.signedUrl] as const;
+    }),
+  );
+  return new Map(results.flatMap(([path, url]) => (url ? [[path, url] as [string, string]] : [])));
+}
+
+/** How many bytes of files the signed-in person stores (Settings -> Account). */
+export async function storageUsed(db: Db): Promise<Result<number>> {
+  const { data, error } = await db.rpc("storage_used");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: Number(data ?? 0) };
 }

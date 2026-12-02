@@ -8,7 +8,7 @@ import type { createBoardSchema, moveSchema, reorderSchema, updateBoardSchema } 
 import type { Database } from "@/server/db/database.types";
 import { friendlyDbError, type Result } from "@/server/errors";
 
-import { photoFilesOfBoard, removePhotoFiles } from "./photos";
+import { photoFilesOfBoard, removePhotoFiles } from "./attachments";
 
 /**
  * Board business logic, shared by the web app (Server Actions) and later by

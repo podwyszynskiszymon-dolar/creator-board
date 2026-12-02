@@ -128,11 +128,16 @@ export const updateLinkSchema = z.object({
 
 export const cardTagSchema = z.object({ cardId: idSchema, tagId: idSchema });
 
-// --- Photos -------------------------------------------------------------------
+// --- Attachments (photos and PDFs) -----------------------------------------------
 // The same limits are checked by the database (card_attachments) and the storage bucket.
 
+/** The bucket kept its first name when photos became attachments (renaming would orphan files). */
 export const PHOTO_BUCKET = "card-photos";
-export const MAX_PHOTOS_PER_CARD = 3;
+/** Photos and PDFs together. */
+export const MAX_ATTACHMENTS_PER_CARD = 5;
+export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+/** Everything a person may store, counted on the board owner's account. */
+export const STORAGE_CAP_BYTES = 500 * 1024 * 1024;
 /** Largest side, in pixels, of a stored photo (it is resized in the browser first). */
 export const MAX_PHOTO_SIDE = 2000;
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -148,4 +153,20 @@ export const finishPhotoSchema = z.strictObject({
   width: photoSideSchema,
   height: photoSideSchema,
   sizeBytes: z.int().min(1).max(MAX_PHOTO_BYTES),
+});
+
+/**
+ * A PDF's name as shown in the list: the part after any folder, trimmed, at
+ * most 200 characters. Only the name is kept; the stored file has an id as name.
+ */
+export const pdfFileNameSchema = z
+  .string()
+  .transform((name) => name.split(/[\/]/).at(-1)?.trim() ?? "")
+  .pipe(z.string().min(1, "The file needs a name.").max(200, "File names can be at most 200 characters."));
+
+/** Sent by the browser after the PDF is uploaded. */
+export const finishPdfSchema = z.strictObject({
+  cardId: idSchema,
+  fileId: idSchema,
+  fileName: pdfFileNameSchema,
 });

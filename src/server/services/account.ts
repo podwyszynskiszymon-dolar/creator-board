@@ -1,6 +1,7 @@
 import "server-only";
 
 import { PHOTO_BUCKET } from "@/lib/schemas/cards";
+import { AVATAR_BUCKET } from "@/lib/schemas/profile";
 import { createAdminClient } from "@/server/db/admin-client";
 import type { Result } from "@/server/errors";
 
@@ -79,6 +80,18 @@ export async function removeAllPhotoFiles(db: Db, userId: string): Promise<Resul
 export async function deleteAccount(db: Db, userId: string): Promise<Result<null>> {
   const files = await removeAllPhotoFiles(db, userId);
   if (!files.ok) return files;
+
+  // The profile photo (if any) lives in its own bucket.
+  const avatars = db.storage.from(AVATAR_BUCKET);
+  const { data: avatarFiles } = await avatars.list(userId);
+  const avatarPaths = (avatarFiles ?? []).map((file) => `${userId}/${file.name}`);
+  if (avatarPaths.length > 0) {
+    const { error: avatarError } = await avatars.remove(avatarPaths);
+    if (avatarError) {
+      console.error("account deletion: profile photo not removed", { userId, reason: avatarError.message });
+      return { ok: false, error: "Could not delete your profile photo. Nothing was deleted; try again." };
+    }
+  }
 
   const { error } = await createAdminClient().auth.admin.deleteUser(userId);
   if (error) {
