@@ -14,7 +14,7 @@ import { BoardsPanel } from "./_dashboard/boards-panel";
 import { ClaudePanel } from "./_dashboard/claude-panel";
 import { DeadlinesPanel } from "./_dashboard/deadlines-panel";
 import { Panel } from "./_dashboard/panel";
-import { QuickCapture } from "./inbox/quick-capture";
+import { QuickCapture } from "../inbox/quick-capture";
 
 export const metadata = { title: "Dashboard · Creator Board" };
 
