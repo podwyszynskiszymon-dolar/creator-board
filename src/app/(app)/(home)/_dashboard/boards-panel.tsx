@@ -13,9 +13,9 @@ import { Panel, PanelEmpty } from "./panel";
  * Every active board, with a thin bar split by column (coloured like the
  * columns) showing where its cards sit. The last column counts as "done".
  */
-export function BoardsPanel({ boards }: { boards: BoardOverview[] }) {
+export function BoardsPanel({ boards, className }: { boards: BoardOverview[]; className?: string }) {
   return (
-    <Panel title="Boards" icon={LayoutGrid} link={{ href: "/boards/new", label: "New board" }}>
+    <Panel title="Boards" icon={LayoutGrid} link={{ href: "/boards/new", label: "New board" }} className={className}>
       {boards.length === 0 ? (
         <PanelEmpty>
           No boards yet.{" "}
@@ -115,7 +115,8 @@ function ColumnBar({ columns, total, label }: { columns: BoardOverview["columns"
           const start = x;
           x += width;
           // A column's own colour; otherwise a default by position, the last ("done") column green.
-          const color = asPaletteColor(column.color) ?? (index === last ? "green" : DEFAULT_ORDER[index % DEFAULT_ORDER.length]);
+          const color =
+            asPaletteColor(column.color) ?? (index === last ? "green" : DEFAULT_ORDER[index % DEFAULT_ORDER.length]);
           return (
             <rect
               key={column.id}

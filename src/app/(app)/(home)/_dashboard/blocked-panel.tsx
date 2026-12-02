@@ -10,10 +10,10 @@ import { Panel, PanelEmpty } from "./panel";
  * (plain text, cut to two lines). There is no "All" link: the board filter
  * for blocked cards works one board at a time.
  */
-export function BlockedPanel({ cards, total }: { cards: BlockedCard[]; total: number }) {
+export function BlockedPanel({ cards, total, className }: { cards: BlockedCard[]; total: number; className?: string }) {
   const more = total - cards.length;
   return (
-    <Panel title="Blocked" icon={AlertTriangle}>
+    <Panel title="Blocked" icon={AlertTriangle} className={className}>
       {cards.length === 0 ? (
         <PanelEmpty>Nothing is blocked.</PanelEmpty>
       ) : (

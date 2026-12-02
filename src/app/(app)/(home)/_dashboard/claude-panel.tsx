@@ -18,17 +18,20 @@ import { Panel } from "./panel";
 
 /**
  * What Claude did lately: this week's numbers and its latest changes, in the
- * same words as the Activity page (Undo lives there). With no Claude activity
+ * same words as the Activity page (Undo lives there), one line each (the full
+ * sentence shows on hover). With no Claude activity
  * at all, a short guide to connecting Claude instead.
  */
 export function ClaudePanel({
   week,
   latest,
   connectorUrl,
+  className,
 }: {
   week: ActivityStats;
   latest: ActivityEntry[];
   connectorUrl: string;
+  className?: string;
 }) {
   // Days and times in the viewer's time zone (UTC until the page has loaded, like Activity).
   const today = useToday();
@@ -40,6 +43,7 @@ export function ClaudePanel({
       title="Claude"
       icon={Bot}
       link={latest.length > 0 ? { href: "/activity?who=claude", label: "All" } : undefined}
+      className={className}
     >
       {latest.length === 0 ? (
         <div className="flex flex-col gap-2 text-sm text-muted-foreground">
@@ -65,10 +69,14 @@ export function ClaudePanel({
                 timeZone: local ? undefined : "UTC",
               });
               const day = dayLabel(dayOf(entry.createdAt, local), today ?? new Date().toISOString().slice(0, 10));
+              const sentence = summarize(entry);
               return (
-                <li key={entry.txId} className="flex flex-col gap-0.5 px-3 py-2">
-                  <span className={cn("text-sm break-words", entry.undone && "text-muted-foreground line-through")}>
-                    {summarize(entry)}
+                <li key={entry.txId} className="flex min-w-0 flex-col gap-0.5 px-3 py-2">
+                  <span
+                    title={sentence}
+                    className={cn("truncate text-sm", entry.undone && "text-muted-foreground line-through")}
+                  >
+                    {sentence}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {day} · <time dateTime={entry.createdAt}>{time}</time>

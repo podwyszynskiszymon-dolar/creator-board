@@ -11,16 +11,11 @@ import { Panel } from "./_dashboard/panel";
  * It lives in the (home) group so it never shows for boards, Inbox or Settings.
  */
 export default function DashboardLoading() {
-  // A function, not one element: each layout spot needs its own copy (see page.tsx).
-  const extras = () => (
-    <>
-      <Panel title="Blocked" icon={AlertTriangle}>
-        <Lines widths={["w-3/4", "w-full", "w-1/3"]} />
-      </Panel>
-      <Panel title="Claude" icon={Bot}>
-        <Lines widths={["w-2/3", "w-full", "w-5/6", "w-full", "w-4/5"]} />
-      </Panel>
-    </>
+  // A function, not one element: Claude's panel has two layout spots, each needs its own copy (see page.tsx).
+  const claude = (className?: string) => (
+    <Panel title="Claude" icon={Bot} className={className}>
+      <Lines widths={["w-2/3", "w-full", "w-5/6", "w-4/5"]} />
+    </Panel>
   );
 
   return (
@@ -34,25 +29,28 @@ export default function DashboardLoading() {
         Loading the dashboard…
       </p>
 
-      <div aria-hidden="true" className="grid items-start gap-6 lg:grid-cols-3">
+      <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:order-2">
           <Panel title="Capture an idea" icon={Inbox}>
             <Block className="h-10" />
           </Panel>
-          <div className="hidden flex-col gap-6 lg:flex">{extras()}</div>
+          <div className="hidden lg:flex lg:flex-1 lg:flex-col">{claude("flex-1")}</div>
         </div>
         <div className="flex flex-col gap-6 lg:order-1 lg:col-span-2">
           <Panel title="Deadlines" icon={CalendarClock}>
             <Lines widths={["w-1/4", "w-full", "w-full"]} />
           </Panel>
-          <Panel title="Boards" icon={LayoutGrid}>
+          <Panel title="Boards" icon={LayoutGrid} className="lg:order-2 lg:flex-1">
             <div className="grid gap-3 sm:grid-cols-2">
               <Block className="h-24" />
               <Block className="h-24" />
               <Block className="h-24" />
             </div>
           </Panel>
-          <div className="flex flex-col gap-6 lg:hidden">{extras()}</div>
+          <Panel title="Blocked" icon={AlertTriangle} className="lg:order-1">
+            <Lines widths={["w-3/4", "w-full", "w-1/3"]} />
+          </Panel>
+          <div className="flex flex-col lg:hidden">{claude()}</div>
         </div>
       </div>
     </main>
