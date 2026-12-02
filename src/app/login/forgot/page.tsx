@@ -1,7 +1,12 @@
 import { ForgotForm } from "./forgot-form";
 import { AuthLogo } from "../auth-shell";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "Forgot password · kanbanOS" };
+/** The browser tab title, in the app's language. */
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t.titles.forgotPassword} · kanbanOS` };
+}
 
 export default function ForgotPasswordPage() {
   return (

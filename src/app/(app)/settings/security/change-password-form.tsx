@@ -5,11 +5,13 @@ import { useActionState, useRef, useState, type FormEvent } from "react";
 import { FormField, firstErrorPerField } from "@/components/form-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/client";
 import { changePasswordSchema } from "@/lib/schemas/auth";
 
 import { changePassword, type ChangePasswordState } from "./actions";
 
 export function ChangePasswordForm() {
+  const { t, msg } = useI18n();
   const formRef = useRef<HTMLFormElement>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [state, formAction, pending] = useActionState<ChangePasswordState, FormData>(
@@ -40,7 +42,7 @@ export function ChangePasswordForm() {
     <form ref={formRef} action={formAction} onSubmit={checkBeforeSending} noValidate className="flex flex-col gap-4">
       <FormField
         name="currentPassword"
-        label="Current password"
+        label={t.settings.currentPassword}
         type="password"
         autoComplete="current-password"
         required
@@ -48,7 +50,7 @@ export function ChangePasswordForm() {
       />
       <FormField
         name="password"
-        label="New password"
+        label={t.auth.newPassword}
         type="password"
         autoComplete="new-password"
         required
@@ -56,7 +58,7 @@ export function ChangePasswordForm() {
       />
       <FormField
         name="confirm"
-        label="Repeat new password"
+        label={t.auth.repeatPassword}
         type="password"
         autoComplete="new-password"
         required
@@ -64,16 +66,16 @@ export function ChangePasswordForm() {
       />
       {state.error && (
         <Alert variant="destructive" role="alert">
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription>{msg(state.error)}</AlertDescription>
         </Alert>
       )}
       {state.done && (
         <Alert role="status">
-          <AlertDescription>Your password was changed.</AlertDescription>
+          <AlertDescription>{t.settings.passwordChanged}</AlertDescription>
         </Alert>
       )}
       <Button type="submit" disabled={pending} className="self-start">
-        {pending ? "Saving…" : "Change password"}
+        {pending ? t.common.saving : t.settings.changePassword}
       </Button>
     </form>
   );

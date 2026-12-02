@@ -4,15 +4,22 @@ import { Database, Monitor, ShieldCheck, User } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 import { LinkTabs } from "@/components/ui/link-tabs";
+import { useI18n } from "@/i18n/client";
 
 const TABS = [
-  { href: "/settings/account", label: "Account", icon: User },
-  { href: "/settings/appearance", label: "Appearance", icon: Monitor },
-  { href: "/settings/security", label: "Security", icon: ShieldCheck },
-  { href: "/settings/data", label: "Data", icon: Database },
+  { href: "/settings/account", key: "account", icon: User },
+  { href: "/settings/appearance", key: "appearance", icon: Monitor },
+  { href: "/settings/security", key: "security", icon: ShieldCheck },
+  { href: "/settings/data", key: "data", icon: Database },
 ] as const;
 
 export function SettingsTabs() {
   const pathname = usePathname();
-  return <LinkTabs label="Settings" tabs={TABS.map((tab) => ({ ...tab, active: pathname === tab.href }))} />;
+  const { t } = useI18n();
+  return (
+    <LinkTabs
+      label={t.settings.title}
+      tabs={TABS.map(({ href, key, icon }) => ({ href, icon, label: t.settings.tabs[key], active: pathname === href }))}
+    />
+  );
 }

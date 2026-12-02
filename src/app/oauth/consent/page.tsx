@@ -7,8 +7,13 @@ import { createSupabaseServerClient } from "@/server/db/server-client";
 import { authorizationIdSchema } from "./authorization-id";
 import { ConsentForm } from "./consent-form";
 import { AuthLogo } from "../../login/auth-shell";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "Allow access · kanbanOS" };
+/** The browser tab title, in the app's language. */
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t.titles.allowAccess} · kanbanOS` };
+}
 
 /**
  * /oauth/consent?authorization_id=… : Supabase's OAuth server sends you here
@@ -17,9 +22,10 @@ export const metadata = { title: "Allow access · kanbanOS" };
  * is asking and what it may do, and answer Allow or Deny.
  */
 export default async function ConsentPage({ searchParams }: PageProps<"/oauth/consent">) {
+  const { t } = await getI18n();
   const { authorization_id: rawId } = await searchParams;
   const id = authorizationIdSchema.safeParse(rawId);
-  if (!id.success) return <Message title="Request not found" text="Start the connection from Claude again." />;
+  if (!id.success) return <Message title={t.auth.requestNotFound} text={t.auth.startAgain} />;
 
   // Come back here after signing in (login passes "next" through the two-factor step too).
   const here = `/oauth/consent?authorization_id=${encodeURIComponent(id.data)}`;
@@ -32,8 +38,8 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
   if (error || !data) {
     return (
       <Message
-        title="Request expired"
-        text="This request has expired or was already answered. Start the connection from Claude again."
+        title={t.auth.requestExpired}
+        text={t.auth.expiredText}
       />
     );
   }
@@ -48,29 +54,27 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
       <AuthLogo />
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Allow {data.client.name} to use kanbanOS?</CardTitle>
+          <CardTitle>{t.auth.consentTitle(data.client.name)}</CardTitle>
           <CardDescription>
-            Signed in as {data.user.email}. After you answer, you go back to{" "}
-            <strong className="text-foreground">{returnHost}</strong>. If that is not the app you just connected, choose
-            Deny.
+            {t.auth.consentSignedIn(data.user.email ?? "")}{" "}
+            <strong className="text-foreground">{returnHost}</strong>. {t.auth.consentIfNot}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-2 text-sm">
-            <p className="font-medium">It will be able to:</p>
+            <p className="font-medium">{t.auth.consentCan}</p>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
-              <li>see your boards, columns, tags and cards</li>
-              <li>create and change boards, columns, tags and cards, and move cards</li>
-              <li>remove checklist items, links or tags from a card (it asks you first)</li>
+              {t.auth.consentCanList.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
-            <p className="font-medium">It will never be able to:</p>
+            <p className="font-medium">{t.auth.consentCannot}</p>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
-              <li>delete or archive cards, boards, columns or tags</li>
-              <li>see your password, or change your account</li>
+              {t.auth.consentCannotList.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
-            <p className="text-muted-foreground">
-              Every change it makes appears in Activity as made by Claude, and you can undo it there.
-            </p>
+            <p className="text-muted-foreground">{t.auth.consentUndo}</p>
           </div>
           <ConsentForm authorizationId={data.authorization_id} />
         </CardContent>

@@ -11,8 +11,13 @@ import { createSupabaseServerClient } from "@/server/db/server-client";
 import { listArchived } from "@/server/services/archive";
 
 import { ArchiveRow } from "./archive-row";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "Archive · kanbanOS" };
+/** The browser tab title, in the app's language. */
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t.titles.archive} · kanbanOS` };
+}
 
 type Tab = "boards" | "cards";
 

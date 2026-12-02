@@ -2,6 +2,9 @@
 
 import { AlertTriangle, CalendarClock, Clock } from "lucide-react";
 
+import { useI18n } from "@/i18n/client";
+import { INTL_LOCALE } from "@/i18n/locales";
+
 import { dueState, type DueState } from "@/lib/due-dates";
 import { formatEstimate } from "@/lib/estimate";
 import { useToday } from "@/lib/use-today";
@@ -40,18 +43,20 @@ const PRIORITY_STYLE: Record<Exclude<Priority, "none">, string> = {
 };
 
 export function PriorityPill({ priority }: { priority: Priority }) {
+  const { t } = useI18n();
   if (priority === "none") return null;
   return (
-    <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium capitalize", PRIORITY_STYLE[priority])}>
-      {priority}
+    <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", PRIORITY_STYLE[priority])}>
+      {t.badges.priority[priority]}
     </span>
   );
 }
 
 export function BlockedBadge() {
+  const { t } = useI18n();
   return (
     <span className="inline-flex items-center gap-1 rounded bg-pal-red-soft px-1.5 py-0.5 text-xs font-medium text-pal-red-text">
-      <AlertTriangle className="size-3" aria-hidden="true" /> Blocked
+      <AlertTriangle className="size-3" aria-hidden="true" /> {t.badges.blocked}
     </span>
   );
 }
@@ -64,14 +69,14 @@ const DUE_STYLE: Record<DueState, string> = {
   later: "bg-muted text-muted-foreground",
 };
 
-const DUE_LABEL: Record<DueState, string> = { overdue: "Overdue", soon: "Due soon", later: "Due" };
-
 export function DueDateChip({ dueDate }: { dueDate: string }) {
+  const { t, locale } = useI18n();
+  const DUE_LABEL: Record<DueState, string> = { overdue: t.badges.overdue, soon: t.badges.dueSoon, later: t.badges.due };
   // null on the server (unknown time zone): the warning color is added in the browser.
   const today = useToday();
   const state = today ? dueState(dueDate, today) : "later";
   // Fixed format and time zone, so server and browser print the same text.
-  const label = new Date(`${dueDate}T00:00:00Z`).toLocaleDateString("en-GB", {
+  const label = new Date(`${dueDate}T00:00:00Z`).toLocaleDateString(INTL_LOCALE[locale], {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
@@ -90,10 +95,11 @@ export function DueDateChip({ dueDate }: { dueDate: string }) {
 
 /** Planned effort, e.g. "1h 30m". Neutral color: an estimate is information, not a warning. */
 export function EstimateChip({ minutes }: { minutes: number }) {
+  const { t } = useI18n();
   return (
-    <span className="inline-flex items-center gap-1 tabular-nums" title="Estimate">
+    <span className="inline-flex items-center gap-1 tabular-nums" title={t.badges.estimate}>
       <Clock className="size-3" aria-hidden="true" />
-      <span className="sr-only">Estimate </span>
+      <span className="sr-only">{t.badges.estimate} </span>
       {formatEstimate(minutes)}
     </span>
   );

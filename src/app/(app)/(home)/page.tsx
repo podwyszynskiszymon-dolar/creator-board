@@ -18,8 +18,13 @@ import { Panel } from "./_dashboard/panel";
 import { RecentActivityPanel } from "./_dashboard/recent-activity-panel";
 import { CaptureButton, TodayLine } from "./_dashboard/today-heading";
 import { QuickCapture } from "../inbox/quick-capture";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "Dashboard · kanbanOS" };
+/** The browser tab title, in the app's language. */
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t.titles.dashboard} · kanbanOS` };
+}
 
 /** At most this many due cards are loaded; the panel shows the most urgent ones. */
 const DUE_LIMIT = 50;

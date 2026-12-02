@@ -15,8 +15,13 @@ import { CardTile, type TagInfo } from "../boards/[boardId]/card-tile";
 
 import { MoveToBoard } from "./move-to-board";
 import { QuickCapture } from "./quick-capture";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "Inbox · kanbanOS" };
+/** The browser tab title, in the app's language. */
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t.titles.inbox} · kanbanOS` };
+}
 
 /** Inbox cards cannot have tags (tags belong to a board), so tiles get an empty tag list. */
 const NO_TAGS = new Map<string, TagInfo>();

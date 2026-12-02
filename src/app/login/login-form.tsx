@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useI18n } from "@/i18n/client";
 import { loginSchema } from "@/lib/schemas/auth";
 
 import { login, type FormState } from "./actions";
@@ -19,8 +20,6 @@ type FieldErrors = Partial<Record<"email" | "password", string>>;
  * loginSchema as the server, to show mistakes instantly; the server checks
  * again because the browser can be bypassed.
  */
-const LINK_PROBLEM = "That link is invalid or has expired. Request a new one.";
-
 /**
  * Supabase reports email-link problems in the URL "#..." part, which only the
  * browser can see (it is never sent to the server). It holds only error text,
@@ -47,8 +46,9 @@ export function LoginForm({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [showPassword, setShowPassword] = useState(false);
   const linkError = useSyncExternalStore(subscribeToNothing, hashHasLinkError, () => false);
+  const { t, msg } = useI18n();
 
-  const message = state.error ?? (linkError ? LINK_PROBLEM : null);
+  const message = state.error ?? (linkError ? t.auth.linkProblem : null);
 
   function checkBeforeSending(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget);
@@ -80,7 +80,7 @@ export function LoginForm({
         <input type="hidden" name="next" value={next} />
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t.auth.email}</Label>
           <div className="relative">
             <Mail className={ICON} aria-hidden="true" />
             <Input
@@ -102,7 +102,7 @@ export function LoginForm({
         </div>
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t.auth.password}</Label>
           <div className="relative">
             <Lock className={ICON} aria-hidden="true" />
             <Input
@@ -118,7 +118,7 @@ export function LoginForm({
             <button
               type="button"
               onClick={() => setShowPassword((shown) => !shown)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
               aria-pressed={showPassword}
               className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
             >
@@ -139,24 +139,24 @@ export function LoginForm({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="flex min-h-10 items-center gap-2 text-sm text-muted-foreground">
             <input type="checkbox" name="remember" defaultChecked className="size-5 rounded accent-primary" />
-            Remember me
+            {t.auth.rememberMe}
           </label>
           <Link
             href="/login/forgot"
             className="flex min-h-10 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
-            Forgot password?
+            {t.auth.forgotPassword}
           </Link>
         </div>
 
         {message && (
           <Alert variant="destructive" role="alert">
-            <AlertDescription>{message}</AlertDescription>
+            <AlertDescription>{msg(message)}</AlertDescription>
           </Alert>
         )}
 
         <Button type="submit" disabled={pending} className="h-12 text-base">
-          {pending ? "Logging in…" : "Log in"}
+          {pending ? t.auth.loggingIn : t.auth.logIn}
         </Button>
       </form>
     </>

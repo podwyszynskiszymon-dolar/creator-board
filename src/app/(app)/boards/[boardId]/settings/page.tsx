@@ -15,8 +15,13 @@ import { BoardForm } from "../../board-form";
 import { BoardActions } from "./board-actions";
 import { ColumnsManager } from "./columns-manager";
 import { TagsManager } from "./tags-manager";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "Board settings · kanbanOS" };
+/** The browser tab title, in the app's language. */
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t.titles.boardSettings} · kanbanOS` };
+}
 
 export default async function BoardSettingsPage({ params }: PageProps<"/boards/[boardId]/settings">) {
   const user = await requireUser();

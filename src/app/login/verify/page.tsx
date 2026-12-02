@@ -5,8 +5,13 @@ import { getAuthStatus } from "@/server/auth";
 
 import { VerifyForm } from "./verify-form";
 import { AuthLogo } from "../auth-shell";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "Two-factor code · kanbanOS" };
+/** The browser tab title, in the app's language. */
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t.titles.twoFactor} · kanbanOS` };
+}
 
 export default async function VerifyPage({ searchParams }: PageProps<"/login/verify">) {
   const status = await getAuthStatus();

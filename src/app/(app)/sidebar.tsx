@@ -12,6 +12,7 @@ import { DragHandle, SortableArea, useSortableItem } from "@/components/sortable
 import { useToast } from "@/components/toast";
 import { Logo as AppLogo } from "@/components/logo";
 import { Avatar } from "@/components/ui/avatar";
+import { useI18n } from "@/i18n/client";
 import { Button } from "@/components/ui/button";
 import { asPaletteColor, ICON_TILE, NAV_ACTIVE } from "@/lib/palette-styles";
 import { cn } from "@/lib/utils";
@@ -46,10 +47,11 @@ type SidebarProps = {
  */
 export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
   const pathname = usePathname();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
 
   const nav = (
-    <nav aria-label="Main" className="flex h-full flex-col gap-6 overflow-y-auto p-4">
+    <nav aria-label={t.nav.main} className="flex h-full flex-col gap-6 overflow-y-auto p-4">
       <Link
         href="/"
         className="flex items-center gap-3 rounded-lg px-1 pt-1 text-lg font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring"
@@ -62,11 +64,11 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
       <div className="flex flex-col gap-1">
         <NavLink href="/" active={pathname === "/"} onNavigate={() => setOpen(false)}>
           <Home className="size-5" aria-hidden="true" />
-          Dashboard
+          {t.nav.dashboard}
         </NavLink>
         <NavLink href="/inbox" active={pathname === "/inbox"} onNavigate={() => setOpen(false)}>
           <Inbox className="size-5" aria-hidden="true" />
-          <span className="flex-1">Inbox</span>
+          <span className="flex-1">{t.nav.inbox}</span>
           {inboxCount > 0 && (
             <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
               {inboxCount}
@@ -76,7 +78,7 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
       </div>
 
       <div className="flex flex-col gap-1">
-        <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">Boards</p>
+        <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">{t.nav.boards}</p>
         {/* Your own boards can be reordered; boards shared with you follow, by name. */}
         <SortableBoards
           boards={boards.filter((board) => !board.shared)}
@@ -84,7 +86,7 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
           onNavigate={() => setOpen(false)}
         />
         {boards.some((board) => board.shared) && (
-          <ul className="flex flex-col gap-1" aria-label="Shared with you">
+          <ul className="flex flex-col gap-1" aria-label={t.nav.sharedWithYou}>
             {boards
               .filter((board) => board.shared)
               .map((board) => (
@@ -98,25 +100,25 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
               ))}
           </ul>
         )}
-        {boards.length === 0 && <p className="px-3 text-sm text-muted-foreground">No boards yet.</p>}
+        {boards.length === 0 && <p className="px-3 text-sm text-muted-foreground">{t.nav.noBoards}</p>}
         <NavLink href="/boards/new" active={pathname === "/boards/new"} onNavigate={() => setOpen(false)}>
           <Plus className="size-5 text-muted-foreground" aria-hidden="true" />
-          <span className="text-muted-foreground">New board</span>
+          <span className="text-muted-foreground">{t.nav.newBoard}</span>
         </NavLink>
       </div>
 
       <div className="mt-auto flex flex-col gap-1">
         <NavLink href="/activity" active={pathname === "/activity"} onNavigate={() => setOpen(false)}>
           <History className="size-5" aria-hidden="true" />
-          Activity
+          {t.nav.activity}
         </NavLink>
         <NavLink href="/archive" active={pathname === "/archive"} onNavigate={() => setOpen(false)}>
           <Archive className="size-5" aria-hidden="true" />
-          Archive
+          {t.nav.archive}
         </NavLink>
         <NavLink href="/settings" active={pathname.startsWith("/settings")} onNavigate={() => setOpen(false)}>
           <Settings className="size-5" aria-hidden="true" />
-          Settings
+          {t.nav.settings}
         </NavLink>
         <div className="mt-3 border-t pt-3">
           <UserMenu user={user} onNavigate={() => setOpen(false)} />
@@ -136,7 +138,7 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={open ? "Close menu" : "Open menu"}
+          aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
           aria-expanded={open}
           aria-controls="sidebar"
           onClick={() => setOpen((value) => !value)}
@@ -159,7 +161,7 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
       {open && (
         <button
           type="button"
-          aria-label="Close menu"
+          aria-label={t.nav.closeMenu}
           className="fixed inset-0 z-30 bg-black/30 md:hidden"
           onClick={() => setOpen(false)}
         />
@@ -183,6 +185,7 @@ function SortableBoards({
   onNavigate: () => void;
 }) {
   const [ordered, setOrdered] = useOptimistic(boards);
+  const { t } = useI18n();
   const [, startTransition] = useTransition();
   const toast = useToast();
 
@@ -194,7 +197,7 @@ function SortableBoards({
       if (result.error) toast({ message: result.error, tone: "error" });
       else
         toast({
-          message: "Board moved.",
+          message: t.nav.boardMoved,
           tone: "default",
           undoTx: result.undoTx,
         });
@@ -234,6 +237,7 @@ function SortableBoardItem({
   onNavigate: () => void;
 }) {
   const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(board.id);
+  const { t } = useI18n();
   return (
     <li
       ref={ref}
@@ -244,7 +248,7 @@ function SortableBoardItem({
         <BoardNavLink board={board} active={active} onNavigate={onNavigate} />
       </div>
       <DragHandle
-        label={`Reorder board ${board.name}`}
+        label={t.nav.reorderBoard(board.name)}
         handleRef={handleRef}
         handleProps={handleProps}
         className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
@@ -293,12 +297,13 @@ const MENU_ITEM =
 /** The signed-in person (photo or letter, name, email); opens Settings and Log out. */
 function UserMenu({ user, onNavigate }: { user: SidebarUser; onNavigate: () => void }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [pending, startTransition] = useTransition();
   return (
     <MenuPrimitive.Root>
       <MenuPrimitive.Trigger
         className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted"
-        aria-label={`Account menu for ${user.name}`}
+        aria-label={t.nav.accountMenu(user.name)}
       >
         <Avatar name={user.name} src={user.avatarUrl} decorative />
         <span className="flex min-w-0 flex-1 flex-col">
@@ -318,7 +323,7 @@ function UserMenu({ user, onNavigate }: { user: SidebarUser; onNavigate: () => v
               }}
             >
               <Settings className="size-4" aria-hidden="true" />
-              Settings
+              {t.nav.settings}
             </MenuPrimitive.Item>
             <MenuPrimitive.Separator className="my-1 h-px bg-border" />
             <MenuPrimitive.Item
@@ -327,7 +332,7 @@ function UserMenu({ user, onNavigate }: { user: SidebarUser; onNavigate: () => v
               onClick={() => startTransition(() => logout())}
             >
               <LogOut className="size-4" aria-hidden="true" />
-              Log out
+              {t.nav.logOut}
             </MenuPrimitive.Item>
           </MenuPrimitive.Popup>
         </MenuPrimitive.Positioner>
@@ -339,6 +344,7 @@ function UserMenu({ user, onNavigate }: { user: SidebarUser; onNavigate: () => v
 /** A board in the sidebar: its icon tile and name (a small mark when someone else owns it). */
 function BoardNavLink({ board, active, onNavigate }: { board: SidebarBoard; active: boolean; onNavigate: () => void }) {
   const color = asPaletteColor(board.color);
+  const { t } = useI18n();
   return (
     <NavLink
       href={`/boards/${board.id}`}
@@ -355,7 +361,7 @@ function BoardNavLink({ board, active, onNavigate }: { board: SidebarBoard; acti
         <BoardIcon icon={board.icon} color={board.color} className="size-4 text-current" />
       </span>
       <span className="flex-1 truncate">{board.name}</span>
-      {board.shared && <Users className="size-3.5 shrink-0 text-muted-foreground" aria-label="Shared with you" />}
+      {board.shared && <Users className="size-3.5 shrink-0 text-muted-foreground" aria-label={t.nav.sharedWithYou} />}
     </NavLink>
   );
 }

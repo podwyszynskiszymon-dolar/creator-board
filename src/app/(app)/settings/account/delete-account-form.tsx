@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { FormField } from "@/components/form-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/client";
 
 import { deleteAccountAction, type DeleteAccountState } from "./actions";
 
@@ -14,16 +15,17 @@ import { deleteAccountAction, type DeleteAccountState } from "./actions";
  * server sends the browser to the login page, so there is no success state here.
  */
 export function DeleteAccountForm({ twoFactorOn }: { twoFactorOn: boolean }) {
+  const { t, msg } = useI18n();
   const [understood, setUnderstood] = useState(false);
   const [state, formAction, pending] = useActionState<DeleteAccountState, FormData>(deleteAccountAction, { error: null });
 
   return (
     <form action={formAction} noValidate className="flex flex-col gap-4">
-      <FormField name="password" label="Your password" type="password" autoComplete="current-password" required />
+      <FormField name="password" label={t.settings.yourPassword} type="password" autoComplete="current-password" required />
       {twoFactorOn && (
         <FormField
           name="code"
-          label="6-digit code from your authenticator app"
+          label={t.settings.authenticatorCode}
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}
@@ -38,15 +40,15 @@ export function DeleteAccountForm({ twoFactorOn }: { twoFactorOn: boolean }) {
           onChange={(event) => setUnderstood(event.currentTarget.checked)}
           className="mt-0.5 size-5 shrink-0 accent-destructive"
         />
-        <span>I understand this permanently deletes my account, all my boards, cards, photos and history. It cannot be undone.</span>
+        <span>{t.settings.deleteUnderstand}</span>
       </label>
       {state.error && (
         <Alert variant="destructive" role="alert">
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription>{msg(state.error)}</AlertDescription>
         </Alert>
       )}
       <Button type="submit" variant="destructive" disabled={!understood || pending} className="self-start max-sm:h-10">
-        {pending ? "Deleting…" : "Delete my account"}
+        {pending ? t.settings.deleting : t.settings.deleteMyAccount}
       </Button>
     </form>
   );

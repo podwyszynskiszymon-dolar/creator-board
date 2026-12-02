@@ -6,8 +6,13 @@ import { requireUser } from "@/server/auth";
 
 import { createBoardAction } from "../actions";
 import { BoardForm } from "../board-form";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "New board · kanbanOS" };
+/** The browser tab title, in the app's language. */
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t.titles.newBoard} · kanbanOS` };
+}
 
 export default async function NewBoardPage() {
   await requireUser();

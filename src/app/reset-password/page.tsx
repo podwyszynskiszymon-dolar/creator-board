@@ -4,8 +4,13 @@ import { getAuthStatus } from "@/server/auth";
 
 import { NewPasswordForm } from "./new-password-form";
 import { AuthLogo } from "../login/auth-shell";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "Choose a new password · kanbanOS" };
+/** The browser tab title, in the app's language. */
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t.titles.newPassword} · kanbanOS` };
+}
 
 export default async function ResetPasswordPage() {
   const status = await getAuthStatus();

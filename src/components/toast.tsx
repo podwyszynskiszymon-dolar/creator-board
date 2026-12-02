@@ -1,6 +1,8 @@
 "use client";
 
 import { X } from "lucide-react";
+
+import { useI18n } from "@/i18n/client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { undoAction } from "@/app/(app)/actions";
@@ -60,6 +62,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 function ToastItem({ toast, onDismiss, onShow }: { toast: Toast; onDismiss: (id: number) => void; onShow: ShowToast }) {
+  const { t, msg } = useI18n();
   const [undoing, startUndo] = useTransition();
   const [paused, setPaused] = useState(false);
 
@@ -76,7 +79,7 @@ function ToastItem({ toast, onDismiss, onShow }: { toast: Toast; onDismiss: (id:
     startUndo(async () => {
       const result = await undoAction(txId);
       onDismiss(toast.id);
-      onShow(result.error ? { message: result.error, tone: "error" } : { message: "Undone.", tone: "default" });
+      onShow(result.error ? { message: result.error, tone: "error" } : { message: t.common.undone, tone: "default" });
     });
   }
 
@@ -93,15 +96,16 @@ function ToastItem({ toast, onDismiss, onShow }: { toast: Toast; onDismiss: (id:
         toast.tone === "error" && "border-destructive/50 text-destructive",
       )}
     >
-      <span className="flex-1">{toast.message}</span>
+      {/* Messages from the server arrive in English; msg() shows them in the app's language. */}
+      <span className="flex-1">{msg(toast.message)}</span>
       {toast.undoTx && (
         <Button size="sm" variant="outline" disabled={undoing} onClick={undo}>
-          {undoing ? "Undoing…" : "Undo"}
+          {undoing ? t.common.undoing : t.common.undo}
         </Button>
       )}
       <button
         type="button"
-        aria-label="Close message"
+        aria-label={t.common.closeMessage}
         onClick={() => onDismiss(toast.id)}
         className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
       >

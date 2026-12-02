@@ -20,8 +20,13 @@ import { createSupabaseServerClient } from "@/server/db/server-client";
 import { listActivity } from "@/server/services/activity";
 
 import { ActivityList } from "./activity-list";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "Activity · kanbanOS" };
+/** The browser tab title, in the app's language. */
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t.titles.activity} · kanbanOS` };
+}
 
 const FILTER_LABEL: Record<ActorFilter, string> = { all: "All", user: "You", claude: "Claude" };
 

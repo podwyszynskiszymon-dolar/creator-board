@@ -1,24 +1,26 @@
 import { HardDrive, Inbox, LayoutGrid, SquareStack } from "lucide-react";
 
+import { getI18n } from "@/i18n/server";
 import { formatBytes } from "@/lib/format-bytes";
 import { cn } from "@/lib/utils";
 import { LIMITS, type Usage } from "@/server/services/usage";
 
 /** One line per limit: what it is, "used / limit", and a bar (an SVG: inline styles are blocked by the CSP). */
-export function UsageList({ usage }: { usage: Usage }) {
+export async function UsageList({ usage }: { usage: Usage }) {
+  const { t } = await getI18n();
   const rows = [
-    { icon: LayoutGrid, label: "Boards", used: usage.boards, limit: LIMITS.boards, text: `${usage.boards} / ${LIMITS.boards}` },
-    { icon: Inbox, label: "Inbox", used: usage.inbox, limit: LIMITS.inbox, text: `${usage.inbox} / ${LIMITS.inbox}` },
+    { icon: LayoutGrid, label: t.settings.usageBoards, used: usage.boards, limit: LIMITS.boards, text: `${usage.boards} / ${LIMITS.boards}` },
+    { icon: Inbox, label: t.settings.usageInbox, used: usage.inbox, limit: LIMITS.inbox, text: `${usage.inbox} / ${LIMITS.inbox}` },
     {
       icon: SquareStack,
-      label: usage.biggestBoard ? `Cards (fullest board: ${usage.biggestBoard.name})` : "Cards per board",
+      label: usage.biggestBoard ? t.settings.usageCards(usage.biggestBoard.name) : t.settings.usageCardsPerBoard,
       used: usage.biggestBoard?.cards ?? 0,
       limit: LIMITS.cardsPerBoard,
       text: `${usage.biggestBoard?.cards ?? 0} / ${LIMITS.cardsPerBoard}`,
     },
     {
       icon: HardDrive,
-      label: "File storage",
+      label: t.settings.usageStorage,
       used: usage.storageBytes,
       limit: LIMITS.storageBytes,
       text: `${formatBytes(usage.storageBytes)} / ${formatBytes(LIMITS.storageBytes)}`,

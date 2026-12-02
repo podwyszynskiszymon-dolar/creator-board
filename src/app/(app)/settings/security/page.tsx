@@ -6,11 +6,17 @@ import { createSupabaseServerClient } from "@/server/db/server-client";
 import { SettingsCard } from "../settings-card";
 import { ChangePasswordForm } from "./change-password-form";
 import { TwoFactorSection } from "./two-factor-section";
+import { getI18n } from "@/i18n/server";
 
-export const metadata = { title: "Security · Settings · kanbanOS" };
+/** The browser tab title, in the app's language. */
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t.titles.security} · ${t.titles.settings} · kanbanOS` };
+}
 
 export default async function SecuritySettingsPage() {
   await requireUser();
+  const { t } = await getI18n();
 
   const supabase = await createSupabaseServerClient();
   const { data: factors } = await supabase.auth.mfa.listFactors();
@@ -19,13 +25,13 @@ export default async function SecuritySettingsPage() {
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-      <SettingsCard icon={KeyRound} title="Change password" description="At least 12 characters.">
+      <SettingsCard icon={KeyRound} title={t.settings.changePassword} description={t.settings.changePasswordText}>
         <ChangePasswordForm />
       </SettingsCard>
       <SettingsCard
         icon={Smartphone}
-        title="Two-factor login"
-        description="Optional. A code from your phone in addition to your password."
+        title={t.settings.twoFactor}
+        description={t.settings.twoFactorText}
         action={
           <span
             className={
@@ -34,7 +40,7 @@ export default async function SecuritySettingsPage() {
                 : "rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
             }
           >
-            {twoFactorOn ? "On" : "Off"}
+            {twoFactorOn ? t.settings.on : t.settings.off}
           </span>
         }
       >

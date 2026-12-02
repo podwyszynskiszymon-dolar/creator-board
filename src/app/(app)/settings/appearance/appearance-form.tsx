@@ -1,20 +1,18 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Languages, Monitor, Moon, Sun } from "lucide-react";
 import { useActionState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/client";
+import { LANGUAGE_CHOICES, type LanguageChoice } from "@/i18n/locales";
 import { ACCENTS, type Accent, type Theme, type ThemeMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 import { saveAppearance, type AppearanceState } from "./actions";
 
-const MODES: { value: ThemeMode; label: string; Icon: typeof Sun }[] = [
-  { value: "light", label: "Light", Icon: Sun },
-  { value: "dark", label: "Dark", Icon: Moon },
-  { value: "system", label: "Same as device", Icon: Monitor },
-];
+const MODE_ICON: Record<ThemeMode, typeof Sun> = { light: Sun, dark: Moon, system: Monitor };
 
 /** Literal class names so Tailwind includes them. */
 const SWATCH: Record<Accent, string> = {
@@ -26,45 +24,44 @@ const SWATCH: Record<Accent, string> = {
   pink: "bg-pal-pink",
 };
 
-const ACCENT_LABEL: Record<Accent, string> = {
-  slate: "Neutral",
-  blue: "Blue",
-  indigo: "Indigo",
-  violet: "Violet",
-  teal: "Teal",
-  pink: "Pink",
-};
+const CARD =
+  "flex cursor-pointer flex-col items-center gap-2 rounded-lg border p-3 text-center text-sm has-checked:border-primary has-checked:ring-2 has-checked:ring-primary/30 has-focus-visible:ring-2 has-focus-visible:ring-ring";
 
 /**
  * Plain radio buttons styled as cards: they work with the keyboard and
  * screen readers out of the box, and the form also works without JavaScript.
+ * Mode and accent are saved to the account; the language to this device.
  */
-export function AppearanceForm({ current }: { current: Theme }) {
+export function AppearanceForm({ current, language }: { current: Theme; language: LanguageChoice }) {
+  const { t, msg } = useI18n();
   const [state, formAction, pending] = useActionState<AppearanceState, FormData>(saveAppearance, {
     error: null,
     saved: false,
   });
+  const modeLabel: Record<ThemeMode, string> = { light: t.settings.light, dark: t.settings.dark, system: t.settings.sameAsDevice };
+  // Language names are written in their own language, so everyone can find theirs.
+  const languageLabel: Record<LanguageChoice, string> = { browser: t.settings.languageBrowser, en: "English", pl: "Polski" };
 
   return (
     <form action={formAction} className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Theme</legend>
+        <legend className="mb-2 text-sm font-medium">{t.settings.mode}</legend>
         <div className="grid grid-cols-3 gap-2">
-          {MODES.map(({ value, label, Icon }) => (
-            <label
-              key={value}
-              className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border p-3 text-sm has-checked:border-primary has-checked:ring-2 has-checked:ring-primary/30 has-focus-visible:ring-2 has-focus-visible:ring-ring"
-            >
-              <input type="radio" name="mode" value={value} defaultChecked={current.mode === value} className="sr-only" />
-              <Icon className="size-5" aria-hidden="true" />
-              {label}
-            </label>
-          ))}
+          {(["light", "dark", "system"] as const).map((value) => {
+            const Icon = MODE_ICON[value];
+            return (
+              <label key={value} className={CARD}>
+                <input type="radio" name="mode" value={value} defaultChecked={current.mode === value} className="sr-only" />
+                <Icon className="size-5" aria-hidden="true" />
+                {modeLabel[value]}
+              </label>
+            );
+          })}
         </div>
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Accent color</legend>
+        <legend className="mb-2 text-sm font-medium">{t.settings.accent}</legend>
         <div className="flex flex-wrap gap-3">
           {ACCENTS.map((accent) => (
             <label
@@ -79,25 +76,39 @@ export function AppearanceForm({ current }: { current: Theme }) {
                 className="sr-only"
               />
               <span className={cn("size-5 rounded-full", SWATCH[accent])} aria-hidden="true" />
-              {ACCENT_LABEL[accent]}
+              {t.settings.accents[accent]}
             </label>
           ))}
         </div>
       </fieldset>
 
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-sm font-medium">{t.settings.language}</legend>
+        <div className="grid grid-cols-3 gap-2">
+          {LANGUAGE_CHOICES.map((choice) => (
+            <label key={choice} className={CARD} lang={choice === "browser" ? undefined : choice}>
+              <input type="radio" name="language" value={choice} defaultChecked={language === choice} className="sr-only" />
+              <Languages className="size-5" aria-hidden="true" />
+              {languageLabel[choice]}
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">{t.settings.languageHint}</p>
+      </fieldset>
+
       {state.error && (
         <Alert variant="destructive" role="alert">
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription>{msg(state.error)}</AlertDescription>
         </Alert>
       )}
       {state.saved && (
         <Alert role="status">
-          <AlertDescription>Saved. Your other devices pick this up the next time you log in there.</AlertDescription>
+          <AlertDescription>{t.settings.appearanceSaved}</AlertDescription>
         </Alert>
       )}
 
       <Button type="submit" disabled={pending} className="self-start">
-        {pending ? "Saving…" : "Save appearance"}
+        {pending ? t.common.saving : t.settings.saveAppearance}
       </Button>
     </form>
   );

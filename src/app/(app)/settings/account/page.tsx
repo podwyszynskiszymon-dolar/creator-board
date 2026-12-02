@@ -1,5 +1,6 @@
 import { Gauge, Trash2, UserRound } from "lucide-react";
 
+import { getI18n } from "@/i18n/server";
 import { shownName } from "@/lib/schemas/profile";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
@@ -11,11 +12,16 @@ import { DeleteAccountForm } from "./delete-account-form";
 import { ProfileForm } from "./profile-form";
 import { UsageList } from "./usage-list";
 
-export const metadata = { title: "Account · Settings · kanbanOS" };
+/** The browser tab title, in the app's language. */
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t.titles.account} · ${t.titles.settings} · kanbanOS` };
+}
 
 /** Settings -> Account: your profile, what you use, and deleting the account. */
 export default async function AccountSettingsPage() {
   const user = await requireUser();
+  const { t } = await getI18n();
   const supabase = await createSupabaseServerClient();
   const [factors, profile, usage] = await Promise.all([
     supabase.auth.mfa.listFactors(),
@@ -28,7 +34,7 @@ export default async function AccountSettingsPage() {
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
       <div className="flex flex-col gap-6 lg:col-span-2">
-        <SettingsCard icon={UserRound} title="Profile" description="Your name and photo, as shown in the app.">
+        <SettingsCard icon={UserRound} title={t.settings.profile} description={t.settings.profileText}>
           <ProfileForm
             displayName={displayName}
             email={user.email}
@@ -37,24 +43,16 @@ export default async function AccountSettingsPage() {
           />
         </SettingsCard>
 
-        <SettingsCard
-          tone="danger"
-          icon={Trash2}
-          title="Danger zone"
-          description="Irreversible actions that affect your account."
-        >
+        <SettingsCard tone="danger" icon={Trash2} title={t.settings.dangerZone} description={t.settings.dangerText}>
           <div className="flex flex-col gap-1">
-            <h3 className="text-sm font-medium">Delete account</h3>
-            <p className="text-sm text-muted-foreground">
-              Deletes your login and everything in kanbanOS: boards, cards, attachments and history. This cannot
-              be undone, so download your data first (Data tab) if you want to keep a copy.
-            </p>
+            <h3 className="text-sm font-medium">{t.settings.deleteAccount}</h3>
+            <p className="text-sm text-muted-foreground">{t.settings.deleteAccountText}</p>
           </div>
           <DeleteAccountForm twoFactorOn={twoFactorOn} />
         </SettingsCard>
       </div>
 
-      <SettingsCard icon={Gauge} title="Usage" description="What you use of each limit (archived items count too).">
+      <SettingsCard icon={Gauge} title={t.settings.usage} description={t.settings.usageText}>
         {usage.ok ? <UsageList usage={usage.data} /> : <p className="text-sm text-destructive">{usage.error}</p>}
       </SettingsCard>
     </div>

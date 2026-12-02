@@ -4,6 +4,7 @@ import { useActionState, useState, type FormEvent } from "react";
 
 import { FormField, firstErrorPerField } from "@/components/form-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useI18n } from "@/i18n/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { newPasswordSchema } from "@/lib/schemas/auth";
@@ -11,6 +12,7 @@ import { newPasswordSchema } from "@/lib/schemas/auth";
 import { setNewPassword, type PasswordFormState } from "./actions";
 
 export function NewPasswordForm() {
+  const { t, msg } = useI18n();
   const [state, formAction, pending] = useActionState<PasswordFormState, FormData>(setNewPassword, { error: null });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -28,14 +30,14 @@ export function NewPasswordForm() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>Choose a new password</CardTitle>
-        <CardDescription>At least 12 characters. A short sentence works well.</CardDescription>
+        <CardTitle>{t.auth.newPasswordTitle}</CardTitle>
+        <CardDescription>{t.auth.newPasswordText}</CardDescription>
       </CardHeader>
       <CardContent>
         <form action={formAction} onSubmit={checkBeforeSending} noValidate className="flex flex-col gap-4">
           <FormField
             name="password"
-            label="New password"
+            label={t.auth.newPassword}
             type="password"
             autoComplete="new-password"
             required
@@ -43,7 +45,7 @@ export function NewPasswordForm() {
           />
           <FormField
             name="confirm"
-            label="Repeat new password"
+            label={t.auth.repeatPassword}
             type="password"
             autoComplete="new-password"
             required
@@ -51,11 +53,11 @@ export function NewPasswordForm() {
           />
           {state.error && (
             <Alert variant="destructive" role="alert">
-              <AlertDescription>{state.error}</AlertDescription>
+              <AlertDescription>{msg(state.error)}</AlertDescription>
             </Alert>
           )}
           <Button type="submit" disabled={pending}>
-            {pending ? "Saving…" : "Save new password"}
+            {pending ? t.common.saving : t.auth.saveNewPassword}
           </Button>
         </form>
       </CardContent>

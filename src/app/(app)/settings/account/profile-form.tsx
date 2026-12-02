@@ -7,6 +7,7 @@ import { FormField } from "@/components/form-field";
 import { useToast } from "@/components/toast";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createSupabaseBrowserClient } from "@/lib/browser-client";
@@ -38,6 +39,7 @@ export function ProfileForm({
   shownName: string;
 }) {
   const toast = useToast();
+  const { t } = useI18n();
   const [state, formAction, saving] = useActionState<ProfileFormState, FormData>(saveNameAction, { error: null });
   const [uploading, startUpload] = useTransition();
 
@@ -52,14 +54,14 @@ export function ProfileForm({
     }
     startUpload(async () => {
       const error = await uploadAvatar(file);
-      toast(error ? { message: error, tone: "error" } : { message: "Profile photo saved.", tone: "default" });
+      toast(error ? { message: error, tone: "error" } : { message: t.settings.photoSaved, tone: "default" });
     });
   }
 
   function remove() {
     startUpload(async () => {
       const result = await removeAvatarAction();
-      toast(result.error ? { message: result.error, tone: "error" } : { message: "Profile photo removed.", tone: "default" });
+      toast(result.error ? { message: result.error, tone: "error" } : { message: t.settings.photoRemoved, tone: "default" });
     });
   }
 
@@ -71,16 +73,16 @@ export function ProfileForm({
           {/* A label around a hidden file input: works with mouse, touch and keyboard. */}
           <label
             className="absolute right-0 bottom-0 flex size-10 cursor-pointer items-center justify-center rounded-full border bg-card text-muted-foreground shadow-sm hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring"
-            title="Change photo"
+            title={t.settings.changePhoto}
           >
             {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Camera className="size-4" aria-hidden="true" />}
-            <span className="sr-only">Change profile photo</span>
+            <span className="sr-only">{t.settings.changePhotoLabel}</span>
             <input type="file" accept={PHOTO_INPUT_TYPES.join(",")} onChange={onPick} disabled={uploading} className="sr-only" />
           </label>
         </div>
         {avatarUrl && (
           <Button variant="ghost" size="sm" disabled={uploading} onClick={remove} className="text-muted-foreground">
-            <Trash2 aria-hidden="true" /> Remove photo
+            <Trash2 aria-hidden="true" /> {t.settings.removePhoto}
           </Button>
         )}
       </div>
@@ -88,7 +90,7 @@ export function ProfileForm({
       <form action={formAction} className="flex min-w-0 flex-1 flex-col gap-4">
         <FormField
           name="displayName"
-          label="Full name"
+          label={t.settings.fullName}
           defaultValue={displayName ?? ""}
           maxLength={60}
           autoComplete="name"
@@ -96,16 +98,16 @@ export function ProfileForm({
           error={state.error ?? undefined}
         />
         <div className="flex flex-col gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t.settings.email}</Label>
           <Input id="email" value={email ?? ""} readOnly disabled />
         </div>
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={saving}>
-            {saving ? "Saving…" : "Save name"}
+            {saving ? t.common.saving : t.settings.saveName}
           </Button>
           {state.saved && !saving && (
             <span role="status" className="text-sm text-muted-foreground">
-              Saved.
+              {t.common.saved}
             </span>
           )}
         </div>
