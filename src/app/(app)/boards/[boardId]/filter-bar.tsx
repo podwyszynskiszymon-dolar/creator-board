@@ -1,8 +1,9 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { Check, ChevronDown, Loader2, Search, X } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { Check, ChevronDown, Loader2, Plus, Search, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { TagChip } from "@/components/card-badges";
@@ -16,6 +17,7 @@ import {
   type DueFilter,
 } from "@/lib/board-filters";
 import { PRIORITIES, type Priority } from "@/lib/schemas/cards";
+import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 
 import type { TagInfo } from "./card-tile";
@@ -39,6 +41,7 @@ export function FilterBar({
   matchCount,
   totalCount,
   dragNote = false,
+  addCardColumnId,
 }: {
   filters: BoardFilters;
   tags: TagInfo[];
@@ -46,9 +49,12 @@ export function FilterBar({
   totalCount: number;
   /** Explain that drag and drop is off while filtering (Board view only). */
   dragNote?: boolean;
+  /** Where the "Add card" button puts a new card (the first column); none = no button. */
+  addCardColumnId?: string | undefined;
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [searching, startSearch] = useTransition();
   const [text, setText] = useState(filters.q);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -89,7 +95,7 @@ export function FilterBar({
   return (
     <div className="flex flex-col gap-2" role="search" aria-label="Search and filter cards">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-64">
+        <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             type="search"
@@ -102,7 +108,7 @@ export function FilterBar({
             onKeyDown={(e) => e.key === "Enter" && search(e.currentTarget.value, 0)}
             placeholder="Search cards…"
             aria-label="Search cards by title, description or checklist"
-            className="h-10 w-full rounded-lg border border-input bg-background pr-9 pl-9 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 [&::-webkit-search-cancel-button]:hidden"
+            className="h-10 w-full rounded-xl border bg-card pr-9 pl-9 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden"
           />
           {searching ? (
             <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label="Searching" />
@@ -168,10 +174,21 @@ export function FilterBar({
           <button
             type="button"
             onClick={clearAll}
-            className="flex h-10 items-center gap-1 rounded-lg px-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-9"
+            className="flex h-10 items-center gap-1 rounded-xl px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           >
             <X className="size-4" aria-hidden="true" /> Clear
           </button>
+        )}
+
+        {addCardColumnId && (
+          <Link
+            href={hrefWith(pathname, searchParams, { new: addCardColumnId, card: null })}
+            scroll={false}
+            data-add-card={addCardColumnId}
+            className="ml-auto inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <Plus className="size-4" aria-hidden="true" /> Add card
+          </Link>
         )}
       </div>
 
@@ -204,7 +221,7 @@ export function FilterBar({
 }
 
 const CHIP =
-  "flex h-10 items-center gap-1.5 rounded-lg border border-input bg-background px-3 text-sm transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 md:h-9";
+  "flex h-10 items-center gap-1.5 rounded-xl border bg-card px-3.5 text-sm shadow-xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50";
 const CHIP_ON = "border-primary/50 bg-primary/10 text-primary hover:bg-primary/15";
 
 /** A dropdown of checkboxes; the button shows how many are picked. */

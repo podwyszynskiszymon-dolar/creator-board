@@ -6,7 +6,7 @@ import { themeSchema } from "@/lib/theme";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { saveTheme } from "@/server/services/profile";
-import { setThemeCookie } from "@/server/theme-cookie";
+import { setThemeCookie } from "@/server/preference-cookies";
 
 export type AppearanceState = { error: string | null; saved: boolean };
 

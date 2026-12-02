@@ -1,7 +1,9 @@
+import { Settings2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { idSchema } from "@/lib/schemas/boards";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
@@ -29,16 +31,17 @@ export default async function BoardSettingsPage({ params }: PageProps<"/boards/[
   const index = order.indexOf(board.data.id);
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-6 p-4 md:p-6">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-8">
       <Link
         href={`/boards/${board.data.id}`}
-        className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+        className="self-start text-sm text-muted-foreground underline-offset-4 hover:underline"
       >
         ← Back to {board.data.name}
       </Link>
+      <PageHeader icon={Settings2} title="Board settings" subtitle={board.data.name} />
       <Card>
         <CardHeader>
-          <CardTitle>Board settings</CardTitle>
+          <CardTitle>Name, colour and icon</CardTitle>
         </CardHeader>
         <CardContent>
           <BoardForm

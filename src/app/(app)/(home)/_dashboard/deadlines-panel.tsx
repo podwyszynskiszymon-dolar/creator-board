@@ -1,11 +1,12 @@
 "use client";
 
-import { CalendarClock, Inbox } from "lucide-react";
+import { CalendarClock, Clock, Inbox, OctagonAlert } from "lucide-react";
 import Link from "next/link";
 
 import { BlockedBadge, DueDateChip, PriorityPill } from "@/components/card-badges";
 import { splitDeadlines } from "@/lib/deadlines";
 import { useToday } from "@/lib/use-today";
+import { cn } from "@/lib/utils";
 import type { DueCard } from "@/server/services/cards";
 
 import { Panel, PanelEmpty } from "./panel";
@@ -31,31 +32,49 @@ export function DeadlinesPanel({ cards }: { cards: DueCard[] }) {
         <PanelEmpty>Nothing overdue and nothing due in the next 2 days.</PanelEmpty>
       ) : (
         <div className="flex flex-col gap-4">
-          {overdue.length > 0 && <Group title="Overdue" tone="text-red-700 dark:text-red-400" cards={overdue} />}
-          {soon.length > 0 && <Group title="Due soon" tone="text-amber-800 dark:text-amber-300" cards={soon} />}
+          {overdue.length > 0 && <Group title="Overdue" tone="overdue" cards={overdue} />}
+          {soon.length > 0 && <Group title="Due soon" tone="soon" cards={soon} />}
         </div>
       )}
     </Panel>
   );
 }
 
-function Group({ title, tone, cards }: { title: string; tone: string; cards: DueCard[] }) {
+const TONE = {
+  overdue: {
+    pill: "bg-red-500/10 text-red-700 dark:text-red-300",
+    row: "bg-red-500/[0.06] hover:bg-red-500/10",
+    icon: OctagonAlert,
+  },
+  soon: {
+    pill: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+    row: "bg-amber-500/[0.06] hover:bg-amber-500/10",
+    icon: Clock,
+  },
+} as const;
+
+function Group({ title, tone, cards }: { title: string; tone: keyof typeof TONE; cards: DueCard[] }) {
   const shown = cards.slice(0, SHOW);
   const more = cards.length - shown.length;
+  const style = TONE[tone];
   return (
-    <div className="flex flex-col gap-1.5">
-      <h3 className={`text-xs font-semibold tracking-wide uppercase ${tone}`}>
+    <div className="flex flex-col gap-2">
+      <h3 className={cn("flex items-center gap-1.5 self-start rounded-md px-2 py-1 text-sm font-medium", style.pill)}>
+        <style.icon className="size-3.5" aria-hidden="true" />
         {title} <span className="tabular-nums">({cards.length})</span>
       </h3>
-      <ul className="flex flex-col divide-y rounded-xl border">
+      <ul className="flex flex-col gap-1.5">
         {shown.map((card) => (
           <li key={card.id}>
             <Link
               href={card.board ? `/boards/${card.board.id}?card=${card.id}` : `/inbox?card=${card.id}`}
-              className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              className={cn(
+                "flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-4 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                style.row,
+              )}
             >
-              <span className="min-w-0 flex-1 truncate font-medium">{card.title}</span>
-              <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="min-w-0 flex-1 truncate font-semibold">{card.title}</span>
+              <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                 {card.board ? (
                   <span className="max-w-32 truncate">{card.board.name}</span>
                 ) : (

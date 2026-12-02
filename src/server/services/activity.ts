@@ -48,7 +48,13 @@ export type ActivityPage = {
 /** One page of the user's history, newest first, one entry per change. */
 export async function listActivity(
   db: Db,
-  options: { beforeId: number | null; actor: ActorFilter; limit?: number },
+  options: {
+    beforeId: number | null;
+    actor: ActorFilter;
+    limit?: number;
+    /** Leave out changes older than this; paging stops there too. */
+    since?: Date;
+  },
 ): Promise<Result<ActivityPage>> {
   const { data, error } = await db.rpc("activity_feed", {
     // Ask for one extra row: if it comes back, there is an older page.
@@ -67,7 +73,11 @@ export async function listActivity(
   }
 
   const size = options.limit ?? ACTIVITY_PAGE_SIZE;
-  const page = rows.data.slice(0, size);
+  const since = options.since?.getTime() ?? null;
+  const all = rows.data.slice(0, size);
+  // Rows come newest first, so everything after the first too-old row is too old as well.
+  const page = since === null ? all : all.filter((row) => Date.parse(row.created_at) >= since);
+  const reachedStart = page.length < all.length;
   const last = page.at(-1);
   return {
     ok: true,
@@ -94,7 +104,7 @@ export async function listActivity(
         fromBoard: row.from_board,
         toBoard: row.to_board,
       })),
-      nextBeforeId: rows.data.length > size && last ? last.last_id : null,
+      nextBeforeId: !reachedStart && rows.data.length > size && last ? last.last_id : null,
     },
   };
 }

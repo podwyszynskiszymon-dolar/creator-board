@@ -66,7 +66,7 @@ export const totpCodeSchema = z
   .regex(/^\d{6}$/, "Enter the 6-digit code from your authenticator app.");
 
 /**
- * Settings -> Your data -> Delete account. The password is checked again on the
+ * Settings -> Account -> Delete account. The password is checked again on the
  * server, the 6-digit code too when two-factor login is on (checked separately,
  * because only the server knows whether it is on).
  */

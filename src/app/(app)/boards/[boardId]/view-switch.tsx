@@ -20,20 +20,22 @@ export function ViewSwitch() {
 
   const item = (active: boolean) =>
     cn(
-      "flex h-10 items-center gap-1.5 rounded-md px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-ring md:h-8",
-      active ? "bg-background font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+      "-mb-px flex h-11 items-center gap-2 border-b-2 border-transparent px-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+      active && "border-primary font-medium text-primary",
     );
 
   return (
-    <nav aria-label="View" className="flex shrink-0 rounded-lg bg-muted p-0.5">
-      <Link href={href("board")} aria-current={view === "board" ? "page" : undefined} className={item(view === "board")}>
-        <Columns3 className="size-4" aria-hidden="true" />
-        <span className="max-sm:sr-only">Board</span>
-      </Link>
-      <Link href={href("list")} aria-current={view === "list" ? "page" : undefined} className={item(view === "list")}>
-        <List className="size-4" aria-hidden="true" />
-        <span className="max-sm:sr-only">List</span>
-      </Link>
+    <nav aria-label="View" className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+      <div className="flex min-w-max gap-1 border-b">
+        <Link href={href("board")} aria-current={view === "board" ? "page" : undefined} className={item(view === "board")}>
+          <Columns3 className="size-4" aria-hidden="true" />
+          Board
+        </Link>
+        <Link href={href("list")} aria-current={view === "list" ? "page" : undefined} className={item(view === "list")}>
+          <List className="size-4" aria-hidden="true" />
+          List
+        </Link>
+      </div>
     </nav>
   );
 }

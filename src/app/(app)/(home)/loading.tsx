@@ -1,4 +1,4 @@
-import { AlertTriangle, Bot, CalendarClock, Inbox, LayoutGrid } from "lucide-react";
+import { Activity, AlertTriangle, CalendarClock, LayoutGrid, Lightbulb } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -11,32 +11,36 @@ import { Panel } from "./_dashboard/panel";
  * It lives in the (home) group so it never shows for boards, Inbox or Settings.
  */
 export default function DashboardLoading() {
-  // A function, not one element: Claude's panel has two layout spots, each needs its own copy (see page.tsx).
-  const claude = (className?: string) => (
-    <Panel title="Claude" icon={Bot} className={className}>
+  // A function, not one element: Recent activity has two layout spots, each needs its own copy (see page.tsx).
+  const recent = (className?: string) => (
+    <Panel title="Recent activity" icon={Activity} className={className}>
       <Lines widths={["w-2/3", "w-full", "w-5/6", "w-4/5"]} />
     </Panel>
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">What needs you today, across all your boards.</p>
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 md:p-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="h-5" />
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Dashboard</h1>
+          <p className="text-muted-foreground">What needs you today, across all your boards.</p>
+        </div>
+        <Block className="h-11 w-44 rounded-xl" />
       </div>
       {/* Screen readers hear this once instead of a page of grey boxes. */}
       <p role="status" className="sr-only">
         Loading the dashboard…
       </p>
 
-      <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-6 lg:order-2">
-          <Panel title="Capture an idea" icon={Inbox}>
-            <Block className="h-10" />
+          <Panel title="Quick capture" icon={Lightbulb}>
+            <Block className="h-12" />
           </Panel>
-          <div className="hidden lg:flex lg:flex-1 lg:flex-col">{claude("flex-1")}</div>
+          <div className="hidden lg:flex lg:flex-1 lg:flex-col">{recent("flex-1")}</div>
         </div>
-        <div className="flex flex-col gap-6 lg:order-1 lg:col-span-2">
+        <div className="flex flex-col gap-6 lg:order-1 lg:col-span-2 xl:col-span-1">
           <Panel title="Deadlines" icon={CalendarClock}>
             <Lines widths={["w-1/4", "w-full", "w-full"]} />
           </Panel>
@@ -50,7 +54,7 @@ export default function DashboardLoading() {
           <Panel title="Blocked" icon={AlertTriangle} className="lg:order-1">
             <Lines widths={["w-3/4", "w-full", "w-1/3"]} />
           </Panel>
-          <div className="flex flex-col lg:hidden">{claude()}</div>
+          <div className="flex flex-col lg:hidden">{recent()}</div>
         </div>
       </div>
     </main>

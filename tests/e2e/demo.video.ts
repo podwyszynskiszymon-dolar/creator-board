@@ -42,7 +42,7 @@ test("demo video", async ({ browser, baseURL }) => {
   const warmPage = await warm.newPage();
   await warmPage.goto("/login");
   await warmPage.getByLabel("Email").fill(email);
-  await warmPage.getByLabel("Password").fill(password);
+  await warmPage.getByLabel("Password", { exact: true }).fill(password);
   await warmPage.getByRole("button", { name: "Log in" }).click();
   await expect(warmPage.getByRole("link", { name: "Indie Game" }).first()).toBeVisible();
   for (const path of [board, list, "/activity?who=claude"]) {

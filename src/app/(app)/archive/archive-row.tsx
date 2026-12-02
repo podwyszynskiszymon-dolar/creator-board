@@ -1,6 +1,8 @@
 "use client";
 
-import { RotateCcw, Trash2 } from "lucide-react";
+import { Menu } from "@base-ui/react/menu";
+import { EllipsisVertical, RotateCcw, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { useToast } from "@/components/toast";
@@ -24,14 +26,20 @@ export function ArchiveRow({
   kind,
   id,
   name,
+  openHref,
+  openLabel,
   children,
 }: {
   kind: keyof typeof ACTIONS;
   id: string;
   /** Used in button labels, so screen readers hear which item a button is for. */
   name: string;
+  /** Optional "…" menu entry that opens where the item lived (for example its board). */
+  openHref?: string;
+  openLabel?: string;
   children: ReactNode;
 }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const toast = useToast();
@@ -60,7 +68,7 @@ export function ArchiveRow({
   }
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center md:px-5">
       <div className="flex min-w-0 flex-1 items-center gap-3">{children}</div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -73,7 +81,7 @@ export function ArchiveRow({
               disabled={pending}
               aria-label={`Yes, delete ${name} forever`}
               onClick={() => run(() => remove(id), `${noun} deleted permanently.`)}
-              className="max-sm:h-10"
+              className="h-10 rounded-lg"
             >
               Yes, delete
             </Button>
@@ -83,7 +91,7 @@ export function ArchiveRow({
               size="sm"
               disabled={pending}
               onClick={() => setConfirmingAndFocus(false)}
-              className="max-sm:h-10"
+              className="h-10 rounded-lg"
             >
               Cancel
             </Button>
@@ -96,7 +104,7 @@ export function ArchiveRow({
               disabled={pending}
               aria-label={`Restore ${name}`}
               onClick={() => run(() => restore(id), `${noun} restored.`)}
-              className="max-sm:h-10"
+              className="h-10 rounded-lg px-3"
             >
               <RotateCcw aria-hidden="true" /> Restore
             </Button>
@@ -107,10 +115,32 @@ export function ArchiveRow({
               ref={deleteRef}
               aria-label={`Delete ${name} permanently`}
               onClick={() => setConfirmingAndFocus(true)}
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive max-sm:h-10"
+              className="h-10 rounded-lg bg-destructive/10 px-3 text-destructive hover:bg-destructive/20 hover:text-destructive"
             >
-              <Trash2 aria-hidden="true" /> Delete…
+              <Trash2 aria-hidden="true" /> Delete
             </Button>
+            {openHref && (
+              <Menu.Root>
+                <Menu.Trigger
+                  aria-label={`More options for ${name}`}
+                  className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <EllipsisVertical className="size-4" aria-hidden="true" />
+                </Menu.Trigger>
+                <Menu.Portal>
+                  <Menu.Positioner sideOffset={4} align="end" className="z-50 outline-none">
+                    <Menu.Popup className="min-w-40 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                      <Menu.Item
+                        className="flex min-h-10 items-center rounded-md px-2 text-sm outline-none data-highlighted:bg-muted"
+                        onClick={() => router.push(openHref)}
+                      >
+                        {openLabel ?? "Open"}
+                      </Menu.Item>
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Portal>
+              </Menu.Root>
+            )}
           </>
         )}
       </div>

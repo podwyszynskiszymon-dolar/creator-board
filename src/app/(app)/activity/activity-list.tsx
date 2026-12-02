@@ -1,11 +1,13 @@
 "use client";
 
-import { Bot, RotateCcw, User } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useTransition } from "react";
 
+import { ActorBadge } from "@/components/actor-badge";
+import { ChangeKindTile } from "@/components/change-kind-tile";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
-import { dayLabel, dayOf, summarize, type ActivityEntry } from "@/lib/activity";
+import { changeKind, dayLabel, dayOf, summarize, type ActivityEntry } from "@/lib/activity";
 import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
 
@@ -31,11 +33,12 @@ export function ActivityList({ entries }: { entries: ActivityEntry[] }) {
   return (
     <div className="flex flex-col gap-6">
       {days.map((group) => (
-        <section key={group.day} aria-labelledby={`day-${group.day}`} className="flex flex-col gap-2">
-          <h2 id={`day-${group.day}`} className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        <section key={group.day} aria-labelledby={`day-${group.day}`} className="flex flex-col gap-3">
+          <h2 id={`day-${group.day}`} className="text-sm font-semibold text-muted-foreground">
             {dayLabel(group.day, today ?? new Date().toISOString().slice(0, 10))}
           </h2>
-          <ul className="flex flex-col divide-y rounded-xl border bg-card">
+          {/* The rail: a thin line on the left with a dot per change (hidden on phones to save width). */}
+          <ul className="relative flex flex-col gap-2 sm:pl-7 sm:before:absolute sm:before:top-2 sm:before:bottom-2 sm:before:left-[7px] sm:before:w-px sm:before:bg-border">
             {group.entries.map((entry) => (
               <ActivityItem key={entry.txId} entry={entry} local={local} />
             ))}
@@ -66,12 +69,17 @@ function ActivityItem({ entry, local }: { entry: ActivityEntry; local: boolean }
   });
 
   return (
-    <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
-      <div className="flex min-w-0 flex-1 items-start gap-3">
-        <ActorBadge actor={entry.actor} />
+    <li className="relative flex flex-col gap-2 rounded-2xl border bg-card px-4 py-3 shadow-panel sm:flex-row sm:items-center sm:gap-3">
+      <span
+        aria-hidden="true"
+        className="absolute top-1/2 -left-[25px] hidden size-2 -translate-y-1/2 rounded-full bg-muted-foreground/40 ring-4 ring-background sm:block"
+      />
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <ChangeKindTile kind={changeKind(entry)} />
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className={cn("text-sm break-words", entry.undone && "text-muted-foreground line-through")}>{sentence}</p>
           <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+            <ActorBadge actor={entry.actor} />
             <time dateTime={entry.createdAt}>{time}</time>
             {entry.boardName && (
               <>
@@ -95,7 +103,7 @@ function ActivityItem({ entry, local }: { entry: ActivityEntry; local: boolean }
           disabled={undoing}
           onClick={undo}
           aria-label={`Undo: ${sentence}`}
-          className="self-start max-sm:ml-11 max-sm:h-10 sm:self-center"
+          className="self-start rounded-lg max-sm:ml-12 max-sm:h-10 sm:h-9 sm:self-center"
         >
           <RotateCcw aria-hidden="true" /> {undoing ? "Undoing…" : "Undo"}
         </Button>
@@ -104,19 +112,3 @@ function ActivityItem({ entry, local }: { entry: ActivityEntry; local: boolean }
   );
 }
 
-function ActorBadge({ actor }: { actor: ActivityEntry["actor"] }) {
-  const claude = actor === "claude";
-  const Icon = claude ? Bot : User;
-  return (
-    <span
-      className={cn(
-        "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full",
-        claude ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
-      )}
-      title={claude ? "Claude" : "You"}
-    >
-      <Icon className="size-4" aria-hidden="true" />
-      <span className="sr-only">{claude ? "Claude:" : "You:"}</span>
-    </span>
-  );
-}

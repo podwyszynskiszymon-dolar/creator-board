@@ -15,6 +15,58 @@ export function parseActorFilter(value: unknown): ActorFilter {
   return value === "user" || value === "claude" ? value : "all";
 }
 
+/** How far back the Activity page looks. The log itself keeps 30 days. */
+export const ACTIVITY_RANGES = ["24h", "7d", "30d"] as const;
+export type ActivityRange = (typeof ACTIVITY_RANGES)[number];
+
+export const RANGE_LABEL: Record<ActivityRange, string> = {
+  "24h": "Last 24 hours",
+  "7d": "Last 7 days",
+  "30d": "Last 30 days",
+};
+
+/** ?range=24h / ?range=7d; anything else means the whole 30 days. */
+export function parseActivityRange(value: unknown): ActivityRange {
+  return value === "24h" || value === "7d" ? value : "30d";
+}
+
+/**
+ * The oldest moment a range includes. Counted in hours from now, not calendar
+ * days, because the server does not know the viewer's time zone.
+ */
+export function rangeStart(range: ActivityRange, now: Date): Date {
+  const hours = range === "24h" ? 24 : range === "7d" ? 7 * 24 : 30 * 24;
+  return new Date(now.getTime() - hours * 3_600_000);
+}
+
+/** What kind of change an entry is, for its icon. */
+export type ChangeKind = "board" | "column" | "tag" | "checklist" | "link" | "photo" | "create" | "move" | "archive" | "rename" | "edit" | "delete";
+
+export function changeKind(entry: Pick<ActivityEntry, "entityType" | "action" | "changedFields">): ChangeKind {
+  switch (entry.entityType) {
+    case "board":
+      return "board";
+    case "board_column":
+      return "column";
+    case "tag":
+    case "card_tag":
+      return "tag";
+    case "checklist_item":
+      return "checklist";
+    case "card_link":
+      return "link";
+    case "card_photo":
+      return "photo";
+  }
+  if (entry.action === "insert") return "create";
+  if (entry.action === "delete") return "delete";
+  const fields = entry.changedFields;
+  if (fields.includes("archived_at")) return "archive";
+  if (fields.includes("column_id") || fields.includes("board_id")) return "move";
+  if (fields.length === 1 && fields[0] === "title") return "rename";
+  return "edit";
+}
+
 /** A row snapshot from the log (long text removed). Values are whatever the row held. */
 export type Snapshot = Record<string, unknown> | null;
 

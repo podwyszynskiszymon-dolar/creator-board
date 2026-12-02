@@ -1,8 +1,20 @@
-import { History } from "lucide-react";
+import { CalendarDays, Clock } from "lucide-react";
 import Link from "next/link";
 
-import { ACTOR_FILTERS, parseActorFilter, type ActorFilter } from "@/lib/activity";
-import { cn } from "@/lib/utils";
+import { LinkMenu } from "@/components/link-menu";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Segmented } from "@/components/ui/segmented";
+import {
+  ACTIVITY_RANGES,
+  ACTOR_FILTERS,
+  parseActivityRange,
+  parseActorFilter,
+  RANGE_LABEL,
+  rangeStart,
+  type ActivityRange,
+  type ActorFilter,
+} from "@/lib/activity";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { listActivity } from "@/server/services/activity";
@@ -20,9 +32,10 @@ function parseCursor(value: unknown): number | null {
   return number > 0 ? number : null;
 }
 
-function activityHref(who: ActorFilter, before: number | null): string {
+function activityHref(who: ActorFilter, range: ActivityRange, before: number | null): string {
   const params = new URLSearchParams();
   if (who !== "all") params.set("who", who);
+  if (range !== "30d") params.set("range", range);
   if (before !== null) params.set("before", String(before));
   const query = params.toString();
   return query ? `/activity?${query}` : "/activity";
@@ -36,65 +49,75 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
   await requireUser();
   const query = await searchParams;
   const who = parseActorFilter(query.who);
+  const range = parseActivityRange(query.range);
   const before = parseCursor(query.before);
 
   const db = await createSupabaseServerClient();
-  const result = await listActivity(db, { beforeId: before, actor: who });
+  const result = await listActivity(db, { beforeId: before, actor: who, since: rangeStart(range, new Date()) });
+  const href = (options: { who?: ActorFilter; range?: ActivityRange; before?: number | null }) =>
+    activityHref(options.who ?? who, options.range ?? range, options.before ?? null);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6">
-      <header className="flex flex-wrap items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-          <History className="size-5" aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold tracking-tight">Activity</h1>
-          <p className="text-xs text-muted-foreground">Every change from the last 30 days, by you or by Claude.</p>
-        </div>
-        <nav aria-label="Show changes by" className="flex shrink-0 rounded-lg bg-muted p-0.5">
-          {ACTOR_FILTERS.map((filter) => (
-            <Link
-              key={filter}
-              href={activityHref(filter, null)}
-              aria-current={filter === who ? "page" : undefined}
-              className={cn(
-                "flex h-10 items-center rounded-md px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring md:h-8",
-                filter === who ? "bg-background font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {FILTER_LABEL[filter]}
-            </Link>
-          ))}
-        </nav>
-      </header>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-8">
+      <PageHeader
+        icon={Clock}
+        title="Activity"
+        subtitle="Every change from the last 30 days, by you or by Claude."
+        actions={
+          <>
+            <Segmented
+              label="Show changes by"
+              options={ACTOR_FILTERS.map((filter) => ({
+                href: href({ who: filter }),
+                label: FILTER_LABEL[filter],
+                active: filter === who,
+              }))}
+            />
+            <LinkMenu
+              label="Time range"
+              icon={<CalendarDays className="size-4 text-muted-foreground" aria-hidden="true" />}
+              options={ACTIVITY_RANGES.map((option) => ({
+                href: href({ range: option }),
+                label: RANGE_LABEL[option],
+                active: option === range,
+              }))}
+            />
+          </>
+        }
+      />
 
       {!result.ok ? (
         <p className="text-sm text-destructive">The activity could not be loaded. Try again.</p>
       ) : result.data.entries.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed px-6 py-12 text-center text-muted-foreground">
-          <History className="size-6 opacity-60" aria-hidden="true" />
-          <p className="text-sm font-medium text-foreground">
-            {before !== null ? "No older changes." : who === "claude" ? "Claude has not changed anything yet." : "No changes yet."}
-          </p>
+        <EmptyState
+          icon={Clock}
+          title={
+            before !== null
+              ? "No older changes."
+              : who === "claude"
+                ? "Claude has not changed anything in this time."
+                : "No changes in this time."
+          }
+        >
           {before !== null && (
-            <Link href={activityHref(who, null)} className="text-sm underline underline-offset-4 hover:text-foreground">
+            <Link href={href({})} className="text-sm underline underline-offset-4 hover:text-foreground">
               Back to the latest changes
             </Link>
           )}
-        </div>
+        </EmptyState>
       ) : (
         <>
           <ActivityList entries={result.data.entries} />
           <nav aria-label="More changes" className="flex flex-wrap items-center justify-between gap-2">
             {before !== null ? (
-              <Link href={activityHref(who, null)} className={PAGER}>
+              <Link href={href({})} className={PAGER}>
                 Back to latest
               </Link>
             ) : (
               <span />
             )}
             {result.data.nextBeforeId !== null && (
-              <Link href={activityHref(who, result.data.nextBeforeId)} className={PAGER}>
+              <Link href={href({ before: result.data.nextBeforeId })} className={PAGER}>
                 Show older
               </Link>
             )}
@@ -106,4 +129,4 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
 }
 
 const PAGER =
-  "flex h-10 items-center rounded-lg border border-input bg-background px-3 text-sm font-medium hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring md:h-9";
+  "flex h-10 items-center rounded-xl border bg-card px-4 text-sm font-medium shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";

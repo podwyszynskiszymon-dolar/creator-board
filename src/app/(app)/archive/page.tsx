@@ -1,7 +1,9 @@
-import { Archive, Inbox } from "lucide-react";
-import type { ReactNode } from "react";
+import { Archive, FileText, Inbox, LayoutGrid, Search, SquareStack } from "lucide-react";
 
 import { BoardIcon } from "@/components/board-icon";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { PageHeader } from "@/components/ui/page-header";
 import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
@@ -12,102 +14,221 @@ import { ArchiveRow } from "./archive-row";
 
 export const metadata = { title: "Archive · Creator Board" };
 
+type Tab = "boards" | "cards";
+
+/** ?q= is the search text: trimmed and capped, so a pasted essay cannot make a slow query. */
+function parseQuery(value: unknown): string {
+  return typeof value === "string" ? value.trim().slice(0, 100) : "";
+}
+
+function archiveHref(tab: Tab, q: string): string {
+  const params = new URLSearchParams({ tab });
+  if (q) params.set("q", q);
+  return `/archive?${params.toString()}`;
+}
+
 /**
- * Archived boards and cards. Restore brings them back; Delete permanently
- * removes them and their history for good (only possible from here).
+ * Archived boards and cards, on two tabs, with a search box. Restore brings
+ * them back; Delete permanently removes them and their history for good
+ * (only possible from here).
  */
-export default async function ArchivePage() {
+export default async function ArchivePage({ searchParams }: PageProps<"/archive">) {
   await requireUser();
+  const params = await searchParams;
+  const q = parseQuery(params.q);
   const db = await createSupabaseServerClient();
-  const result = await listArchived(db);
+  const result = await listArchived(db, q);
+
+  // With no tab chosen, open the one that has something in it (boards first).
+  const tab: Tab =
+    params.tab === "cards" || params.tab === "boards"
+      ? params.tab
+      : result.ok && result.data.boards.length === 0 && result.data.cards.length > 0
+        ? "cards"
+        : "boards";
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6">
-      <header className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-          <Archive className="size-5" aria-hidden="true" />
-        </span>
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Archive</h1>
-          <p className="text-xs text-muted-foreground">Archived boards and cards. Restore them, or delete them for good.</p>
-        </div>
-      </header>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-8">
+      <PageHeader
+        icon={Archive}
+        title="Archive"
+        subtitle="Archived boards and cards. Restore them, or delete them for good."
+      />
 
       {!result.ok ? (
         <p className="text-sm text-destructive">The archive could not be loaded. Try again.</p>
       ) : (
         <>
-          <Section title="Boards" count={result.data.boards.length} empty="No archived boards.">
-            {result.data.boards.map((board) => {
-              const color = asPaletteColor(board.color);
-              return (
-                <ArchiveRow key={board.id} kind="board" id={board.id} name={board.name}>
-                  <span
-                    className={cn(
-                      "flex size-9 shrink-0 items-center justify-center rounded-lg",
-                      color ? ICON_TILE[color] : "bg-muted",
-                    )}
-                  >
-                    <BoardIcon icon={board.icon} color={board.color} className="size-4 text-current" />
-                  </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-sm font-medium">{board.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {board.cardCount} {board.cardCount === 1 ? "card" : "cards"} · archived <ShortDate iso={board.archivedAt} />
+          <div className="flex flex-col gap-3 md:flex-row md:items-end">
+            <LinkTabs
+              label="Archive"
+              className="md:flex-1"
+              tabs={[
+                {
+                  href: archiveHref("boards", q),
+                  label: "Boards",
+                  icon: LayoutGrid,
+                  count: result.data.boards.length,
+                  active: tab === "boards",
+                },
+                {
+                  href: archiveHref("cards", q),
+                  label: "Cards",
+                  icon: SquareStack,
+                  count: result.data.cards.length,
+                  active: tab === "cards",
+                },
+              ]}
+            />
+            {/* A plain GET form: works without JavaScript, and the search lives in the URL. */}
+            <form role="search" action="/archive" className="relative md:w-72">
+              <input type="hidden" name="tab" value={tab} />
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                name="q"
+                defaultValue={q}
+                maxLength={100}
+                placeholder="Search in archive…"
+                aria-label="Search in archive"
+                className="h-10 w-full rounded-xl border bg-card pr-3 pl-9 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+              />
+            </form>
+          </div>
+
+          {tab === "boards" ? (
+            <Section
+              title="Archived boards"
+              count={result.data.boards.length}
+              empty={q ? `No archived boards match "${q}".` : "No archived boards."}
+            >
+              {result.data.boards.map((board) => {
+                const color = asPaletteColor(board.color);
+                return (
+                  <ArchiveRow key={board.id} kind="board" id={board.id} name={board.name}>
+                    <span
+                      className={cn(
+                        "flex size-12 shrink-0 items-center justify-center rounded-xl",
+                        color ? ICON_TILE[color] : "bg-muted",
+                      )}
+                    >
+                      <BoardIcon icon={board.icon} color={board.color} className="size-5 text-current" />
+                    </span>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="truncate font-medium">{board.name}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {board.cardCount} {board.cardCount === 1 ? "card" : "cards"} · archived{" "}
+                        <ShortDate iso={board.archivedAt} />
+                      </span>
+                    </span>
+                  </ArchiveRow>
+                );
+              })}
+            </Section>
+          ) : (
+            <Section
+              title="Archived cards"
+              count={result.data.cards.length}
+              empty={q ? `No archived cards match "${q}".` : "No archived cards."}
+              footnote="Cards on an archived board are not listed separately; they come back when you restore the board."
+            >
+              {result.data.cards.map((card) => (
+                <ArchiveRow
+                  key={card.id}
+                  kind="card"
+                  id={card.id}
+                  name={card.title}
+                  openHref={card.board ? `/boards/${card.board.id}` : "/inbox"}
+                  openLabel={card.board ? "Open board" : "Open Inbox"}
+                >
+                  <Thumbnail url={card.coverUrl} />
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className="flex min-w-0 flex-wrap items-center gap-2">
+                      <BoardChip board={card.board} />
+                      <span className="font-medium break-words">{card.title}</span>
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      Archived <ShortDate iso={card.archivedAt} />
+                      {card.columnName && (
+                        <>
+                          <span aria-hidden="true"> · </span>
+                          {card.columnName}
+                        </>
+                      )}
                     </span>
                   </span>
                 </ArchiveRow>
-              );
-            })}
-          </Section>
-
-          <Section title="Cards" count={result.data.cards.length} empty="No archived cards.">
-            {result.data.cards.map((card) => (
-              <ArchiveRow key={card.id} kind="card" id={card.id} name={card.title}>
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-sm font-medium break-words">{card.title}</span>
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    {card.boardName === null ? (
-                      <>
-                        <Inbox className="size-3" aria-hidden="true" /> Inbox
-                      </>
-                    ) : (
-                      <span className="truncate">
-                        {card.boardName}
-                        {card.columnName && ` › ${card.columnName}`}
-                      </span>
-                    )}
-                    <span aria-hidden="true">·</span>
-                    <span className="shrink-0">
-                      archived <ShortDate iso={card.archivedAt} />
-                    </span>
-                  </span>
-                </span>
-              </ArchiveRow>
-            ))}
-          </Section>
-
-          <p className="text-xs text-muted-foreground">
-            Cards on an archived board are not listed separately; they come back when you restore the board.
-          </p>
+              ))}
+            </Section>
+          )}
         </>
       )}
     </main>
   );
 }
 
-function Section({ title, count, empty, children }: { title: string; count: number; empty: string; children: ReactNode }) {
+function Section({
+  title,
+  count,
+  empty,
+  footnote,
+  children,
+}: {
+  title: string;
+  count: number;
+  empty: string;
+  footnote?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="flex flex-col gap-2" aria-labelledby={`archive-${title}`}>
-      <h2 id={`archive-${title}`} className="text-sm font-medium">
-        {title} <span className="text-muted-foreground tabular-nums">({count})</span>
+    <section className="flex flex-col gap-3" aria-labelledby="archive-section">
+      <h2 id="archive-section" className="font-medium text-muted-foreground">
+        {title} <span className="tabular-nums">({count})</span>
       </h2>
       {count === 0 ? (
-        <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">{empty}</p>
+        <EmptyState icon={Archive} title={empty} />
       ) : (
-        <ul className="flex flex-col divide-y rounded-xl border bg-card">{children}</ul>
+        <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card shadow-panel">{children}</ul>
       )}
+      {footnote && <p className="text-xs text-muted-foreground">{footnote}</p>}
     </section>
+  );
+}
+
+/** The card's cover photo, or a soft tile with a document icon. */
+function Thumbnail({ url }: { url: string | null }) {
+  return (
+    <span className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted max-sm:hidden">
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link, see card-tile.tsx
+        <img src={url} alt="" className="size-full object-cover" />
+      ) : (
+        <FileText className="size-5 text-muted-foreground" aria-hidden="true" />
+      )}
+    </span>
+  );
+}
+
+/** A small pill with the board's icon and name (or "Inbox"). */
+function BoardChip({ board }: { board: { name: string; color: string; icon: string } | null }) {
+  const color = asPaletteColor(board?.color);
+  return (
+    <span
+      className={cn(
+        "inline-flex max-w-40 shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
+        color ? ICON_TILE[color] : "bg-muted text-muted-foreground",
+      )}
+    >
+      {board ? (
+        <BoardIcon icon={board.icon} color={board.color} className="size-3 text-current" />
+      ) : (
+        <Inbox className="size-3" aria-hidden="true" />
+      )}
+      <span className="truncate">{board?.name ?? "Inbox"}</span>
+    </span>
   );
 }
 

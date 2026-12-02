@@ -14,7 +14,7 @@ async function logIn(page: Page) {
   if (!email || !password) throw new Error("global-setup did not create the test user");
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("link", { name: "Game" }).first()).toBeVisible();
 }
@@ -42,7 +42,7 @@ test("create, drag, undo, archive and restore a card", async ({ page }) => {
   const panel = (name: string) => page.getByRole("region", { name, exact: true });
   await expect(panel("Deadlines")).toContainText("Nothing overdue and nothing due in the next 2 days.");
   await expect(panel("Boards")).toContainText("Game");
-  await expect(panel("Claude")).toContainText("Claude has not changed anything yet.");
+  await expect(panel("Recent activity")).toContainText("No changes yet.");
   await expect(panel("Blocked")).toContainText("Nothing is blocked.");
 
   await page.getByRole("link", { name: "Game" }).first().click();

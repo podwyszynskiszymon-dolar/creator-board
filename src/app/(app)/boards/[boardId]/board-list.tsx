@@ -81,7 +81,7 @@ export function BoardList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <FilterBar filters={filters} tags={tags} matchCount={visibleIds.size} totalCount={cards.length} />
+      <FilterBar filters={filters} tags={tags} matchCount={visibleIds.size} totalCount={cards.length} addCardColumnId={columns[0]?.id} />
 
       {/* Screen readers hear the new order; sighted users see the arrow in the header. */}
       <p className="sr-only" aria-live="polite">

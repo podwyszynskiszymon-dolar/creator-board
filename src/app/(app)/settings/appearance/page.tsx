@@ -1,12 +1,14 @@
+import { Palette } from "lucide-react";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { getTheme } from "@/server/services/profile";
 
+import { SettingsCard } from "../settings-card";
 import { AppearanceForm } from "./appearance-form";
 
-export const metadata = { title: "Appearance · Creator Board" };
+export const metadata = { title: "Appearance · Settings · Creator Board" };
 
 export default async function AppearancePage() {
   await requireUser();
@@ -14,20 +16,14 @@ export default async function AppearancePage() {
   const theme = await getTheme(db);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Appearance</CardTitle>
-        <CardDescription>Saved to your account.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {theme.ok ? (
-          <AppearanceForm current={theme.data} />
-        ) : (
-          <Alert variant="destructive">
-            <AlertDescription>{theme.error}</AlertDescription>
-          </Alert>
-        )}
-      </CardContent>
-    </Card>
+    <SettingsCard icon={Palette} title="Appearance" description="Light or dark, and the accent colour. Saved to your account." className="max-w-3xl">
+      {theme.ok ? (
+        <AppearanceForm current={theme.data} />
+      ) : (
+        <Alert variant="destructive">
+          <AlertDescription>{theme.error}</AlertDescription>
+        </Alert>
+      )}
+    </SettingsCard>
   );
 }

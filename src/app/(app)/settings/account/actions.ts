@@ -11,7 +11,7 @@ import { verifyPassword } from "@/server/verify-password";
 export type DeleteAccountState = { error: string | null };
 
 /**
- * Settings -> Your data -> Delete account. A public endpoint like every Server
+ * Settings -> Account -> Delete account. A public endpoint like every Server
  * Action, so everything is checked here on the server, in this order:
  * signed in -> form filled in -> password -> 6-digit code (if two-factor is on)
  * -> delete (files first, then the account; see services/account.ts).

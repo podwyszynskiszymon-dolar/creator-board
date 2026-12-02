@@ -6,8 +6,8 @@ import type { Priority } from "@/lib/schemas/cards";
  * classes it can find written out in full, so every combination is listed
  * literally here (no string building like `bg-${color}-50`).
  *
- * Light mode uses the 50/100/200 shades, dark mode a low-opacity 500 shade,
- * so text keeps enough contrast in both.
+ * Washes are a low-opacity 500 shade, which reads as a pastel on the light
+ * page and as a faint glow on the dark one, so one class works in both themes.
  */
 
 export function asPaletteColor(value: string | null | undefined): PaletteColor | null {
@@ -16,20 +16,20 @@ export function asPaletteColor(value: string | null | undefined): PaletteColor |
 
 /** Column background + border tint. */
 export const COLUMN_TINT: Record<PaletteColor, string> = {
-  slate: "bg-slate-100/70 border-slate-200 dark:bg-slate-500/10 dark:border-slate-500/25",
-  red: "bg-red-50 border-red-200 dark:bg-red-500/10 dark:border-red-500/25",
-  orange: "bg-orange-50 border-orange-200 dark:bg-orange-500/10 dark:border-orange-500/25",
-  amber: "bg-amber-50 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/25",
-  green: "bg-green-50 border-green-200 dark:bg-green-500/10 dark:border-green-500/25",
-  teal: "bg-teal-50 border-teal-200 dark:bg-teal-500/10 dark:border-teal-500/25",
-  blue: "bg-blue-50 border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/25",
-  indigo: "bg-indigo-50 border-indigo-200 dark:bg-indigo-500/10 dark:border-indigo-500/25",
-  violet: "bg-violet-50 border-violet-200 dark:bg-violet-500/10 dark:border-violet-500/25",
-  pink: "bg-pink-50 border-pink-200 dark:bg-pink-500/10 dark:border-pink-500/25",
+  slate: "bg-slate-500/[0.07] border-slate-500/10",
+  red: "bg-red-500/[0.06] border-red-500/10",
+  orange: "bg-orange-500/[0.06] border-orange-500/10",
+  amber: "bg-amber-500/[0.07] border-amber-500/10",
+  green: "bg-green-500/[0.06] border-green-500/10",
+  teal: "bg-teal-500/[0.06] border-teal-500/10",
+  blue: "bg-blue-500/[0.06] border-blue-500/10",
+  indigo: "bg-indigo-500/[0.06] border-indigo-500/10",
+  violet: "bg-violet-500/[0.06] border-violet-500/10",
+  pink: "bg-pink-500/[0.06] border-pink-500/10",
 };
 
 /** Neutral column (no color chosen). */
-export const COLUMN_NEUTRAL = "bg-muted/60 border-border";
+export const COLUMN_NEUTRAL = "bg-muted/60 border-transparent";
 
 /** Small rounded square behind an icon (sidebar, board header, home tiles). */
 export const ICON_TILE: Record<PaletteColor, string> = {

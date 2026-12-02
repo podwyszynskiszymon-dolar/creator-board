@@ -3,10 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BoardIcon } from "@/components/board-icon";
-import { asPaletteColor, COLOR_BAND, ICON_TILE } from "@/lib/palette-styles";
+import { PageHeader } from "@/components/ui/page-header";
+import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
 import { parseBoardFilters, toSearchParams } from "@/lib/board-filters";
 import { idSchema } from "@/lib/schemas/boards";
-import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { getBoard } from "@/server/services/boards";
@@ -60,37 +60,25 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
   const newCardColumn = panelCard ? null : board.columns.find((column) => column.id === newColumnId);
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <span
-            className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-xl",
-              boardColor ? ICON_TILE[boardColor] : "bg-muted",
-            )}
-          >
-            <BoardIcon icon={board.icon} color={board.color} className="size-5 text-current" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-semibold tracking-tight">{board.name}</h1>
-            <p className="text-xs text-muted-foreground">
-              {cardCount} {cardCount === 1 ? "card" : "cards"} · {board.columns.length} columns
-            </p>
-          </div>
-          <ViewSwitch />
-          <Link
-            href={`/boards/${board.id}/settings`}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <Settings2 className="size-4" aria-hidden="true" />
-            <span className="max-sm:sr-only">Board settings</span>
-          </Link>
-        </div>
-        <div
-          aria-hidden="true"
-          className={cn("h-1 rounded-full bg-gradient-to-r", boardColor ? COLOR_BAND[boardColor] : "from-border to-transparent")}
+    <main className="flex min-h-0 flex-1 flex-col gap-5 p-4 md:p-8">
+      <div className="flex flex-col gap-4">
+        <PageHeader
+          iconNode={<BoardIcon icon={board.icon} color={board.color} className="size-6 text-current" />}
+          tile={boardColor ? ICON_TILE[boardColor] : "bg-muted"}
+          title={board.name}
+          subtitle={`${cardCount} ${cardCount === 1 ? "card" : "cards"} · ${board.columns.length} columns`}
+          actions={
+            <Link
+              href={`/boards/${board.id}/settings`}
+              className="inline-flex h-10 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-medium shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <Settings2 className="size-4" aria-hidden="true" />
+              Board settings
+            </Link>
+          }
         />
-      </header>
+        <ViewSwitch />
+      </div>
 
       {view === "list" ? (
         <BoardList columns={columnList} cards={cards.ok ? cards.data : []} tags={board.tags} textMatchIds={textMatchIds} />

@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/server/db/server-client";
 
 import { authorizationIdSchema } from "./authorization-id";
 import { ConsentForm } from "./consent-form";
+import { AuthLogo } from "../../login/auth-shell";
 
 export const metadata = { title: "Allow access · Creator Board" };
 
@@ -43,7 +44,8 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
   const returnHost = new URL(data.redirect_uri).host;
 
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
+    <main className="flex flex-1 flex-col items-center justify-center gap-8 px-4 py-10">
+      <AuthLogo />
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Allow {data.client.name} to use Creator Board?</CardTitle>
@@ -79,7 +81,8 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
 
 function Message({ title, text }: { title: string; text: string }) {
   return (
-    <main className="flex flex-1 items-center justify-center p-4">
+    <main className="flex flex-1 flex-col items-center justify-center gap-8 px-4 py-10">
+      <AuthLogo />
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>{title}</CardTitle>

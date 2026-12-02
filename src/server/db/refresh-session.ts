@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env";
 
 import type { Database } from "./database.types";
+import { REMEMBER_COOKIE, remembers, withRemember } from "./remember";
 
 export type SessionUpdate = {
   cookies: { name: string; value: string; options: CookieOptions }[];
@@ -24,6 +25,7 @@ export type SessionUpdate = {
  */
 export async function refreshSession(request: NextRequest): Promise<SessionUpdate> {
   const update: SessionUpdate = { cookies: [], headers: {} };
+  const remember = remembers(request.cookies.get(REMEMBER_COOKIE)?.value);
 
   const supabase = createServerClient<Database>(
     publicEnv.NEXT_PUBLIC_SUPABASE_URL,
@@ -35,7 +37,7 @@ export async function refreshSession(request: NextRequest): Promise<SessionUpdat
         },
         setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          update.cookies = cookiesToSet;
+          update.cookies = cookiesToSet.map((cookie) => ({ ...cookie, options: withRemember(cookie.options, remember) }));
           // Cache headers that stop CDNs from serving one user's login to another.
           update.headers = headers;
         },
