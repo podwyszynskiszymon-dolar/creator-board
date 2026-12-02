@@ -21,8 +21,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <ToastProvider>
-      <div className="flex min-h-svh flex-col bg-muted/40 md:flex-row">
-        <Sidebar boards={boards.ok ? boards.data : []} inboxCount={inbox.count ?? 0} email={user.email} />
+      <div className="flex min-h-svh flex-col bg-background md:flex-row">
+        <Sidebar
+          boards={boards.ok ? boards.data : []}
+          inboxCount={inbox.count ?? 0}
+          // Until a profile name is set, the part of the email before "@" stands in for it.
+          user={{ name: user.email?.split("@")[0] ?? "You", email: user.email, avatarUrl: null }}
+        />
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
       </div>
     </ToastProvider>

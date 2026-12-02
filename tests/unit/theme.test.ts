@@ -19,7 +19,7 @@ describe("theme cookie", () => {
 
 describe("themeFromProfile", () => {
   it("keeps the mode but uses the neutral accent for palette colors not offered in Settings", () => {
-    expect(themeFromProfile("dark", "orange")).toEqual({ mode: "dark", accent: "slate" });
+    expect(themeFromProfile("dark", "orange")).toEqual({ mode: "dark", accent: "indigo" });
     expect(themeFromProfile("light", "teal")).toEqual({ mode: "light", accent: "teal" });
   });
 });

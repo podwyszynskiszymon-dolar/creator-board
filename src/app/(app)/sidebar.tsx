@@ -1,14 +1,16 @@
 "use client";
 
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { arrayMove } from "@dnd-kit/sortable";
-import { Archive, History, Inbox, LogOut, Menu, Plus, Settings, X } from "lucide-react";
+import { Archive, ChevronsUpDown, History, Home, Inbox, LogOut, Menu, Plus, Settings, Users, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 
 import { BoardIcon } from "@/components/board-icon";
 import { DragHandle, SortableArea, useSortableItem } from "@/components/sortable";
 import { useToast } from "@/components/toast";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { asPaletteColor, ICON_TILE, NAV_ACTIVE } from "@/lib/palette-styles";
 import { cn } from "@/lib/utils";
@@ -16,55 +18,75 @@ import { cn } from "@/lib/utils";
 import { logout } from "./actions";
 import { reorderBoardAction } from "./boards/actions";
 
-export type SidebarBoard = { id: string; name: string; color: string; icon: string };
+export type SidebarBoard = {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;
+  /** True when someone else owns the board and shared it with you. */
+  shared?: boolean;
+};
+
+export type SidebarUser = { name: string; email: string | null; avatarUrl: string | null };
 
 type SidebarProps = {
   boards: SidebarBoard[];
   inboxCount: number;
-  email: string | null;
+  user: SidebarUser;
 };
 
 /**
  * The app's left-hand navigation. On wide screens it is always visible; on
  * phones it is hidden behind a menu button at the top.
  */
-export function Sidebar({ boards, inboxCount, email }: SidebarProps) {
+export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   const nav = (
-    <nav aria-label="Main" className="flex h-full flex-col gap-6 p-3">
-      <Link href="/" className="px-2 pt-1 text-base font-semibold tracking-tight" onClick={() => setOpen(false)}>
+    <nav aria-label="Main" className="flex h-full flex-col gap-6 overflow-y-auto p-4">
+      <Link
+        href="/"
+        className="flex items-center gap-3 rounded-lg px-1 pt-1 text-lg font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring"
+        onClick={() => setOpen(false)}
+      >
+        <Logo />
         Creator Board
       </Link>
 
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-col gap-1">
+        <NavLink href="/" active={pathname === "/"} onNavigate={() => setOpen(false)}>
+          <Home className="size-5" aria-hidden="true" />
+          Dashboard
+        </NavLink>
         <NavLink href="/inbox" active={pathname === "/inbox"} onNavigate={() => setOpen(false)}>
-          <Inbox className="size-4" aria-hidden="true" />
+          <Inbox className="size-5" aria-hidden="true" />
           <span className="flex-1">Inbox</span>
           {inboxCount > 0 && (
-            <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground tabular-nums">{inboxCount}</span>
+            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+              {inboxCount}
+            </span>
           )}
         </NavLink>
       </div>
 
-      <div className="flex flex-col gap-0.5">
-        <p className="px-2 pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Boards</p>
+      <div className="flex flex-col gap-1">
+        <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">Boards</p>
         <SortableBoards boards={boards} pathname={pathname} onNavigate={() => setOpen(false)} />
-        {boards.length === 0 && <p className="px-2 text-sm text-muted-foreground">No boards yet.</p>}
+        {boards.length === 0 && <p className="px-3 text-sm text-muted-foreground">No boards yet.</p>}
         <NavLink href="/boards/new" active={pathname === "/boards/new"} onNavigate={() => setOpen(false)}>
-          <Plus className="size-4 text-muted-foreground" aria-hidden="true" />
+          <Plus className="size-5 text-muted-foreground" aria-hidden="true" />
           <span className="text-muted-foreground">New board</span>
         </NavLink>
       </div>
 
-      <div className="mt-auto flex flex-col gap-0.5">
+      <div className="mt-auto flex flex-col gap-1">
         <NavLink href="/activity" active={pathname === "/activity"} onNavigate={() => setOpen(false)}>
-          <History className="size-4" aria-hidden="true" />
+          <History className="size-5" aria-hidden="true" />
           Activity
         </NavLink>
         <NavLink href="/archive" active={pathname === "/archive"} onNavigate={() => setOpen(false)}>
-          <Archive className="size-4" aria-hidden="true" />
+          <Archive className="size-5" aria-hidden="true" />
           Archive
         </NavLink>
         <NavLink
@@ -72,19 +94,11 @@ export function Sidebar({ boards, inboxCount, email }: SidebarProps) {
           active={pathname.startsWith("/settings")}
           onNavigate={() => setOpen(false)}
         >
-          <Settings className="size-4" aria-hidden="true" />
+          <Settings className="size-5" aria-hidden="true" />
           Settings
         </NavLink>
-        <div className="mt-2 border-t pt-3">
-          <p className="truncate px-2 pb-2 text-xs text-muted-foreground" title={email ?? undefined}>
-            {email}
-          </p>
-          <form action={logout}>
-            <Button type="submit" variant="ghost" size="sm" className="w-full justify-start gap-2">
-              <LogOut className="size-4" aria-hidden="true" />
-              Log out
-            </Button>
-          </form>
+        <div className="mt-3 border-t pt-3">
+          <UserMenu user={user} onNavigate={() => setOpen(false)} />
         </div>
       </div>
     </nav>
@@ -93,8 +107,11 @@ export function Sidebar({ boards, inboxCount, email }: SidebarProps) {
   return (
     <>
       {/* Phones: top bar with a menu button */}
-      <div className="flex items-center justify-between border-b bg-background px-3 py-2 md:hidden">
-        <span className="font-semibold">Creator Board</span>
+      <div className="sticky top-0 z-20 flex items-center justify-between border-b bg-sidebar px-3 py-2 md:hidden">
+        <Link href="/" className="flex items-center gap-2 font-semibold">
+          <Logo small />
+          Creator Board
+        </Link>
         <Button
           variant="ghost"
           size="icon"
@@ -103,14 +120,14 @@ export function Sidebar({ boards, inboxCount, email }: SidebarProps) {
           aria-controls="sidebar"
           onClick={() => setOpen((value) => !value)}
         >
-          {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
         </Button>
       </div>
 
       <aside
         id="sidebar"
         className={cn(
-          "w-64 shrink-0 border-r bg-background",
+          "w-72 shrink-0 border-r bg-sidebar md:w-64 lg:w-72",
           "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-lg max-md:transition-transform",
           open ? "max-md:translate-x-0" : "max-md:-translate-x-full",
           "md:sticky md:top-0 md:h-svh",
@@ -196,7 +213,7 @@ function SortableBoardItem({
     <li
       ref={ref}
       style={style}
-      className={cn("group relative flex items-center", isDragging && "z-10 rounded-md bg-background shadow-md")}
+      className={cn("group relative flex items-center", isDragging && "z-10 rounded-lg bg-card shadow-md")}
     >
       <div className="min-w-0 flex-1">
         <NavLink
@@ -207,13 +224,16 @@ function SortableBoardItem({
         >
           <span
             className={cn(
-              "flex size-6 shrink-0 items-center justify-center rounded-md",
+              "flex size-8 shrink-0 items-center justify-center rounded-lg",
               color ? ICON_TILE[color] : "bg-muted",
             )}
           >
-            <BoardIcon icon={board.icon} color={board.color} className="size-3.5 text-current" />
+            <BoardIcon icon={board.icon} color={board.color} className="size-4 text-current" />
           </span>
-          <span className="truncate">{board.name}</span>
+          <span className="flex-1 truncate">{board.name}</span>
+          {board.shared && (
+            <Users className="size-3.5 shrink-0 text-muted-foreground" aria-label="Shared with you" />
+          )}
         </NavLink>
       </div>
       <DragHandle
@@ -246,11 +266,75 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-foreground/80 transition-colors hover:bg-muted hover:text-foreground",
-        active && cn("font-medium text-foreground", activeClassName ?? "bg-muted"),
+        "flex min-h-10 items-center gap-3 rounded-xl px-3 py-1.5 text-[0.95rem] text-foreground/80 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+        active && cn("font-medium text-foreground", activeClassName ?? "bg-sidebar-accent"),
       )}
     >
       {children}
     </Link>
+  );
+}
+
+/** The app's mark: a rounded dark tile with a rounded square inside. */
+function Logo({ small = false }: { small?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-xl bg-foreground text-background",
+        small ? "size-7 rounded-lg" : "size-9",
+      )}
+    >
+      <span className={cn("rounded-md border-2 border-current", small ? "size-3.5" : "size-4")} />
+    </span>
+  );
+}
+
+const MENU_ITEM =
+  "flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-sm outline-none data-highlighted:bg-muted";
+
+/** The signed-in person (photo or letter, name, email); opens Settings and Log out. */
+function UserMenu({ user, onNavigate }: { user: SidebarUser; onNavigate: () => void }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  return (
+    <MenuPrimitive.Root>
+      <MenuPrimitive.Trigger
+        className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted"
+        aria-label={`Account menu for ${user.name}`}
+      >
+        <Avatar name={user.name} src={user.avatarUrl} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-medium">{user.name}</span>
+          {user.email && <span className="truncate text-xs text-muted-foreground">{user.email}</span>}
+        </span>
+        <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </MenuPrimitive.Trigger>
+      <MenuPrimitive.Portal>
+        <MenuPrimitive.Positioner side="top" sideOffset={6} align="start" className="z-50 outline-none">
+          <MenuPrimitive.Popup className="w-60 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+            <MenuPrimitive.Item
+              className={MENU_ITEM}
+              onClick={() => {
+                onNavigate();
+                router.push("/settings");
+              }}
+            >
+              <Settings className="size-4" aria-hidden="true" />
+              Settings
+            </MenuPrimitive.Item>
+            <MenuPrimitive.Separator className="my-1 h-px bg-border" />
+            <MenuPrimitive.Item
+              className={MENU_ITEM}
+              disabled={pending}
+              onClick={() => startTransition(() => logout())}
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+              Log out
+            </MenuPrimitive.Item>
+          </MenuPrimitive.Popup>
+        </MenuPrimitive.Positioner>
+      </MenuPrimitive.Portal>
+    </MenuPrimitive.Root>
   );
 }

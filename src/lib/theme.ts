@@ -19,7 +19,7 @@ export const themeSchema = z.object({
 });
 export type Theme = z.infer<typeof themeSchema>;
 
-export const DEFAULT_THEME: Theme = { mode: "system", accent: "slate" };
+export const DEFAULT_THEME: Theme = { mode: "system", accent: "indigo" };
 
 export const THEME_COOKIE = "cb_theme";
 

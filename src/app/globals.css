@@ -55,6 +55,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --shadow-panel: 0 1px 2px var(--shadow-faint), 0 6px 20px -8px var(--shadow-soft);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -71,37 +72,42 @@
  */
 :root {
   color-scheme: light dark;
-  --background: light-dark(oklch(1 0 0), oklch(0.145 0 0));
-  --foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
-  --card: light-dark(oklch(1 0 0), oklch(0.205 0 0));
-  --card-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
-  --popover: light-dark(oklch(1 0 0), oklch(0.205 0 0));
-  --popover-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
-  --primary: light-dark(oklch(0.205 0 0), oklch(0.922 0 0));
-  --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
-  --secondary: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-  --secondary-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
-  --muted: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-  --muted-foreground: light-dark(oklch(0.556 0 0), oklch(0.708 0 0));
-  --accent: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-  --accent-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
-  --destructive: light-dark(oklch(0.577 0.245 27.325), oklch(0.704 0.191 22.216));
-  --border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
-  --input: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%));
-  --ring: light-dark(oklch(0.708 0 0), oklch(0.556 0 0));
+  /* Light: a faint lavender-grey page, white panels, deep navy text.
+     Dark: a near-black navy page, panels one step lighter. */
+  --background: light-dark(oklch(0.982 0.004 286), oklch(0.155 0.014 276));
+  --foreground: light-dark(oklch(0.21 0.034 272), oklch(0.965 0.006 276));
+  --card: light-dark(oklch(1 0 0), oklch(0.2 0.017 276));
+  --card-foreground: var(--foreground);
+  --popover: light-dark(oklch(1 0 0), oklch(0.215 0.018 276));
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(oklch(0.21 0.034 272), oklch(0.93 0.008 276));
+  --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.2 0.017 276));
+  --secondary: light-dark(oklch(0.962 0.007 286), oklch(0.255 0.02 276));
+  --secondary-foreground: var(--foreground);
+  --muted: light-dark(oklch(0.962 0.007 286), oklch(0.255 0.02 276));
+  --muted-foreground: light-dark(oklch(0.52 0.028 270), oklch(0.71 0.022 274));
+  --accent: light-dark(oklch(0.955 0.012 286), oklch(0.27 0.024 276));
+  --accent-foreground: var(--foreground);
+  --destructive: light-dark(oklch(0.577 0.215 27.3), oklch(0.704 0.191 22.2));
+  --border: light-dark(oklch(0.925 0.008 286), oklch(1 0 0 / 9%));
+  --input: light-dark(oklch(0.91 0.01 286), oklch(1 0 0 / 13%));
+  --ring: light-dark(oklch(0.65 0.03 276), oklch(0.6 0.03 276));
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
-  --sidebar-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --radius: 0.75rem;
+  /* Soft panel shadow (light-dark() takes colours only, so the colours switch, not the shadow). */
+  --shadow-faint: light-dark(oklch(0.3 0.05 276 / 0.04), oklch(0 0 0 / 0.25));
+  --shadow-soft: light-dark(oklch(0.3 0.05 276 / 0.09), oklch(0 0 0 / 0.3));
+  --sidebar: light-dark(oklch(0.993 0.002 286), oklch(0.18 0.016 276));
+  --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
-  --sidebar-accent-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
-  --sidebar-border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
+  --sidebar-accent: light-dark(oklch(0.955 0.01 286), oklch(0.255 0.02 276));
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
 }
 
@@ -136,6 +142,9 @@
 }
 [data-accent]:not([data-accent="slate"]) {
   --ring: var(--primary);
+  /* Selected tabs, active nav and soft highlights take a tint of the accent. */
+  --accent: color-mix(in oklab, var(--primary) 10%, var(--card));
+  --sidebar-accent: var(--accent);
 }
 
 @layer base {
