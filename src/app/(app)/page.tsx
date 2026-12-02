@@ -1,91 +1,69 @@
-import { LayoutGrid, Plus } from "lucide-react";
-import Link from "next/link";
+import { Inbox } from "lucide-react";
 
-import { BoardIcon } from "@/components/board-icon";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { asPaletteColor, ICON_TILE, TILE_WASH } from "@/lib/palette-styles";
-import { cn } from "@/lib/utils";
+import { DEADLINE_FETCH_DAYS } from "@/lib/deadlines";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
-import { listBoards } from "@/server/services/boards";
+import { listBoardOverview } from "@/server/services/boards";
+import { cardsDueBy } from "@/server/services/cards";
 
-export default async function Home({ searchParams }: PageProps<"/">) {
+import { BoardsPanel } from "./_dashboard/boards-panel";
+import { DeadlinesPanel } from "./_dashboard/deadlines-panel";
+import { Panel } from "./_dashboard/panel";
+import { QuickCapture } from "./inbox/quick-capture";
+
+export const metadata = { title: "Dashboard · Creator Board" };
+
+/** At most this many due cards are loaded; the panel shows the most urgent ones. */
+const DUE_LIMIT = 50;
+
+/**
+ * The dashboard: the page after login. Everything comes from the same services
+ * as the rest of the app (row-level security applies). Layout: on wide screens a
+ * main column (Deadlines, Boards) and a side column (capture, and later Claude's
+ * activity and blocked cards); on phones one column, most urgent first.
+ */
+export default async function Dashboard({ searchParams }: PageProps<"/">) {
   await requireUser();
   const { password } = await searchParams;
   const db = await createSupabaseServerClient();
-  const [boards, cards] = await Promise.all([
-    listBoards(db),
-    // Only the board id of each active card: enough to count, nothing else is sent.
-    db.from("cards").select("board_id").is("archived_at", null).not("board_id", "is", null),
-  ]);
 
-  const counts = new Map<string, number>();
-  for (const card of cards.data ?? []) {
-    if (card.board_id) counts.set(card.board_id, (counts.get(card.board_id) ?? 0) + 1);
-  }
+  // A few days past the server's (UTC) date, so the viewer's own "today" never misses a card.
+  const [overview, due] = await Promise.all([listBoardOverview(db), cardsDueBy(db, DEADLINE_FETCH_DAYS, DUE_LIMIT)]);
 
   return (
-    <main className="flex flex-1 flex-col gap-6 p-4 md:p-8">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-8">
       {password === "changed" && (
         <Alert role="status" className="max-w-md">
           <AlertDescription>Your new password is saved.</AlertDescription>
         </Alert>
       )}
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Your boards</h1>
-        <p className="text-sm text-muted-foreground">Pick a board to continue where you left off.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        <p className="text-sm text-muted-foreground">What needs you today, across all your boards.</p>
       </div>
 
-      {!boards.ok ? (
+      {!overview.ok || !due.ok ? (
         <Alert variant="destructive">
-          <AlertDescription>{boards.error}</AlertDescription>
+          <AlertDescription>The dashboard could not be loaded. Try again.</AlertDescription>
         </Alert>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {boards.data.map((board) => {
-            const color = asPaletteColor(board.color);
-            const count = counts.get(board.id) ?? 0;
-            return (
-              <li key={board.id}>
-                <Link
-                  href={`/boards/${board.id}`}
-                  className={cn(
-                    "flex h-full items-center gap-4 rounded-2xl border bg-card bg-gradient-to-br to-transparent p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-                    color ? TILE_WASH[color] : "from-muted",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "flex size-12 shrink-0 items-center justify-center rounded-xl",
-                      color ? ICON_TILE[color] : "bg-muted",
-                    )}
-                  >
-                    <BoardIcon icon={board.icon} color={board.color} className="size-6 text-current" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{board.name}</span>
-                    <span className="text-sm text-muted-foreground">
-                      {count} {count === 1 ? "card" : "cards"}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-          <li>
-            <Link
-              href="/boards/new"
-              className="flex h-full min-h-22 items-center justify-center gap-2 rounded-2xl border border-dashed p-5 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        <div className="grid items-start gap-6 lg:grid-cols-3">
+          {/* Side column first in the code, so on phones capture comes first; on wide screens it moves right. */}
+          <div className="flex flex-col gap-6 lg:order-2">
+            <Panel
+              title="Capture an idea"
+              icon={Inbox}
+              link={{ href: "/inbox", label: `Inbox (${overview.data.inboxCount})` }}
             >
-              {boards.data.length === 0 ? (
-                <LayoutGrid className="size-5" aria-hidden="true" />
-              ) : (
-                <Plus className="size-5" aria-hidden="true" />
-              )}
-              New board
-            </Link>
-          </li>
-        </ul>
+              <QuickCapture placeholder="New idea…" />
+            </Panel>
+          </div>
+          <div className="flex flex-col gap-6 lg:order-1 lg:col-span-2">
+            <DeadlinesPanel cards={due.data} />
+            <BoardsPanel boards={overview.data.boards} />
+          </div>
+        </div>
       )}
     </main>
   );

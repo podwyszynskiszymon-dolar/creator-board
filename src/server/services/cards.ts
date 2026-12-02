@@ -277,14 +277,9 @@ export async function searchCards(
   } else if (filters.boardId !== undefined) {
     query = query.eq("board_id", filters.boardId);
   } else {
-    // All ACTIVE boards plus the inbox (cards of archived boards stay hidden, as in the app).
-    const { data, error } = await db.from("boards").select("id").is("archived_at", null);
-    if (error) return { ok: false, error: friendlyDbError(error) };
-    // Board ids come from the database (uuids), so they are safe inside this filter text.
-    query =
-      data.length === 0
-        ? query.is("board_id", null)
-        : query.or(`board_id.is.null,board_id.in.(${data.map((board) => board.id).join(",")})`);
+    const scope = await activeBoardsOrInbox(db);
+    if (!scope.ok) return scope;
+    query = scope.data === null ? query.is("board_id", null) : query.or(scope.data);
   }
   if (filters.columnId !== undefined) query = query.eq("column_id", filters.columnId);
   if (filters.priorities !== undefined) query = query.in("priority", filters.priorities);
@@ -319,6 +314,67 @@ export async function searchCards(
         },
       })),
     },
+  };
+}
+
+/**
+ * The filter "in the inbox, or on an ACTIVE board" (cards of archived boards stay
+ * hidden, as everywhere in the app), as PostgREST filter text for .or(); null when
+ * there are no active boards (then only the inbox counts).
+ */
+async function activeBoardsOrInbox(db: Db): Promise<Result<string | null>> {
+  const { data, error } = await db.from("boards").select("id").is("archived_at", null);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: true, data: null };
+  // Board ids come from the database (uuids), so they are safe inside this filter text.
+  return { ok: true, data: `board_id.is.null,board_id.in.(${data.map((board) => board.id).join(",")})` };
+}
+
+/** A card with a due date, for the dashboard's Deadlines panel. */
+export type DueCard = {
+  id: string;
+  title: string;
+  dueDate: string;
+  priority: Priority;
+  blocked: boolean;
+  board: Named | null;
+};
+
+/**
+ * Active cards due within `daysAhead` days of the server's date (UTC), overdue
+ * ones included, on active boards and in the inbox, earliest first. The caller
+ * decides what counts as "overdue" in the viewer's own time zone.
+ */
+export async function cardsDueBy(db: Db, daysAhead: number, limit: number): Promise<Result<DueCard[]>> {
+  const until = new Date(Date.now() + daysAhead * 86_400_000).toISOString().slice(0, 10);
+  const scope = await activeBoardsOrInbox(db);
+  if (!scope.ok) return scope;
+  let query = db
+    .from("cards")
+    .select("id, title, due_date, priority, blocked_reason, boards(id, name)")
+    .is("archived_at", null)
+    .not("due_date", "is", null)
+    .lte("due_date", until);
+  query = scope.data === null ? query.is("board_id", null) : query.or(scope.data);
+  const { data, error } = await query.order("due_date").order("priority", { ascending: false }).limit(limit);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+
+  return {
+    ok: true,
+    data: data.flatMap((card) =>
+      card.due_date
+        ? [
+            {
+              id: card.id,
+              title: card.title,
+              dueDate: card.due_date,
+              priority: card.priority,
+              blocked: card.blocked_reason !== null,
+              board: card.boards,
+            },
+          ]
+        : [],
+    ),
   };
 }
 

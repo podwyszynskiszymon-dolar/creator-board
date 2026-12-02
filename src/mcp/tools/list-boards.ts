@@ -13,7 +13,7 @@ const outputSchema = z.object({
       name: z.string(),
       color: z.string(),
       icon: z.string(),
-      columns: z.array(z.object({ id: z.string(), name: z.string(), cardCount: z.number() })),
+      columns: z.array(z.object({ id: z.string(), name: z.string(), color: z.string().nullable(), cardCount: z.number() })),
       tags: z.array(z.object({ id: z.string(), name: z.string(), color: z.string() })),
     }),
   ),

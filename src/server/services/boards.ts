@@ -45,7 +45,7 @@ export type BoardOverview = {
   name: string;
   color: string;
   icon: string;
-  columns: { id: string; name: string; cardCount: number }[];
+  columns: { id: string; name: string; color: string | null; cardCount: number }[];
   tags: { id: string; name: string; color: string }[];
 };
 
@@ -57,7 +57,7 @@ export async function listBoardOverview(db: Db): Promise<Result<{ boards: BoardO
   const [boards, inbox] = await Promise.all([
     db
       .from("boards")
-      .select("id, name, color, icon, board_columns(id, name, position, cards(count)), tags(id, name, color)")
+      .select("id, name, color, icon, board_columns(id, name, color, position, cards(count)), tags(id, name, color)")
       .is("archived_at", null)
       // Only active cards are counted.
       .is("board_columns.cards.archived_at", null)
@@ -80,6 +80,7 @@ export async function listBoardOverview(db: Db): Promise<Result<{ boards: BoardO
         columns: board.board_columns.map((column) => ({
           id: column.id,
           name: column.name,
+          color: column.color,
           cardCount: column.cards[0]?.count ?? 0,
         })),
         tags: board.tags,

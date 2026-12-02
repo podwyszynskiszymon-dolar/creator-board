@@ -12,7 +12,7 @@ import { createCardAction } from "../cards/actions";
  * Quick capture: type an idea, press Enter, done. The field stays focused and
  * empty, ready for the next one. Details can be added later in the card panel.
  */
-export function QuickCapture() {
+export function QuickCapture({ placeholder = "Capture an idea and press Enter…" }: { placeholder?: string }) {
   const { run, pending } = useQuickAction();
   const input = useRef<HTMLInputElement>(null);
 
@@ -33,7 +33,7 @@ export function QuickCapture() {
       <input
         ref={input}
         maxLength={200}
-        placeholder="Capture an idea and press Enter…"
+        placeholder={placeholder}
         aria-label="New inbox card title"
         className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-background px-4 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
       />

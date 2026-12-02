@@ -1,0 +1,136 @@
+import { LayoutGrid } from "lucide-react";
+import Link from "next/link";
+
+import { BoardIcon } from "@/components/board-icon";
+import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
+import type { PaletteColor } from "@/lib/schemas/boards";
+import { cn } from "@/lib/utils";
+import type { BoardOverview } from "@/server/services/boards";
+
+import { Panel, PanelEmpty } from "./panel";
+
+/**
+ * Every active board, with a thin bar split by column (coloured like the
+ * columns) showing where its cards sit. The last column counts as "done".
+ */
+export function BoardsPanel({ boards }: { boards: BoardOverview[] }) {
+  return (
+    <Panel title="Boards" icon={LayoutGrid} link={{ href: "/boards/new", label: "New board" }}>
+      {boards.length === 0 ? (
+        <PanelEmpty>
+          No boards yet.{" "}
+          <Link href="/boards/new" className="font-medium text-foreground underline underline-offset-4">
+            Create your first board
+          </Link>
+          .
+        </PanelEmpty>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {boards.map((board) => (
+            <li key={board.id}>
+              <BoardRow board={board} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function BoardRow({ board }: { board: BoardOverview }) {
+  const color = asPaletteColor(board.color);
+  const total = board.columns.reduce((sum, column) => sum + column.cardCount, 0);
+  const done = board.columns.at(-1)?.cardCount ?? 0;
+  // Read out by screen readers instead of the coloured bar.
+  const breakdown = board.columns.map((column) => `${column.name} ${column.cardCount}`).join(", ");
+
+  return (
+    <Link
+      href={`/boards/${board.id}`}
+      className="flex h-full flex-col gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <span className="flex items-center gap-3">
+        <span
+          className={cn(
+            "flex size-9 shrink-0 items-center justify-center rounded-lg",
+            color ? ICON_TILE[color] : "bg-muted",
+          )}
+        >
+          <BoardIcon icon={board.icon} color={board.color} className="size-4 text-current" />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-sm font-semibold">{board.name}</span>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {total} {total === 1 ? "card" : "cards"}
+            {total > 0 && ` · ${done} done`}
+          </span>
+        </span>
+      </span>
+      <ColumnBar
+        columns={board.columns}
+        total={total}
+        label={total === 0 ? "No cards yet" : `Cards per column: ${breakdown}`}
+      />
+    </Link>
+  );
+}
+
+/** Tailwind needs whole class names in the code, so each palette colour is written out. */
+const FILL: Record<PaletteColor, string> = {
+  slate: "fill-slate-500",
+  red: "fill-red-500",
+  orange: "fill-orange-500",
+  amber: "fill-amber-500",
+  green: "fill-green-600",
+  teal: "fill-teal-600",
+  blue: "fill-blue-500",
+  indigo: "fill-indigo-500",
+  violet: "fill-violet-500",
+  pink: "fill-pink-500",
+};
+
+/** Colours for columns that have none of their own, in column order (the last column is green). */
+const DEFAULT_ORDER: PaletteColor[] = ["slate", "blue", "amber", "violet", "teal", "pink"];
+
+/**
+ * The bar is an SVG on purpose: segment widths are SVG numbers, not inline CSS.
+ * The production Content-Security-Policy blocks style="" attributes in the HTML.
+ */
+function ColumnBar({ columns, total, label }: { columns: BoardOverview["columns"]; total: number; label: string }) {
+  let x = 0;
+  const last = columns.length - 1;
+  return (
+    <svg
+      role="img"
+      aria-label={label}
+      viewBox="0 0 100 8"
+      preserveAspectRatio="none"
+      className="h-2 w-full overflow-hidden rounded-full"
+    >
+      <rect width="100" height="8" className="fill-muted" />
+      {total > 0 &&
+        columns.map((column, index) => {
+          if (column.cardCount === 0) return null;
+          const width = (column.cardCount / total) * 100;
+          const start = x;
+          x += width;
+          // A column's own colour; otherwise a default by position, the last ("done") column green.
+          const color = asPaletteColor(column.color) ?? (index === last ? "green" : DEFAULT_ORDER[index % DEFAULT_ORDER.length]);
+          return (
+            <rect
+              key={column.id}
+              x={start}
+              width={width}
+              height="8"
+              // A thin gap between segments, the same width however wide the bar is drawn.
+              vectorEffect="non-scaling-stroke"
+              strokeWidth={2}
+              className={cn(color ? FILL[color] : "fill-muted-foreground/50", "stroke-card")}
+            >
+              <title>{`${column.name}: ${column.cardCount}`}</title>
+            </rect>
+          );
+        })}
+    </svg>
+  );
+}
