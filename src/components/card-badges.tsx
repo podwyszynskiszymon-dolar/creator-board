@@ -12,16 +12,16 @@ import { cn } from "@/lib/utils";
 /** Small colored labels used on card tiles and in the details panel. */
 
 const TAG_STYLE: Record<PaletteColor, string> = {
-  slate: "bg-slate-500/15 text-slate-700 dark:text-slate-300",
-  red: "bg-red-500/15 text-red-700 dark:text-red-300",
-  orange: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
-  amber: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
-  green: "bg-green-600/15 text-green-800 dark:text-green-300",
-  teal: "bg-teal-600/15 text-teal-800 dark:text-teal-300",
-  blue: "bg-blue-500/15 text-blue-700 dark:text-blue-300",
-  indigo: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
-  violet: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-  pink: "bg-pink-500/15 text-pink-700 dark:text-pink-300",
+  slate: "bg-pal-slate-soft text-pal-slate-text",
+  red: "bg-pal-red-soft text-pal-red-text",
+  orange: "bg-pal-orange-soft text-pal-orange-text",
+  amber: "bg-pal-amber-soft text-pal-amber-text",
+  green: "bg-pal-green-soft text-pal-green-text",
+  teal: "bg-pal-teal-soft text-pal-teal-text",
+  blue: "bg-pal-blue-soft text-pal-blue-text",
+  indigo: "bg-pal-indigo-soft text-pal-indigo-text",
+  violet: "bg-pal-violet-soft text-pal-violet-text",
+  pink: "bg-pal-pink-soft text-pal-pink-text",
 };
 
 export function TagChip({ name, color, className }: { name: string; color: string; className?: string }) {
@@ -34,9 +34,9 @@ export function TagChip({ name, color, className }: { name: string; color: strin
 }
 
 const PRIORITY_STYLE: Record<Exclude<Priority, "none">, string> = {
-  low: "bg-blue-500/15 text-blue-700 dark:text-blue-300",
-  medium: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
-  high: "bg-red-500/15 text-red-700 dark:text-red-300",
+  low: "bg-pal-blue-soft text-pal-blue-text",
+  medium: "bg-pal-amber-soft text-pal-amber-text",
+  high: "bg-pal-red-soft text-pal-red-text",
 };
 
 export function PriorityPill({ priority }: { priority: Priority }) {
@@ -50,7 +50,7 @@ export function PriorityPill({ priority }: { priority: Priority }) {
 
 export function BlockedBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-red-500/15 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:text-red-300">
+    <span className="inline-flex items-center gap-1 rounded bg-pal-red-soft px-1.5 py-0.5 text-xs font-medium text-pal-red-text">
       <AlertTriangle className="size-3" aria-hidden="true" /> Blocked
     </span>
   );
@@ -59,8 +59,8 @@ export function BlockedBadge() {
 // --- Due dates ----------------------------------------------------------------
 
 const DUE_STYLE: Record<DueState, string> = {
-  overdue: "bg-red-500/15 text-red-700 dark:text-red-300",
-  soon: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+  overdue: "bg-pal-red-soft text-pal-red-text",
+  soon: "bg-pal-amber-soft text-pal-amber-text",
   later: "bg-muted text-muted-foreground",
 };
 

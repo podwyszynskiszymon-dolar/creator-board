@@ -77,16 +77,16 @@ function BoardRow({ board }: { board: BoardOverview }) {
 
 /** Tailwind needs whole class names in the code, so each palette colour is written out. */
 const FILL: Record<PaletteColor, string> = {
-  slate: "fill-slate-500",
-  red: "fill-red-500",
-  orange: "fill-orange-500",
-  amber: "fill-amber-500",
-  green: "fill-green-600",
-  teal: "fill-teal-600",
-  blue: "fill-blue-500",
-  indigo: "fill-indigo-500",
-  violet: "fill-violet-500",
-  pink: "fill-pink-500",
+  slate: "fill-pal-slate",
+  red: "fill-pal-red",
+  orange: "fill-pal-orange",
+  amber: "fill-pal-amber",
+  green: "fill-pal-green",
+  teal: "fill-pal-teal",
+  blue: "fill-pal-blue",
+  indigo: "fill-pal-indigo",
+  violet: "fill-pal-violet",
+  pink: "fill-pal-pink",
 };
 
 /** Colours for columns that have none of their own, in column order (the last column is green). */

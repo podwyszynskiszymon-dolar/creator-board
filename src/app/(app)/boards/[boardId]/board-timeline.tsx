@@ -23,9 +23,9 @@ import { useBoardFilter } from "./use-board-filter";
 /** Left border colour by priority, like the card tiles. */
 const PRIORITY_EDGE = {
   none: "border-l-muted-foreground/30",
-  low: "border-l-blue-500",
-  medium: "border-l-amber-500",
-  high: "border-l-red-500",
+  low: "border-l-pal-blue/30",
+  medium: "border-l-pal-amber/30",
+  high: "border-l-pal-red/30",
 } as const;
 
 /**
@@ -201,7 +201,7 @@ export function BoardTimeline({
                   className={cn(
                     "text-sm font-semibold",
                     day < today
-                      ? "text-red-700 dark:text-red-300"
+                      ? "text-pal-red-text"
                       : day === today
                         ? "text-primary"
                         : "text-muted-foreground",
@@ -281,7 +281,7 @@ function TimelineCard({
         className={cn(
           "flex min-h-10 flex-col justify-center gap-0.5 rounded-lg border border-l-4 bg-card px-2 py-1.5 text-xs shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
           PRIORITY_EDGE[card.priority],
-          overdue && "bg-red-500/[0.06]",
+          overdue && "bg-pal-red-soft",
         )}
       >
         <span className="line-clamp-2 font-medium break-words">{card.title}</span>
@@ -289,7 +289,7 @@ function TimelineCard({
           <span className="flex flex-wrap items-center gap-1 text-muted-foreground">
             {columnName && <span>{columnName}</span>}
             <PriorityPill priority={card.priority} />
-            {card.blocked && <AlertTriangle className="size-3 text-red-600 dark:text-red-400" aria-label="Blocked" />}
+            {card.blocked && <AlertTriangle className="size-3 text-pal-red-text" aria-label="Blocked" />}
           </span>
         )}
       </Link>

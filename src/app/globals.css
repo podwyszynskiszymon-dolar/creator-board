@@ -22,8 +22,44 @@
 
 @theme inline {
   --color-background: var(--background);
+  --color-pal-slate: var(--pal-slate);
+  --color-pal-slate-soft: var(--pal-slate-soft);
+  --color-pal-slate-text: var(--pal-slate-text);
+  --color-pal-red: var(--pal-red);
+  --color-pal-red-soft: var(--pal-red-soft);
+  --color-pal-red-text: var(--pal-red-text);
+  --color-pal-orange: var(--pal-orange);
+  --color-pal-orange-soft: var(--pal-orange-soft);
+  --color-pal-orange-text: var(--pal-orange-text);
+  --color-pal-amber: var(--pal-amber);
+  --color-pal-amber-soft: var(--pal-amber-soft);
+  --color-pal-amber-text: var(--pal-amber-text);
+  --color-pal-green: var(--pal-green);
+  --color-pal-green-soft: var(--pal-green-soft);
+  --color-pal-green-text: var(--pal-green-text);
+  --color-pal-teal: var(--pal-teal);
+  --color-pal-teal-soft: var(--pal-teal-soft);
+  --color-pal-teal-text: var(--pal-teal-text);
+  --color-pal-blue: var(--pal-blue);
+  --color-pal-blue-soft: var(--pal-blue-soft);
+  --color-pal-blue-text: var(--pal-blue-text);
+  --color-pal-indigo: var(--pal-indigo);
+  --color-pal-indigo-soft: var(--pal-indigo-soft);
+  --color-pal-indigo-text: var(--pal-indigo-text);
+  --color-pal-violet: var(--pal-violet);
+  --color-pal-violet-soft: var(--pal-violet-soft);
+  --color-pal-violet-text: var(--pal-violet-text);
+  --color-pal-pink: var(--pal-pink);
+  --color-pal-pink-soft: var(--pal-pink-soft);
+  --color-pal-pink-text: var(--pal-pink-text);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -88,7 +124,7 @@
   --muted-foreground: light-dark(oklch(0.52 0.028 270), oklch(0.71 0.022 274));
   --accent: light-dark(oklch(0.955 0.012 286), oklch(0.27 0.024 276));
   --accent-foreground: var(--foreground);
-  --destructive: light-dark(oklch(0.577 0.215 27.3), oklch(0.704 0.191 22.2));
+  --destructive: light-dark(oklch(0.55 0.13 20), oklch(0.72 0.11 20));
   --border: light-dark(oklch(0.925 0.008 286), oklch(1 0 0 / 9%));
   --input: light-dark(oklch(0.91 0.01 286), oklch(1 0 0 / 13%));
   --ring: light-dark(oklch(0.65 0.03 276), oklch(0.6 0.03 276));
@@ -111,6 +147,53 @@
   --sidebar-ring: var(--ring);
 }
 
+/*
+ * The palette: ten muted colours with the same lightness and softness, so
+ * boards, tags, columns, priorities and status colours read as one family.
+ * Each has three strengths: the solid colour (dots, bars, edges), a soft tint
+ * (backgrounds) and a text colour that stays readable on that tint.
+ * The names match public.palette_color in the database.
+ */
+:root {
+  --pal-slate: light-dark(oklch(0.66 0.021 255), oklch(0.72 0.02 255));
+  --pal-slate-soft: light-dark(oklch(0.955 0.005 255), oklch(0.3 0.009 255));
+  --pal-slate-text: light-dark(oklch(0.46 0.019 255), oklch(0.86 0.014 255));
+  --pal-red: light-dark(oklch(0.66 0.085 20), oklch(0.72 0.08 20));
+  --pal-red-soft: light-dark(oklch(0.955 0.022 20), oklch(0.3 0.035 20));
+  --pal-red-text: light-dark(oklch(0.46 0.075 20), oklch(0.86 0.055 20));
+  --pal-orange: light-dark(oklch(0.66 0.081 48), oklch(0.72 0.076 48));
+  --pal-orange-soft: light-dark(oklch(0.955 0.021 48), oklch(0.3 0.033 48));
+  --pal-orange-text: light-dark(oklch(0.46 0.071 48), oklch(0.86 0.052 48));
+  --pal-amber: light-dark(oklch(0.66 0.077 82), oklch(0.72 0.072 82));
+  --pal-amber-soft: light-dark(oklch(0.955 0.02 82), oklch(0.3 0.032 82));
+  --pal-amber-text: light-dark(oklch(0.46 0.068 82), oklch(0.86 0.05 82));
+  --pal-green: light-dark(oklch(0.66 0.072 150), oklch(0.72 0.068 150));
+  --pal-green-soft: light-dark(oklch(0.955 0.019 150), oklch(0.3 0.03 150));
+  --pal-green-text: light-dark(oklch(0.46 0.064 150), oklch(0.86 0.047 150));
+  --pal-teal: light-dark(oklch(0.66 0.072 190), oklch(0.72 0.068 190));
+  --pal-teal-soft: light-dark(oklch(0.955 0.019 190), oklch(0.3 0.03 190));
+  --pal-teal-text: light-dark(oklch(0.46 0.064 190), oklch(0.86 0.047 190));
+  --pal-blue: light-dark(oklch(0.66 0.077 245), oklch(0.72 0.072 245));
+  --pal-blue-soft: light-dark(oklch(0.955 0.02 245), oklch(0.3 0.032 245));
+  --pal-blue-text: light-dark(oklch(0.46 0.068 245), oklch(0.86 0.05 245));
+  --pal-indigo: light-dark(oklch(0.66 0.085 277), oklch(0.72 0.08 277));
+  --pal-indigo-soft: light-dark(oklch(0.955 0.022 277), oklch(0.3 0.035 277));
+  --pal-indigo-text: light-dark(oklch(0.46 0.075 277), oklch(0.86 0.055 277));
+  --pal-violet: light-dark(oklch(0.66 0.081 303), oklch(0.72 0.076 303));
+  --pal-violet-soft: light-dark(oklch(0.955 0.021 303), oklch(0.3 0.033 303));
+  --pal-violet-text: light-dark(oklch(0.46 0.071 303), oklch(0.86 0.052 303));
+  --pal-pink: light-dark(oklch(0.66 0.077 355), oklch(0.72 0.072 355));
+  --pal-pink-soft: light-dark(oklch(0.955 0.02 355), oklch(0.3 0.032 355));
+  --pal-pink-text: light-dark(oklch(0.46 0.068 355), oklch(0.86 0.05 355));
+  /* Status colours come from the same family. */
+  --danger: var(--pal-red-text);
+  --danger-soft: var(--pal-red-soft);
+  --warning: var(--pal-amber-text);
+  --warning-soft: var(--pal-amber-soft);
+  --success: var(--pal-green-text);
+  --success-soft: var(--pal-green-soft);
+}
+
 [data-theme="light"] {
   color-scheme: light;
 }
@@ -123,22 +206,22 @@
 
 /*
  * Accent color: buttons, focus rings and highlights. "slate" keeps the
- * neutral default above. Light mode uses the 600 shade, dark mode the 400.
+ * neutral default above. Slightly muted, from the same family as the palette.
  */
 [data-accent="blue"] {
-  --primary: light-dark(oklch(0.546 0.245 262.881), oklch(0.707 0.165 254.624));
+  --primary: light-dark(oklch(0.53 0.13 250), oklch(0.74 0.1 250));
 }
 [data-accent="indigo"] {
-  --primary: light-dark(oklch(0.511 0.262 276.966), oklch(0.673 0.182 276.935));
+  --primary: light-dark(oklch(0.5 0.16 277), oklch(0.72 0.12 277));
 }
 [data-accent="violet"] {
-  --primary: light-dark(oklch(0.541 0.281 293.009), oklch(0.702 0.183 293.541));
+  --primary: light-dark(oklch(0.52 0.15 302), oklch(0.74 0.11 302));
 }
 [data-accent="teal"] {
-  --primary: light-dark(oklch(0.6 0.118 184.704), oklch(0.777 0.152 181.912));
+  --primary: light-dark(oklch(0.52 0.08 192), oklch(0.76 0.08 192));
 }
 [data-accent="pink"] {
-  --primary: light-dark(oklch(0.592 0.249 0.584), oklch(0.718 0.202 349.761));
+  --primary: light-dark(oklch(0.54 0.14 355), oklch(0.76 0.1 355));
 }
 [data-accent]:not([data-accent="slate"]) {
   --ring: var(--primary);

@@ -42,13 +42,13 @@ export function DeadlinesPanel({ cards }: { cards: DueCard[] }) {
 
 const TONE = {
   overdue: {
-    pill: "bg-red-500/10 text-red-700 dark:text-red-300",
-    row: "bg-red-500/[0.06] hover:bg-red-500/10",
+    pill: "bg-pal-red-soft text-pal-red-text",
+    row: "bg-pal-red-soft/60 hover:bg-pal-red-soft",
     icon: OctagonAlert,
   },
   soon: {
-    pill: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
-    row: "bg-amber-500/[0.06] hover:bg-amber-500/10",
+    pill: "bg-pal-amber-soft text-pal-amber-text",
+    row: "bg-pal-amber-soft/60 hover:bg-pal-amber-soft",
     icon: Clock,
   },
 } as const;

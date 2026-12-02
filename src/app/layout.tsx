@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
@@ -10,8 +10,9 @@ import "./globals.css";
 
 // next/font downloads these fonts at build time and serves them from our own
 // domain, so no request goes to Google when someone opens the app (privacy).
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Inter is a variable font: one file covers every weight (Next.js docs: "Fonts").
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -42,7 +43,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-theme={theme.mode}
       data-accent={theme.accent}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {/* Gives Base UI components the per-request nonce for any inline <style>/<script>. */}

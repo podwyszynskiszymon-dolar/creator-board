@@ -19,11 +19,11 @@ const MODES: { value: ThemeMode; label: string; Icon: typeof Sun }[] = [
 /** Literal class names so Tailwind includes them. */
 const SWATCH: Record<Accent, string> = {
   slate: "bg-neutral-800 dark:bg-neutral-200",
-  blue: "bg-blue-600 dark:bg-blue-400",
-  indigo: "bg-indigo-600 dark:bg-indigo-400",
-  violet: "bg-violet-600 dark:bg-violet-400",
-  teal: "bg-teal-600 dark:bg-teal-400",
-  pink: "bg-pink-600 dark:bg-pink-400",
+  blue: "bg-pal-blue",
+  indigo: "bg-pal-indigo",
+  violet: "bg-pal-violet",
+  teal: "bg-pal-teal",
+  pink: "bg-pal-pink",
 };
 
 const ACCENT_LABEL: Record<Accent, string> = {

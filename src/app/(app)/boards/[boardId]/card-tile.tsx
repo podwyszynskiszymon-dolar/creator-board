@@ -97,7 +97,7 @@ export function CardTile({
               <span
                 className={cn(
                   "inline-flex items-center gap-1",
-                  card.checklistDone === card.checklistTotal && "text-green-700 dark:text-green-400",
+                  card.checklistDone === card.checklistTotal && "text-pal-green-text",
                 )}
                 title="Checklist"
               >

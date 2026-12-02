@@ -26,7 +26,7 @@ export function BlockedPanel({ cards, total, className }: { cards: BlockedCard[]
                   className="flex min-h-12 flex-col gap-0.5 px-3 py-2 hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 >
                   <span className="truncate text-sm font-medium">{card.title}</span>
-                  <span className="line-clamp-2 text-xs break-words text-red-700 dark:text-red-400">{card.reason}</span>
+                  <span className="line-clamp-2 text-xs break-words text-pal-red-text">{card.reason}</span>
                   <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     {card.board ? (
                       <span className="truncate">{card.board.name}</span>

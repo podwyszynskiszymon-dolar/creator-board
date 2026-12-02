@@ -260,7 +260,7 @@ function Checklist({ card }: { card: CardSummary }) {
   if (card.checklistTotal === 0) return null;
   const complete = card.checklistDone === card.checklistTotal;
   return (
-    <span className={cn("inline-flex items-center gap-1 tabular-nums", complete && "text-green-700 dark:text-green-400")}>
+    <span className={cn("inline-flex items-center gap-1 tabular-nums", complete && "text-pal-green-text")}>
       <CheckSquare className="size-3" aria-hidden="true" />
       <span className="sr-only">Checklist </span>
       {card.checklistDone}/{card.checklistTotal}

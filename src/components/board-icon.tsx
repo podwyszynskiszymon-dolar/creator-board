@@ -82,29 +82,29 @@ const ICONS: Record<BoardIconName, LucideIcon> = {
  * color gets its literal class names here.
  */
 const TEXT_COLOR: Record<PaletteColor, string> = {
-  slate: "text-slate-500",
-  red: "text-red-500",
-  orange: "text-orange-500",
-  amber: "text-amber-500",
-  green: "text-green-600",
-  teal: "text-teal-600",
-  blue: "text-blue-500",
-  indigo: "text-indigo-500",
-  violet: "text-violet-500",
-  pink: "text-pink-500",
+  slate: "text-pal-slate-text",
+  red: "text-pal-red-text",
+  orange: "text-pal-orange-text",
+  amber: "text-pal-amber-text",
+  green: "text-pal-green-text",
+  teal: "text-pal-teal-text",
+  blue: "text-pal-blue-text",
+  indigo: "text-pal-indigo-text",
+  violet: "text-pal-violet-text",
+  pink: "text-pal-pink-text",
 };
 
 export const DOT_COLOR: Record<PaletteColor, string> = {
-  slate: "bg-slate-500",
-  red: "bg-red-500",
-  orange: "bg-orange-500",
-  amber: "bg-amber-500",
-  green: "bg-green-600",
-  teal: "bg-teal-600",
-  blue: "bg-blue-500",
-  indigo: "bg-indigo-500",
-  violet: "bg-violet-500",
-  pink: "bg-pink-500",
+  slate: "bg-pal-slate",
+  red: "bg-pal-red",
+  orange: "bg-pal-orange",
+  amber: "bg-pal-amber",
+  green: "bg-pal-green",
+  teal: "bg-pal-teal",
+  blue: "bg-pal-blue",
+  indigo: "bg-pal-indigo",
+  violet: "bg-pal-violet",
+  pink: "bg-pal-pink",
 };
 
 function isIconName(name: string): name is BoardIconName {

@@ -89,9 +89,9 @@ const PRIORITY_LABEL: Record<Priority, string> = {
 };
 const PRIORITY_DOT: Record<Priority, string> = {
   none: "bg-muted-foreground/40",
-  low: "bg-blue-500",
-  medium: "bg-amber-500",
-  high: "bg-red-500",
+  low: "bg-pal-blue",
+  medium: "bg-pal-amber",
+  high: "bg-pal-red",
 };
 
 /** Priority choices for the dropdown, with a colored dot each. */
@@ -480,14 +480,14 @@ export function CardPanel({
             when={readOnly}
             className={cn(
               "flex flex-col gap-2 rounded-xl border p-4",
-              card.blockedReason ? "border-red-500/25 bg-red-500/[0.06]" : "border-dashed",
+              card.blockedReason ? "border-pal-red/30 bg-pal-red-soft" : "border-dashed",
             )}
           >
             <label
               htmlFor="card-blocked"
               className={cn(
                 "flex items-center gap-2 text-sm font-medium",
-                card.blockedReason ? "text-red-700 dark:text-red-300" : "text-muted-foreground",
+                card.blockedReason ? "text-pal-red-text" : "text-muted-foreground",
               )}
             >
               <AlertTriangle className="size-4" aria-hidden="true" />
