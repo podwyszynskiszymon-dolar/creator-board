@@ -10,7 +10,8 @@ import { useToast } from "@/components/toast";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ROLE_LABEL, ROLES, type BoardRole, type MemberRole } from "@/lib/schemas/sharing";
+import { useI18n } from "@/i18n/client";
+import { ROLES, type BoardRole, type MemberRole } from "@/lib/schemas/sharing";
 import type { PendingInvite } from "@/server/services/invites";
 import type { Person } from "@/server/services/members";
 
@@ -22,7 +23,6 @@ import {
   signUpLinkAction,
 } from "../sharing-actions";
 
-const ROLE_OPTIONS = ROLES.map((role) => ({ value: role, label: ROLE_LABEL[role] }));
 
 /**
  * "Share": who is on this board. The owner invites people by email (editor or
@@ -44,6 +44,9 @@ export function ShareDialog({
   viewerId: string;
   viewerRole: BoardRole;
 }) {
+  const { t } = useI18n();
+  const ROLE_LABEL = t.share.roles;
+  const ROLE_OPTIONS = ROLES.map((value) => ({ value, label: ROLE_LABEL[value] }));
   const router = useRouter();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
@@ -99,7 +102,7 @@ export function ShareDialog({
       await navigator.clipboard.writeText(url);
       setCopied(true);
     } catch {
-      toast({ message: "Could not copy. Select the link and copy it by hand.", tone: "error" });
+      toast({ message: t.share.copyFailed, tone: "error" });
     }
   }
 
@@ -108,7 +111,7 @@ export function ShareDialog({
       <Dialog.Trigger
         render={
           <Button variant="outline">
-            <Share2 aria-hidden="true" /> Share
+            <Share2 aria-hidden="true" /> {t.share.share}
           </Button>
         }
       />
@@ -117,15 +120,15 @@ export function ShareDialog({
         <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 flex max-h-[90svh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-2xl border bg-background p-5 shadow-2xl outline-none md:p-6">
           <header className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <Dialog.Title className="text-lg font-semibold">Share “{boardName}”</Dialog.Title>
+              <Dialog.Title className="text-lg font-semibold">{t.share.title(boardName)}</Dialog.Title>
               <Dialog.Description className="text-sm text-muted-foreground">
                 {isOwner
-                  ? "Invite people by email. Editors can change cards, columns and tags; viewers can only look."
-                  : "The people on this board."}
+                  ? t.share.ownerText
+                  : t.share.memberText}
               </Dialog.Description>
             </div>
             <Dialog.Close
-              aria-label="Close"
+              aria-label={t.common.close}
               className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
             >
               <X className="size-5" aria-hidden="true" />
@@ -135,7 +138,7 @@ export function ShareDialog({
           {isOwner && (
             <form onSubmit={invite} className="flex flex-col gap-2 sm:flex-row">
               <label htmlFor="invite-email" className="sr-only">
-                Email address
+                {t.share.emailAddress}
               </label>
               <div className="relative flex-1">
                 <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -152,14 +155,14 @@ export function ShareDialog({
               <div className="sm:w-36">
                 <AppSelect
                   id="invite-role"
-                  ariaLabel="What they can do"
+                  ariaLabel={t.share.whatTheyCan}
                   defaultValue={role}
                   options={ROLE_OPTIONS}
                   onValueChange={(value) => setRole(value as MemberRole)}
                 />
               </div>
               <Button type="submit" disabled={pending || email.trim() === ""}>
-                Invite
+                {t.share.invite}
               </Button>
             </form>
           )}
@@ -167,31 +170,30 @@ export function ShareDialog({
           {link && (
             <div role="status" className="flex flex-col gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
               <p>
-                Invitation saved. If <span className="font-medium">{link.email}</span> already has an account, they will
-                find it on their Dashboard when they log in.
+                {t.share.savedBefore} <span className="font-medium">{link.email}</span> {t.share.savedAfter}
               </p>
               {link.url ? (
                 <>
-                  <p>Send them this one-time link to create their account (they choose a password):</p>
+                  <p>{t.share.sendLink}</p>
                   <div className="flex gap-2">
                     <Input
                       readOnly
                       value={link.url}
-                      aria-label="Sign-up link"
+                      aria-label={t.share.signUpLink}
                       className="font-mono text-xs"
                       onFocus={(e) => e.currentTarget.select()}
                     />
-                    <Button type="button" variant="outline" onClick={() => copy(link.url ?? "")} aria-label="Copy sign-up link">
+                    <Button type="button" variant="outline" onClick={() => copy(link.url ?? "")} aria-label={t.share.copySignUpLink}>
                       {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
                     </Button>
                   </div>
-                  <p className="text-xs text-muted-foreground">Anyone with this link can sign in as them, so send it only to them.</p>
+                  <p className="text-xs text-muted-foreground">{t.share.linkWarning}</p>
                 </>
               ) : link.existing ? (
-                <p className="text-muted-foreground">They already have an account: no link needed.</p>
+                <p className="text-muted-foreground">{t.share.alreadyHasAccount}</p>
               ) : (
                 <Button type="button" variant="outline" size="sm" className="self-start" disabled={pending} onClick={makeLink}>
-                  No account yet? Make a sign-up link
+                  {t.share.makeLink}
                 </Button>
               )}
             </div>
@@ -199,7 +201,7 @@ export function ShareDialog({
 
           <section aria-labelledby="people-heading" className="flex flex-col gap-2">
             <h3 id="people-heading" className="text-sm font-semibold">
-              People ({people.length})
+              {t.share.people(people.length)}
             </h3>
             <ul className="flex flex-col divide-y rounded-xl border">
               {people.map((person) => (
@@ -208,7 +210,7 @@ export function ShareDialog({
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-medium">
                       {person.name}
-                      {person.id === viewerId && <span className="text-muted-foreground"> (you)</span>}
+                      {person.id === viewerId && <span className="text-muted-foreground">{t.share.youSuffix}</span>}
                     </span>
                     {person.email && <span className="truncate text-xs text-muted-foreground">{person.email}</span>}
                   </span>
@@ -218,11 +220,11 @@ export function ShareDialog({
                     <div className="w-32">
                       <AppSelect
                         id={`role-${person.id}`}
-                        ariaLabel={`Role of ${person.name}`}
+                        ariaLabel={t.share.roleOf(person.name)}
                         defaultValue={person.role}
                         options={ROLE_OPTIONS}
                         onValueChange={(value) =>
-                          run(() => changeRoleAction(boardId, person.id, value), `${person.name}: ${ROLE_LABEL[value as MemberRole]}.`)
+                          run(() => changeRoleAction(boardId, person.id, value), t.share.roleChanged(person.name, ROLE_LABEL[value as MemberRole]))
                         }
                       />
                     </div>
@@ -231,9 +233,9 @@ export function ShareDialog({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Remove ${person.name} from this board`}
+                      aria-label={t.share.removeFrom(person.name)}
                       disabled={pending}
-                      onClick={() => run(() => removeMemberAction(boardId, person.id), `${person.name} removed.`)}
+                      onClick={() => run(() => removeMemberAction(boardId, person.id), t.share.removed(person.name))}
                     >
                       <UserMinus aria-hidden="true" />
                     </Button>
@@ -246,7 +248,7 @@ export function ShareDialog({
           {isOwner && invites.length > 0 && (
             <section aria-labelledby="invites-heading" className="flex flex-col gap-2">
               <h3 id="invites-heading" className="text-sm font-semibold">
-                Waiting for an answer ({invites.length})
+                {t.share.waiting(invites.length)}
               </h3>
               <ul className="flex flex-col divide-y rounded-xl border">
                 {invites.map((invite) => (
@@ -257,9 +259,9 @@ export function ShareDialog({
                       variant="ghost"
                       size="sm"
                       disabled={pending}
-                      onClick={() => run(() => revokeInviteAction(invite.id), `Invitation to ${invite.email} withdrawn.`)}
+                      onClick={() => run(() => revokeInviteAction(invite.id), t.share.withdrawn(invite.email))}
                     >
-                      Withdraw
+                      {t.share.withdraw}
                     </Button>
                   </li>
                 ))}
@@ -273,10 +275,10 @@ export function ShareDialog({
               className="self-start text-destructive"
               disabled={pending}
               onClick={() =>
-                run(() => removeMemberAction(boardId, viewerId), `You left “${boardName}”.`, () => router.push("/"))
+                run(() => removeMemberAction(boardId, viewerId), t.share.left(boardName), () => router.push("/"))
               }
             >
-              <LogOut aria-hidden="true" /> Leave this board
+              <LogOut aria-hidden="true" /> {t.share.leave}
             </Button>
           )}
         </Dialog.Popup>

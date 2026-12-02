@@ -9,6 +9,7 @@ import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
 import { parseBoardFilters, toSearchParams } from "@/lib/board-filters";
 import { parseBoardView } from "@/lib/board-view";
 import { idSchema } from "@/lib/schemas/boards";
+import { getI18n } from "@/i18n/server";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { getBoard } from "@/server/services/boards";
@@ -32,6 +33,7 @@ const CARD_ACTIVITY = 20;
 
 export default async function BoardPage({ params, searchParams }: PageProps<"/boards/[boardId]">) {
   const user = await requireUser();
+  const { t } = await getI18n();
   const { boardId } = await params;
   const query = await searchParams;
   const { card: cardParam, new: newParam } = query;
@@ -115,7 +117,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
           iconNode={<BoardIcon icon={board.icon} color={board.color} className="size-6 text-current" />}
           tile={boardColor ? ICON_TILE[boardColor] : "bg-muted"}
           title={board.name}
-          subtitle={`${cardCount} ${cardCount === 1 ? "card" : "cards"} · ${board.columns.length} columns${role === "owner" ? "" : role === "editor" ? " · shared with you (can edit)" : " · shared with you (view only)"}`}
+          subtitle={`${t.plural.cards(cardCount)} · ${t.plural.columns(board.columns.length)}${role === "owner" ? "" : ` · ${role === "editor" ? t.board.sharedCanEdit : t.board.sharedViewOnly}`}`}
           actions={
             <>
               {boardPeople.length > 1 && <MemberStack people={boardPeople} />}
@@ -134,7 +136,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
                   className="inline-flex h-10 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-medium shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <Settings2 className="size-4" aria-hidden="true" />
-                  Board settings
+                  {t.board.settings}
                 </Link>
               )}
             </>

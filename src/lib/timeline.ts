@@ -40,12 +40,17 @@ export function timelineDays(dueDates: string[], today: string): string[] {
   return Array.from({ length: weeks * 7 }, (_, index) => addDays(start, index));
 }
 
-/** "1 Dec" */
-export function shortDate(day: string): string {
-  return new Date(toTime(day)).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+/** True on Mondays (where a new week starts in the grid). */
+export function isMonday(day: string): boolean {
+  return new Date(toTime(day)).getUTCDay() === 1;
 }
 
-/** "Mon" */
-export function weekdayName(day: string): string {
-  return new Date(toTime(day)).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+/** "1 Dec" (or "1 gru"), in an Intl locale such as "en-GB" or "pl-PL". */
+export function shortDate(day: string, intlLocale = "en-GB"): string {
+  return new Date(toTime(day)).toLocaleDateString(intlLocale, { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/** "Mon" (or "pon."), in an Intl locale. */
+export function weekdayName(day: string, intlLocale = "en-GB"): string {
+  return new Date(toTime(day)).toLocaleDateString(intlLocale, { weekday: "short", timeZone: "UTC" });
 }

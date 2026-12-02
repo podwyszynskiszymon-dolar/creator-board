@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight, Download, FileText, Loader2, Paperclip, Plus
 import { useState, useTransition, type ChangeEvent } from "react";
 
 import { useToast } from "@/components/toast";
+import { useI18n } from "@/i18n/client";
 import { Button } from "@/components/ui/button";
 import { createSupabaseBrowserClient } from "@/lib/browser-client";
 import { checkPhotoFile, PhotoError, resizePhoto } from "@/lib/resize-photo";
@@ -38,6 +39,7 @@ async function looksLikePdf(file: File): Promise<boolean> {
  * downloaded). Up to 5 together. Removing one is permanent, so it asks first.
  */
 export function CardAttachments({ cardId, photos, files }: { cardId: string; photos: CardPhoto[]; files: CardFile[] }) {
+  const { t } = useI18n();
   const toast = useToast();
   const [uploading, startUpload] = useTransition();
   const [viewing, setViewing] = useState<number | null>(null);
@@ -70,7 +72,7 @@ export function CardAttachments({ cardId, photos, files }: { cardId: string; pho
       <div className="flex items-center gap-2">
         <h3 id="attachments-heading" className="flex flex-1 items-center gap-2 text-sm font-semibold">
           <Paperclip className="size-4 text-muted-foreground" aria-hidden="true" />
-          Attachments
+          {t.card.attachments}
           <span className="rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground tabular-nums">
             {count}/{MAX_ATTACHMENTS_PER_CARD}
           </span>
@@ -84,7 +86,7 @@ export function CardAttachments({ cardId, photos, files }: { cardId: string; pho
             )}
           >
             {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
-            {uploading ? "Uploading…" : "Add attachment"}
+            {uploading ? t.card.uploading : t.card.addAttachment}
             <input
               type="file"
               accept={[...PHOTO_INPUT_TYPES, "application/pdf"].join(",")}
@@ -102,13 +104,13 @@ export function CardAttachments({ cardId, photos, files }: { cardId: string; pho
             <AttachmentRow
               key={photo.id}
               id={photo.id}
-              name={index === 0 ? `Photo ${index + 1} (cover)` : `Photo ${index + 1}`}
-              detail="WebP · location data removed"
+              name={index === 0 ? t.card.photoCover(index + 1) : t.card.photo(index + 1)}
+              detail={t.card.photoDetail}
               preview={
                 <button
                   type="button"
                   onClick={() => setViewing(index)}
-                  aria-label={`Open photo ${index + 1}`}
+                  aria-label={t.card.openPhoto(index + 1)}
                   className="group block h-16 w-24 shrink-0 overflow-hidden rounded-lg border bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <img src={photo.thumbUrl} alt="" className="size-full object-cover transition-transform group-hover:scale-105 motion-reduce:transition-none" />
@@ -133,7 +135,7 @@ export function CardAttachments({ cardId, photos, files }: { cardId: string; pho
         </ul>
       )}
       <p className="text-xs text-muted-foreground">
-        Photos (JPEG, PNG or WebP up to 5 MB, location data removed) or PDFs up to 10 MB. PDFs are downloaded, never opened here.
+        {t.card.attachmentsHint}
       </p>
 
       {viewing !== null && photos[viewing] && (
@@ -157,6 +159,7 @@ function AttachmentRow({
   preview: React.ReactNode;
   downloadUrl?: string;
 }) {
+  const { t } = useI18n();
   const toast = useToast();
   const [removing, startRemove] = useTransition();
   const [confirm, setConfirm] = useState(false);
@@ -164,7 +167,7 @@ function AttachmentRow({
   function remove() {
     startRemove(async () => {
       const result = await deletePhotoAction(id);
-      toast(result.error ? { message: result.error, tone: "error" } : { message: `"${name}" removed.`, tone: "default" });
+      toast(result.error ? { message: result.error, tone: "error" } : { message: t.card.attachmentRemoved(name), tone: "default" });
     });
   }
 
@@ -178,11 +181,11 @@ function AttachmentRow({
       <span className="flex items-center gap-1">
         {confirm ? (
           <>
-            <Button variant="destructive" size="sm" disabled={removing} onClick={remove} aria-label={`Yes, remove ${name} forever`}>
-              Remove forever
+            <Button variant="destructive" size="sm" disabled={removing} onClick={remove} aria-label={t.card.yesRemoveLabel(name)}>
+              {t.card.removeForever}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setConfirm(false)}>
-              Cancel
+              {t.common.cancel}
             </Button>
           </>
         ) : (
@@ -192,7 +195,7 @@ function AttachmentRow({
               <a
                 href={downloadUrl}
                 rel="noopener noreferrer"
-                aria-label={`Download ${name}`}
+                aria-label={t.card.download(name)}
                 className="flex size-10 items-center justify-center rounded-lg border text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Download className="size-4" aria-hidden="true" />
@@ -201,7 +204,7 @@ function AttachmentRow({
             <button
               type="button"
               onClick={() => setConfirm(true)}
-              aria-label={`Remove ${name}`}
+              aria-label={t.card.removeName(name)}
               className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
             >
               <Trash2 className="size-4" aria-hidden="true" />
@@ -274,6 +277,7 @@ function PhotoViewer({
   onIndex: (index: number) => void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const toast = useToast();
   const [removing, startRemove] = useTransition();
   const [confirm, setConfirm] = useState(false);
@@ -316,25 +320,25 @@ function PhotoViewer({
         >
           <header className="flex items-center gap-2 px-4 py-3 text-white">
             <Dialog.Title className="flex-1 text-sm">
-              Photo {index + 1} of {photos.length}
-              {index === 0 && " · cover"}
+              {t.card.photoOf(index + 1, photos.length)}
+              {index === 0 && t.card.coverSuffix}
             </Dialog.Title>
             {confirm ? (
               <>
                 <Button variant="destructive" size="sm" disabled={removing} onClick={remove}>
-                  Yes, remove forever
+                  {t.card.yesRemoveForever}
                 </Button>
                 <Button variant="ghost" size="sm" className="text-white hover:bg-white/10" onClick={() => setConfirm(false)}>
-                  Cancel
+                  {t.common.cancel}
                 </Button>
               </>
             ) : (
               <Button variant="ghost" size="sm" className="text-white hover:bg-white/10" onClick={() => setConfirm(true)}>
-                <Trash2 aria-hidden="true" /> Remove…
+                <Trash2 aria-hidden="true" /> {t.card.removeMenu}
               </Button>
             )}
             <Dialog.Close
-              aria-label="Close photo"
+              aria-label={t.card.closePhoto}
               className="flex size-10 items-center justify-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
             >
               <X className="size-5" aria-hidden="true" />
@@ -343,17 +347,17 @@ function PhotoViewer({
           <div className="relative flex min-h-0 flex-1 items-center justify-center p-4 pt-0">
             <img
               src={photo.url}
-              alt={`Photo ${index + 1}`}
+              alt={t.card.photo(index + 1)}
               width={photo.width}
               height={photo.height}
               className="max-h-full max-w-full rounded-md object-contain"
             />
             {photos.length > 1 && (
               <>
-                <button type="button" aria-label="Previous photo" onClick={() => go(-1)} className={cn(navButton, "left-3")}>
+                <button type="button" aria-label={t.card.previousPhoto} onClick={() => go(-1)} className={cn(navButton, "left-3")}>
                   <ChevronLeft className="size-5" aria-hidden="true" />
                 </button>
-                <button type="button" aria-label="Next photo" onClick={() => go(1)} className={cn(navButton, "right-3")}>
+                <button type="button" aria-label={t.card.nextPhoto} onClick={() => go(1)} className={cn(navButton, "right-3")}>
                   <ChevronRight className="size-5" aria-hidden="true" />
                 </button>
               </>

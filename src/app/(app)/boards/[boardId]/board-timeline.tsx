@@ -7,8 +7,10 @@ import { useMemo } from "react";
 
 import { DOT_COLOR } from "@/components/board-icon";
 import { PriorityPill } from "@/components/card-badges";
+import { useI18n } from "@/i18n/client";
+import { INTL_LOCALE } from "@/i18n/locales";
 import { asPaletteColor } from "@/lib/palette-styles";
-import { shortDate, timelineDays, weekdayName } from "@/lib/timeline";
+import { isMonday, shortDate as shortDateIn, timelineDays, weekdayName as weekdayNameIn } from "@/lib/timeline";
 import { hrefWith } from "@/lib/url-params";
 import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
@@ -45,6 +47,9 @@ export function BoardTimeline({
   tags: TagInfo[];
   textMatchIds: string[] | null;
 }) {
+  const { t, locale } = useI18n();
+  const shortDate = (day: string) => shortDateIn(day, INTL_LOCALE[locale]);
+  const weekdayName = (day: string) => weekdayNameIn(day, INTL_LOCALE[locale]);
   const pathname = usePathname();
   const today = useToday();
   const { searchParams, filters, visibleIds } = useBoardFilter(cards, textMatchIds);
@@ -94,13 +99,13 @@ export function BoardTimeline({
       />
 
       {today === null ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">Checking dates…</p>
+        <p className="py-10 text-center text-sm text-muted-foreground">{t.dashboard.checkingDates}</p>
       ) : (
         <>
           {/* Wide screens: the grid. */}
           <div className="hidden overflow-x-auto rounded-2xl border bg-card shadow-panel lg:block">
             <table className="border-separate border-spacing-0 text-sm">
-              <caption className="sr-only">Cards by due date, one row per column</caption>
+              <caption className="sr-only">{t.board.timelineCaption}</caption>
               <thead>
                 <tr>
                   <th
@@ -108,7 +113,7 @@ export function BoardTimeline({
                     rowSpan={2}
                     className="sticky left-0 z-10 w-40 min-w-40 border-r border-b bg-card px-4 text-left font-medium"
                   >
-                    Column
+                    {t.board.sort.column}
                   </th>
                   {weeks.map((week) => (
                     <th
@@ -117,7 +122,7 @@ export function BoardTimeline({
                       colSpan={7}
                       className="border-b border-l px-3 py-2 text-left text-xs font-medium text-muted-foreground"
                     >
-                      Week of {shortDate(week[0] ?? "")}
+                      {t.board.weekOf(shortDate(week[0] ?? ""))}
                     </th>
                   ))}
                 </tr>
@@ -128,13 +133,13 @@ export function BoardTimeline({
                       scope="col"
                       className={cn(
                         "w-28 min-w-28 border-b px-2 py-1.5 text-left text-xs font-normal text-muted-foreground",
-                        weekdayName(day) === "Mon" && "border-l",
+                        isMonday(day) && "border-l",
                         day === today && "bg-primary/10 font-semibold text-primary",
                       )}
                     >
                       <span className="block">{weekdayName(day)}</span>
                       <span className="block">{shortDate(day)}</span>
-                      {day === today && <span className="sr-only"> (today)</span>}
+                      {day === today && <span className="sr-only">{t.board.todaySr}</span>}
                     </th>
                   ))}
                 </tr>
@@ -167,7 +172,7 @@ export function BoardTimeline({
                             key={day}
                             className={cn(
                               "border-b p-1 align-top",
-                              weekdayName(day) === "Mon" && "border-l",
+                              isMonday(day) && "border-l",
                               day === today && "bg-primary/5",
                             )}
                           >
@@ -193,7 +198,7 @@ export function BoardTimeline({
 
           {/* Phones and tablets: a list grouped by date. */}
           <div className="flex flex-col gap-4 lg:hidden">
-            {byDate.length === 0 && <p className="text-sm text-muted-foreground">No cards with a due date.</p>}
+            {byDate.length === 0 && <p className="text-sm text-muted-foreground">{t.board.noDatedCards}</p>}
             {byDate.map(([day, group]) => (
               <section key={day} aria-labelledby={`due-${day}`} className="flex flex-col gap-2">
                 <h3
@@ -208,7 +213,7 @@ export function BoardTimeline({
                   )}
                 >
                   {weekdayName(day)} {shortDate(day)}
-                  {day === today ? " · Today" : day < today ? " · Overdue" : ""}
+                  {day === today ? t.board.todaySuffix : day < today ? t.board.overdueSuffix : ""}
                 </h3>
                 <div className="flex flex-col gap-1.5">
                   {group.map((card) => (
@@ -227,18 +232,15 @@ export function BoardTimeline({
 
           {(earlier.length > 0 || later.length > 0) && (
             <p className="hidden text-xs text-muted-foreground lg:block">
-              {earlier.length > 0 &&
-                `${earlier.length} older ${earlier.length === 1 ? "card is" : "cards are"} before this range. `}
-              {later.length > 0 &&
-                `${later.length} ${later.length === 1 ? "card is" : "cards are"} due after this range.`}{" "}
-              Switch to the List view to see them.
+              {earlier.length > 0 && t.board.olderBefore(earlier.length)}
+              {later.length > 0 && t.board.laterAfter(later.length)} {t.board.switchToList}
             </p>
           )}
 
           {undated.length > 0 && (
             <section aria-labelledby="no-due-date" className="flex flex-col gap-2">
               <h3 id="no-due-date" className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-                <CalendarOff className="size-4" aria-hidden="true" /> No due date ({undated.length})
+                <CalendarOff className="size-4" aria-hidden="true" /> {t.board.noDueDate(undated.length)}
               </h3>
               <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
                 {undated.map((card) => (
@@ -271,6 +273,7 @@ function TimelineCard({
   overdue: boolean;
   columnName?: string | undefined;
 }) {
+  const { t } = useI18n();
   // The wrapper carries data-card-id, so the panel can give focus back to this link when it closes.
   return (
     <div data-card-id={card.id}>
@@ -289,7 +292,7 @@ function TimelineCard({
           <span className="flex flex-wrap items-center gap-1 text-muted-foreground">
             {columnName && <span>{columnName}</span>}
             <PriorityPill priority={card.priority} />
-            {card.blocked && <AlertTriangle className="size-3 text-pal-red-text" aria-label="Blocked" />}
+            {card.blocked && <AlertTriangle className="size-3 text-pal-red-text" aria-label={t.badges.blocked} />}
           </span>
         )}
       </Link>

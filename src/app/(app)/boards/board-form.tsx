@@ -6,6 +6,7 @@ import { BoardIcon, DOT_COLOR } from "@/components/board-icon";
 import { FormField } from "@/components/form-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/client";
 import { BOARD_ICONS, boardNameSchema, PALETTE } from "@/lib/schemas/boards";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,7 @@ const FOCUS = "has-focus-visible:outline-2 has-focus-visible:outline-ring";
 
 /** Name, color and icon of a board. Used by "New board" and "Board settings". */
 export function BoardForm({ action, submitLabel, defaults }: BoardFormProps) {
+  const { t, msg } = useI18n();
   const [state, formAction, pending] = useActionState(action, { error: null });
   const [nameError, setNameError] = useState<string | undefined>();
 
@@ -41,7 +43,7 @@ export function BoardForm({ action, submitLabel, defaults }: BoardFormProps) {
 
       <FormField
         name="name"
-        label="Name"
+        label={t.boardSettings.name}
         defaultValue={defaults?.name}
         maxLength={60}
         required
@@ -53,7 +55,7 @@ export function BoardForm({ action, submitLabel, defaults }: BoardFormProps) {
         <div className="flex flex-col gap-1.5">
           <FormField
             name="key"
-            label="Card ID prefix"
+            label={t.boardSettings.keyLabel}
             defaultValue={defaults.key}
             maxLength={5}
             autoComplete="off"
@@ -61,13 +63,13 @@ export function BoardForm({ action, submitLabel, defaults }: BoardFormProps) {
             aria-describedby="key-help"
           />
           <p id="key-help" className="text-xs text-muted-foreground">
-            2 to 5 letters. Cards on this board are numbered {defaults.key}-001, {defaults.key}-002…
+            {t.boardSettings.keyHelp(defaults.key)}
           </p>
         </div>
       )}
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Color</legend>
+        <legend className="mb-2 text-sm font-medium">{t.boardSettings.color}</legend>
         <div className="flex flex-wrap gap-3">
           {PALETTE.map((color) => (
             <label key={color} className={cn("cursor-pointer rounded-full", PICKED, FOCUS)}>
@@ -79,14 +81,14 @@ export function BoardForm({ action, submitLabel, defaults }: BoardFormProps) {
                 className="sr-only"
               />
               <span className={cn("block size-7 rounded-full", DOT_COLOR[color])} aria-hidden="true" />
-              <span className="sr-only">{color}</span>
+              <span className="sr-only">{t.colors[color]}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Icon</legend>
+        <legend className="mb-2 text-sm font-medium">{t.boardSettings.icon}</legend>
         <div className="grid grid-cols-8 gap-2">
           {BOARD_ICONS.map((icon) => (
             <label
@@ -110,17 +112,17 @@ export function BoardForm({ action, submitLabel, defaults }: BoardFormProps) {
 
       {state.error && (
         <Alert variant="destructive" role="alert">
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription>{msg(state.error)}</AlertDescription>
         </Alert>
       )}
       {state.saved && (
         <Alert role="status">
-          <AlertDescription>Saved.</AlertDescription>
+          <AlertDescription>{t.common.saved}</AlertDescription>
         </Alert>
       )}
 
       <Button type="submit" disabled={pending} className="self-start">
-        {pending ? "Saving…" : submitLabel}
+        {pending ? t.common.saving : submitLabel}
       </Button>
     </form>
   );

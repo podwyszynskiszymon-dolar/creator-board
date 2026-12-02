@@ -20,6 +20,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -46,6 +47,7 @@ type SortableAreaProps = {
 };
 
 export function SortableArea({ id, ids, direction, itemLabel, onReorder, nameOf, children }: SortableAreaProps) {
+  const { t } = useI18n();
   const sensors = useSensors(
     // A few pixels of movement before dragging starts, so a click stays a click.
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -59,7 +61,7 @@ export function SortableArea({ id, ids, direction, itemLabel, onReorder, nameOf,
   }
 
   const position = (overId: string | number | undefined) =>
-    overId === undefined ? "" : `position ${ids.indexOf(String(overId)) + 1} of ${ids.length}`;
+    overId === undefined ? "" : t.board.position(ids.indexOf(String(overId)) + 1, ids.length);
 
   return (
     <DndContext
@@ -69,15 +71,15 @@ export function SortableArea({ id, ids, direction, itemLabel, onReorder, nameOf,
       onDragEnd={handleDragEnd}
       accessibility={{
         screenReaderInstructions: {
-          draggable: `To move a ${itemLabel}, press Space, use the arrow keys, then press Space again to drop it, or Escape to cancel.`,
+          draggable: t.board.sortInstructions,
         },
         announcements: {
-          onDragStart: ({ active }) => `Picked up ${itemLabel} ${nameOf(String(active.id))}.`,
+          onDragStart: ({ active }) => t.board.pickedUp(itemLabel, nameOf(String(active.id))),
           onDragOver: ({ active, over }) =>
-            over ? `${nameOf(String(active.id))} is now at ${position(over.id)}.` : undefined,
+            over ? t.board.nowAt(nameOf(String(active.id)), position(over.id)) : undefined,
           onDragEnd: ({ active, over }) =>
-            over ? `Dropped ${nameOf(String(active.id))} at ${position(over.id)}.` : `Dropped ${nameOf(String(active.id))}.`,
-          onDragCancel: ({ active }) => `Cancelled. ${nameOf(String(active.id))} was not moved.`,
+            over ? t.board.droppedAt(nameOf(String(active.id)), position(over.id)) : t.board.dropped(nameOf(String(active.id))),
+          onDragCancel: ({ active }) => t.board.cancelled(nameOf(String(active.id))),
         },
       }}
     >

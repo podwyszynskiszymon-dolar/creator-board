@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 
 import { boardJson, boardMarkdown, parseExportFormat } from "@/lib/item-export";
 import { idSchema } from "@/lib/schemas/boards";
+import { getLocale } from "@/i18n/server";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { downloadResponse, notFoundResponse } from "@/server/export-response";
@@ -29,6 +30,6 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/boards/[boar
 
   const exportedAt = new Date().toISOString();
   const body =
-    format === "json" ? JSON.stringify(boardJson(result.data, exportedAt), null, 2) : boardMarkdown(result.data, exportedAt);
+    format === "json" ? JSON.stringify(boardJson(result.data, exportedAt), null, 2) : boardMarkdown(result.data, exportedAt, await getLocale());
   return downloadResponse(body, result.data.name, exportedAt, format);
 }

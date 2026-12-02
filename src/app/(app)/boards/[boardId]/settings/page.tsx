@@ -25,6 +25,7 @@ export async function generateMetadata() {
 
 export default async function BoardSettingsPage({ params }: PageProps<"/boards/[boardId]/settings">) {
   const user = await requireUser();
+  const { t } = await getI18n();
   const id = idSchema.safeParse((await params).boardId);
   if (!id.success) notFound();
 
@@ -43,24 +44,24 @@ export default async function BoardSettingsPage({ params }: PageProps<"/boards/[
         href={`/boards/${board.data.id}`}
         className="self-start text-sm text-muted-foreground underline-offset-4 hover:underline"
       >
-        ← Back to {board.data.name}
+        {t.boardSettings.backTo(board.data.name)}
       </Link>
-      <PageHeader icon={Settings2} title="Board settings" subtitle={board.data.name} />
+      <PageHeader icon={Settings2} title={t.board.settings} subtitle={board.data.name} />
       <Card>
         <CardHeader>
-          <CardTitle>Name, colour and icon</CardTitle>
+          <CardTitle>{t.boardSettings.nameColourIcon}</CardTitle>
         </CardHeader>
         <CardContent>
           <BoardForm
             action={updateBoardAction}
-            submitLabel="Save changes"
+            submitLabel={t.boardSettings.saveChanges}
             defaults={{ id: board.data.id, name: board.data.name, color: board.data.color, icon: board.data.icon, key: board.data.key }}
           />
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Columns</CardTitle>
+          <CardTitle>{t.boardSettings.columns}</CardTitle>
         </CardHeader>
         <CardContent>
           <ColumnsManager boardId={board.data.id} columns={board.data.columns.map(({ id, name }) => ({ id, name }))} />
@@ -68,7 +69,7 @@ export default async function BoardSettingsPage({ params }: PageProps<"/boards/[
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Tags</CardTitle>
+          <CardTitle>{t.boardSettings.tags}</CardTitle>
         </CardHeader>
         <CardContent>
           <TagsManager boardId={board.data.id} tags={board.data.tags} />

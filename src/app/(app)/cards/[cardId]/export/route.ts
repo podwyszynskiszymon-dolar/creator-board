@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 
 import { cardJson, cardMarkdown, parseExportFormat } from "@/lib/item-export";
 import { idSchema } from "@/lib/schemas/boards";
+import { getI18n } from "@/i18n/server";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { downloadResponse, notFoundResponse } from "@/server/export-response";
@@ -27,9 +28,10 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/cards/[cardI
 
   const exportedAt = new Date().toISOString();
   const { card, boardName } = result.data;
+  const { t, locale } = await getI18n();
   const body =
     format === "json"
       ? JSON.stringify(cardJson(card, boardName, exportedAt), null, 2)
-      : `${boardName ? `_Board: ${boardName}_\n\n` : ""}${cardMarkdown(card, 1)}`;
+      : `${boardName ? `_${t.markdown.board(boardName)}_\n\n` : ""}${cardMarkdown(card, 1, locale)}`;
   return downloadResponse(body, card.title, exportedAt, format);
 }

@@ -3,6 +3,7 @@ import "server-only";
 import { cardRef } from "@/lib/card-ref";
 import type { ExportedBoard, ExportedCard } from "@/lib/item-export";
 import { shownName } from "@/lib/schemas/profile";
+import type { BoardRole } from "@/lib/schemas/sharing";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
@@ -90,7 +91,7 @@ async function namesFor(
   db: Db,
   board: { id: string; ownerId: string } | null,
   viewer: { id: string; email: string | null },
-): Promise<Result<{ nameOf: (id: string | null) => string; people: { name: string; role: string }[] }>> {
+): Promise<Result<{ nameOf: (id: string | null) => string; people: { name: string; role: BoardRole }[] }>> {
   if (!board) {
     // An inbox card: only the person themselves can be on it.
     const profile = await getProfile(db);

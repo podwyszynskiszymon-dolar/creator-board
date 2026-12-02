@@ -24,6 +24,7 @@ import { Plus } from "lucide-react";
 import { useLayoutEffect, useMemo, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
 
 import { useToast } from "@/components/toast";
+import { useI18n } from "@/i18n/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuickAction } from "@/components/use-quick-action";
@@ -104,6 +105,7 @@ export function BoardColumns({
   /** Ids found by the server's text search, or null when there is no search text. */
   textMatchIds: string[] | null;
 }) {
+  const { t } = useI18n();
   const toast = useToast();
   const [, startTransition] = useTransition();
   const tagMap = useMemo(() => new Map(tags.map((tag) => [tag.id, tag])), [tags]);
@@ -234,15 +236,15 @@ export function BoardColumns({
     if (columnId === start.columnId && toIndex === start.index) return; // dropped where it was
 
     const moved = final;
-    const title = cardById.get(id)?.title ?? "Card";
-    const columnName = orderedColumns.find((c) => c.id === columnId)?.name ?? "column";
+    const title = cardById.get(id)?.title ?? t.board.cardFallback;
+    const columnName = orderedColumns.find((c) => c.id === columnId)?.name ?? t.board.columnFallback;
     startTransition(async () => {
       setSavedLayout(moved);
       const result = await moveCardAction(id, boardId, columnId, toIndex);
       if (result.error) toast({ message: result.error, tone: "error" });
       else
         toast({
-          message: columnId === start.columnId ? `"${title}" moved.` : `"${title}" moved to ${columnName}.`,
+          message: columnId === start.columnId ? t.board.cardMoved(title) : t.board.cardMovedTo(title, columnName),
           tone: "default",
           undoTx: result.undoTx,
         });
@@ -270,15 +272,15 @@ export function BoardColumns({
 
   // --- Screen reader announcements -------------------------------------------
   const nameOf = (id: string) =>
-    cardById.get(id)?.title ?? orderedColumns.find((c) => c.id === id)?.name ?? "item";
+    cardById.get(id)?.title ?? orderedColumns.find((c) => c.id === id)?.name ?? t.board.itemFallback;
   function whereIs(id: string, current: Layout) {
     const columnId = columnOf(current, id);
     const list = columnId ? (current[columnId] ?? []) : [];
     const column = orderedColumns.find((c) => c.id === columnId)?.name ?? "";
-    return `in ${column}, position ${list.indexOf(id) + 1} of ${list.length}`;
+    return t.board.inColumnAt(column, list.indexOf(id) + 1, list.length);
   }
   const columnPosition = (id: string) =>
-    `position ${orderedColumns.findIndex((c) => c.id === id) + 1} of ${orderedColumns.length}`;
+    t.board.position(orderedColumns.findIndex((c) => c.id === id) + 1, orderedColumns.length);
 
   const activeCard = activeCardId ? cardById.get(activeCardId) : undefined;
 
@@ -295,18 +297,22 @@ export function BoardColumns({
         onDragCancel={onDragCancel}
         accessibility={{
           screenReaderInstructions: {
-            draggable:
-              "To move it, press Space, use the arrow keys, then press Space again to drop it, or Escape to cancel. Enter opens a card.",
+            draggable: t.board.dragInstructions,
           },
           announcements: {
-            onDragStart: ({ active }) => `Picked up ${typeOf(active) === "card" ? "card" : "column"} ${nameOf(String(active.id))}.`,
+            onDragStart: ({ active }) =>
+              typeOf(active) === "card"
+                ? t.board.pickedUpCard(nameOf(String(active.id)))
+                : t.board.pickedUpColumn(nameOf(String(active.id))),
             onDragOver: ({ active, over }) => {
               if (!over) return undefined;
               const id = String(active.id);
-              return typeOf(active) === "card" ? `${nameOf(id)} is ${whereIs(id, layout)}.` : `${nameOf(id)} is at ${columnPosition(String(over.id))}.`;
+              return typeOf(active) === "card"
+                ? t.board.isWhere(nameOf(id), whereIs(id, layout))
+                : t.board.isAt(nameOf(id), columnPosition(String(over.id)));
             },
-            onDragEnd: ({ active }) => `Dropped ${nameOf(String(active.id))}.`,
-            onDragCancel: ({ active }) => `Cancelled. ${nameOf(String(active.id))} was not moved.`,
+            onDragEnd: ({ active }) => t.board.dropped(nameOf(String(active.id))),
+            onDragCancel: ({ active }) => t.board.cancelled(nameOf(String(active.id))),
           },
         }}
       >
@@ -359,6 +365,7 @@ export function BoardColumns({
 
 /** "+ Add column" at the end of the row; turns into a small name field. */
 function AddColumnTile({ boardId }: { boardId: string }) {
+  const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const { run, pending } = useQuickAction();
 
@@ -367,7 +374,7 @@ function AddColumnTile({ boardId }: { boardId: string }) {
     const input = event.currentTarget.elements.namedItem("name");
     const name = input instanceof HTMLInputElement ? input.value.trim() : "";
     if (!name) return;
-    run(() => createColumnAction(boardId, name), `Column "${name}" added.`, () => setEditing(false));
+    run(() => createColumnAction(boardId, name), t.board.columnAdded(name), () => setEditing(false));
   }
 
   if (!editing) {
@@ -377,7 +384,7 @@ function AddColumnTile({ boardId }: { boardId: string }) {
         onClick={() => setEditing(true)}
         className="flex h-12 w-[85vw] max-w-72 shrink-0 snap-start items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground hover:bg-muted hover:text-foreground sm:w-56"
       >
-        <Plus className="size-4" aria-hidden="true" /> Add column
+        <Plus className="size-4" aria-hidden="true" /> {t.board.addColumn}
       </button>
     );
   }
@@ -391,16 +398,16 @@ function AddColumnTile({ boardId }: { boardId: string }) {
         name="name"
         autoFocus
         maxLength={40}
-        placeholder="Column name"
-        aria-label="New column name"
+        placeholder={t.board.columnName}
+        aria-label={t.board.newColumnName}
         onKeyDown={(event) => event.key === "Escape" && setEditing(false)}
       />
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={pending}>
-          Add
+          {t.board.add}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
-          Cancel
+          {t.common.cancel}
         </Button>
       </div>
     </form>

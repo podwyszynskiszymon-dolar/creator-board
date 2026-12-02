@@ -11,6 +11,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { DOT_COLOR } from "@/components/board-icon";
 import { DragHandle, useSortableItem } from "@/components/sortable";
 import { useQuickAction } from "@/components/use-quick-action";
+import { useI18n } from "@/i18n/client";
 import { formatEstimate, totalEstimate } from "@/lib/estimate";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
 import { COLUMN_NEUTRAL, COLUMN_TINT } from "@/lib/palette-styles";
@@ -28,6 +29,7 @@ import { deleteColumnAction, deleteColumnMovingCardsAction, updateColumnAction }
  * data-add-card lets the panel return focus here when it closes.
  */
 function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) {
+  const { t } = useI18n();
   const href = hrefWith(usePathname(), useSearchParams(), {
     new: columnId,
     card: null,
@@ -38,14 +40,14 @@ function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) 
     return (
       <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-current/15 px-3 py-5 text-center text-muted-foreground">
         <Sparkles className="size-5 opacity-60" aria-hidden="true" />
-        <p className="text-xs">No cards yet</p>
+        <p className="text-xs">{t.board.noCardsYet}</p>
         <Link
           href={href}
           scroll={false}
           data-add-card={columnId}
           className="flex min-h-10 items-center gap-1.5 rounded-lg bg-background/80 px-3 py-1.5 text-sm font-medium text-foreground shadow-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <Plus className="size-4" aria-hidden="true" /> Add card
+          <Plus className="size-4" aria-hidden="true" /> {t.board.addCard}
         </Link>
       </div>
     );
@@ -58,7 +60,7 @@ function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) 
       data-add-card={columnId}
       className="flex min-h-10 items-center gap-1.5 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <Plus className="size-4" aria-hidden="true" /> Add card
+      <Plus className="size-4" aria-hidden="true" /> {t.board.addCard}
     </Link>
   );
 }
@@ -92,6 +94,7 @@ export function ColumnView({
   /** A search or filter is active (changes the empty message). */
   filtering?: boolean;
 }) {
+  const { t } = useI18n();
   const { readOnly } = useBoard();
   const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(column.id, { type: "column" });
   const { setNodeRef: setDropRef } = useDroppable({
@@ -107,7 +110,7 @@ export function ColumnView({
     setEditing(false);
     const name = value.trim();
     if (!name || name === column.name) return;
-    run(() => updateColumnAction(column.id, { name }), `Column renamed to "${name}".`);
+    run(() => updateColumnAction(column.id, { name }), t.board.columnRenamed(name));
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -122,7 +125,7 @@ export function ColumnView({
     if (next === color) return;
     run(
       () => updateColumnAction(column.id, { color: next }),
-      next ? `Column "${column.name}" is now ${next}.` : `Color removed from "${column.name}".`,
+      next ? t.board.columnColored(column.name, t.colors[next]) : t.board.columnColorRemoved(column.name),
     );
   }
 
@@ -139,7 +142,7 @@ export function ColumnView({
     >
       <h2 className="flex items-center gap-1 text-sm font-semibold">
         {!readOnly && (
-          <DragHandle label={`Reorder column ${column.name}`} handleRef={handleRef} handleProps={handleProps} />
+          <DragHandle label={t.board.reorderColumn(column.name)} handleRef={handleRef} handleProps={handleProps} />
         )}
         <span
           aria-hidden="true"
@@ -152,7 +155,7 @@ export function ColumnView({
             autoFocus
             defaultValue={column.name}
             maxLength={40}
-            aria-label={`New name for column ${column.name}`}
+            aria-label={t.board.renameColumnLabel(column.name)}
             onBlur={(event) => saveName(event.currentTarget.value)}
             onKeyDown={onKeyDown}
             className="h-7 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -161,8 +164,8 @@ export function ColumnView({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            title="Click to rename"
-            aria-label={`${column.name}, click to rename`}
+            title={t.board.clickToRename}
+            aria-label={t.board.clickToRenameLabel(column.name)}
             className="min-h-10 min-w-0 flex-1 truncate rounded px-1 py-0.5 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring md:min-h-0"
           >
             {column.name}
@@ -172,15 +175,15 @@ export function ColumnView({
           // Sum of the estimates of the cards shown (while filtering: the matching ones).
           <span
             className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground tabular-nums"
-            title="Total estimate of the cards in this column"
+            title={t.board.totalEstimateTitle}
           >
             <Clock className="size-3" aria-hidden="true" />
-            <span className="sr-only">Total estimate: </span>
+            <span className="sr-only">{t.board.totalEstimate}</span>
             {formatEstimate(totalMinutes)}
           </span>
         )}
         <span className="rounded-full bg-background/80 px-2 text-xs font-medium text-muted-foreground tabular-nums">
-          <span className="sr-only">Cards: </span>
+          <span className="sr-only">{t.board.cardsCount}</span>
           {cards.length}
         </span>
         {!readOnly && (
@@ -193,11 +196,11 @@ export function ColumnView({
             disabled={pending}
             onRename={() => setEditing(true)}
             onColor={setColor}
-            onRemove={() => run(() => deleteColumnAction(column.id), `Column "${column.name}" removed.`)}
+            onRemove={() => run(() => deleteColumnAction(column.id), t.board.columnRemoved(column.name))}
             onRemoveMovingCards={(target) =>
               run(
                 () => deleteColumnMovingCardsAction(column.id, target.id),
-                `Column "${column.name}" removed; its cards moved to "${target.name}".`,
+                t.board.columnRemovedMoved(column.name, target.name),
               )
             }
           />
@@ -219,13 +222,13 @@ export function ColumnView({
           )}
           {filtering && cards.length === 0 && (
             <p className="rounded-xl border border-dashed border-current/15 px-3 py-4 text-center text-xs text-muted-foreground">
-              No matching cards
+              {t.board.noMatchingCards}
             </p>
           )}
           {readOnly ? (
             cards.length === 0 && (
               <p className="rounded-xl border border-dashed border-current/15 px-3 py-5 text-center text-xs text-muted-foreground">
-                No cards yet
+                {t.board.noCardsYet}
               </p>
             )
           ) : (
@@ -281,12 +284,13 @@ function ColumnMenu({
   // After "Rename", focus must stay in the name field instead of jumping back
   // to the "…" button (which would close the field straight away).
   const renaming = useRef(false);
+  const { t } = useI18n();
 
   return (
     <Menu.Root>
       <Menu.Trigger
         disabled={disabled}
-        aria-label={`Options for column ${columnName}`}
+        aria-label={t.board.columnOptions(columnName)}
         className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-popup-open:bg-muted md:size-7"
       >
         <MoreHorizontal className="size-4" aria-hidden="true" />
@@ -308,12 +312,12 @@ function ColumnMenu({
                 onRename();
               }}
             >
-              <Pencil className="size-4" aria-hidden="true" /> Rename
+              <Pencil className="size-4" aria-hidden="true" /> {t.board.rename}
             </Menu.Item>
 
             <Menu.Separator className="my-1 h-px bg-border" />
             <Menu.Group>
-              <Menu.GroupLabel className="px-2 py-1 text-xs text-muted-foreground">Color</Menu.GroupLabel>
+              <Menu.GroupLabel className="px-2 py-1 text-xs text-muted-foreground">{t.board.color}</Menu.GroupLabel>
               <Menu.RadioGroup
                 value={color ?? "none"}
                 onValueChange={(value: string) => onColor(value === "none" ? null : (value as PaletteColor))}
@@ -322,7 +326,7 @@ function ColumnMenu({
                 <Menu.RadioItem
                   value="none"
                   closeOnClick
-                  aria-label="No color"
+                  aria-label={t.board.noColor}
                   className="flex size-6 items-center justify-center rounded-full border outline-none data-highlighted:ring-2 data-highlighted:ring-ring"
                 >
                   <Menu.RadioItemIndicator>
@@ -334,7 +338,7 @@ function ColumnMenu({
                     key={option}
                     value={option}
                     closeOnClick
-                    aria-label={option}
+                    aria-label={t.colors[option]}
                     className={cn(
                       "flex size-6 items-center justify-center rounded-full text-white outline-none data-highlighted:ring-2 data-highlighted:ring-ring data-highlighted:ring-offset-1 data-highlighted:ring-offset-popover",
                       DOT_COLOR[option],
@@ -351,18 +355,18 @@ function ColumnMenu({
             <Menu.Separator className="my-1 h-px bg-border" />
             {!canRemove ? (
               <Menu.Item className={cn(ITEM, "text-destructive")} disabled>
-                <Trash2 className="size-4" aria-hidden="true" /> Remove (needs 3+ columns)
+                <Trash2 className="size-4" aria-hidden="true" /> {t.board.removeNeedsThree}
               </Menu.Item>
             ) : cardCount === 0 ? (
               <Menu.Item className={cn(ITEM, "text-destructive")} onClick={onRemove}>
-                <Trash2 className="size-4" aria-hidden="true" /> Remove column
+                <Trash2 className="size-4" aria-hidden="true" /> {t.board.removeColumn}
               </Menu.Item>
             ) : (
               // A column with cards: choose where its cards go, then it is removed.
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger className={cn(ITEM, "justify-between text-destructive data-popup-open:bg-muted")}>
                   <span className="flex items-center gap-2">
-                    <Trash2 className="size-4" aria-hidden="true" /> Remove column…
+                    <Trash2 className="size-4" aria-hidden="true" /> {t.board.removeColumnMenu}
                   </span>
                   <ChevronRight className="size-4" aria-hidden="true" />
                 </Menu.SubmenuTrigger>
@@ -371,7 +375,7 @@ function ColumnMenu({
                     <Menu.Popup className="w-56 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
                       <Menu.Group>
                         <Menu.GroupLabel className="px-2 py-1 text-xs text-muted-foreground">
-                          Move its {cardCount} {cardCount === 1 ? "card" : "cards"} to:
+                          {t.board.moveItsCards(cardCount)}
                         </Menu.GroupLabel>
                         {otherColumns.map((target) => (
                           <Menu.Item key={target.id} className={ITEM} onClick={() => onRemoveMovingCards(target)}>

@@ -14,16 +14,14 @@ import {
   NO_FILTERS,
   withFilters,
   type BoardFilters,
-  type DueFilter,
 } from "@/lib/board-filters";
-import { PRIORITIES, type Priority } from "@/lib/schemas/cards";
+import { useI18n } from "@/i18n/client";
+import { PRIORITIES } from "@/lib/schemas/cards";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 
 import type { TagInfo } from "./card-tile";
 
-const PRIORITY_LABEL: Record<Priority, string> = { none: "No priority", low: "Low", medium: "Medium", high: "High" };
-const DUE_LABEL: Record<DueFilter, string> = { overdue: "Overdue", soon: "Due within 2 days", none: "No due date" };
 
 /** Wait this long after the last key press before searching (one request instead of one per letter). */
 const SEARCH_DELAY_MS = 300;
@@ -52,6 +50,7 @@ export function FilterBar({
   /** Where the "Add card" button puts a new card (the first column); none = no button. */
   addCardColumnId?: string | undefined;
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -93,7 +92,7 @@ export function FilterBar({
   }
 
   return (
-    <div className="flex flex-col gap-2" role="search" aria-label="Search and filter cards">
+    <div className="flex flex-col gap-2" role="search" aria-label={t.board.searchAndFilter}>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -106,17 +105,17 @@ export function FilterBar({
               search(e.currentTarget.value);
             }}
             onKeyDown={(e) => e.key === "Enter" && search(e.currentTarget.value, 0)}
-            placeholder="Search cards…"
-            aria-label="Search cards by title, description or checklist"
+            placeholder={t.board.searchPlaceholder}
+            aria-label={t.board.searchLabel}
             className="h-10 w-full rounded-xl border bg-card pr-9 pl-9 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden"
           />
           {searching ? (
-            <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label="Searching" />
+            <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label={t.board.searching} />
           ) : (
             text && (
               <button
                 type="button"
-                aria-label="Clear search"
+                aria-label={t.board.clearSearch}
                 onClick={() => {
                   setText("");
                   search("", 0);
@@ -129,19 +128,19 @@ export function FilterBar({
           )}
         </div>
 
-        <FilterMenu label="Priority" count={filters.priorities.length}>
+        <FilterMenu label={t.board.priority} count={filters.priorities.length}>
           {PRIORITIES.map((priority) => (
             <CheckItem
               key={priority}
               checked={filters.priorities.includes(priority)}
               onChange={() => apply({ ...filters, priorities: toggle(filters.priorities, priority) })}
             >
-              {PRIORITY_LABEL[priority]}
+              {t.badges.priorityOption[priority]}
             </CheckItem>
           ))}
         </FilterMenu>
 
-        <FilterMenu label="Tags" count={filters.tagIds.length} disabled={tags.length === 0}>
+        <FilterMenu label={t.board.tags} count={filters.tagIds.length} disabled={tags.length === 0}>
           {tags.map((tag) => (
             <CheckItem
               key={tag.id}
@@ -153,10 +152,10 @@ export function FilterBar({
           ))}
         </FilterMenu>
 
-        <FilterMenu label="Due" count={filters.due.length}>
+        <FilterMenu label={t.board.due} count={filters.due.length}>
           {DUE_FILTERS.map((due) => (
             <CheckItem key={due} checked={filters.due.includes(due)} onChange={() => apply({ ...filters, due: toggle(filters.due, due) })}>
-              {DUE_LABEL[due]}
+              {t.board.dueFilter[due]}
             </CheckItem>
           ))}
         </FilterMenu>
@@ -167,7 +166,7 @@ export function FilterBar({
           onClick={() => apply({ ...filters, blocked: !filters.blocked })}
           className={cn(CHIP, filters.blocked && CHIP_ON)}
         >
-          Blocked
+          {t.board.blocked}
         </button>
 
         {filtering && (
@@ -176,7 +175,7 @@ export function FilterBar({
             onClick={clearAll}
             className="flex h-10 items-center gap-1 rounded-xl px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           >
-            <X className="size-4" aria-hidden="true" /> Clear
+            <X className="size-4" aria-hidden="true" /> {t.board.clear}
           </button>
         )}
 
@@ -187,7 +186,7 @@ export function FilterBar({
             data-add-card={addCardColumnId}
             className="ml-auto inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <Plus className="size-4" aria-hidden="true" /> Add card
+            <Plus className="size-4" aria-hidden="true" /> {t.board.addCard}
           </Link>
         )}
       </div>
@@ -195,24 +194,23 @@ export function FilterBar({
       {filtering && (
         <p className="text-xs text-muted-foreground" aria-live="polite">
           <span className="font-medium text-foreground">
-            {matchCount} of {totalCount}
+            {t.board.matchCount(matchCount, totalCount)}
           </span>{" "}
-          {totalCount === 1 ? "card matches" : "cards match"}
-          {dragNote &&
-            " · Drag and drop is off while filtering, so cards can't land next to a hidden card. Clear the filters to move cards."}
+          {t.board.matchSuffix(totalCount)}
+          {dragNote && t.board.dragNote}
         </p>
       )}
 
       {/* Nothing matches: offer the way out right here, not only in the bar above. */}
       {filtering && matchCount === 0 && totalCount > 0 && !searching && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-8 text-center text-sm text-muted-foreground">
-          <p>No cards match these filters.</p>
+          <p>{t.board.noMatches}</p>
           <button
             type="button"
             onClick={clearAll}
             className="flex h-10 items-center gap-1.5 rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring md:h-9"
           >
-            <X className="size-4" aria-hidden="true" /> Clear filters
+            <X className="size-4" aria-hidden="true" /> {t.board.clearFilters}
           </button>
         </div>
       )}

@@ -18,6 +18,7 @@ import {
   type BoardSort,
   type SortKey,
 } from "@/lib/board-sort";
+import { useI18n } from "@/i18n/client";
 import { asPaletteColor } from "@/lib/palette-styles";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
@@ -28,16 +29,6 @@ import type { TagInfo } from "./card-tile";
 import type { Column } from "./column-view";
 import { FilterBar } from "./filter-bar";
 import { useBoardFilter } from "./use-board-filter";
-
-const SORT_LABEL: Record<SortKey, string> = {
-  board: "Board order",
-  title: "Title",
-  column: "Column",
-  priority: "Priority",
-  due: "Due date",
-  estimate: "Estimate",
-  checklist: "Checklist",
-};
 
 /**
  * Two views of the board's cards, with the same search and filters as the
@@ -60,6 +51,7 @@ export function BoardList({
   tags: TagInfo[];
   textMatchIds: string[] | null;
 }) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const { searchParams, filters, filtering, visibleIds } = useBoardFilter(cards, textMatchIds);
   const { readOnly } = useBoard();
@@ -92,19 +84,19 @@ export function BoardList({
       {/* Screen readers hear the new order; sighted users see the arrow in the header. */}
       <p className="sr-only" aria-live="polite">
         {sort.key === "board"
-          ? "Cards in board order."
-          : `Sorted by ${SORT_LABEL[sort.key]}, ${sort.dir === "asc" ? "ascending" : "descending"}.`}
+          ? t.board.sortedBoardOrder
+          : t.board.sortedBy(t.board.sort[sort.key], sort.dir === "asc")}
       </p>
 
       {/* While filtering, the filter bar shows its own "no matches" box with Clear filters. */}
       {rows.length === 0 && filtering ? null : rows.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-          <p>No cards on this board yet.</p>
+          <p>{t.board.noCardsOnBoard}</p>
           <Link
             href={hrefWith(pathname, searchParams, { view: null, card: null, new: null })}
             className="flex h-10 items-center gap-1.5 rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring md:h-9"
           >
-            <Columns3 className="size-4" aria-hidden="true" /> Go to Board to add cards
+            <Columns3 className="size-4" aria-hidden="true" /> {t.board.goToBoard}
           </Link>
         </div>
       ) : layout === "list" ? (
@@ -179,15 +171,15 @@ export function BoardList({
             <table className="w-full table-fixed text-sm">
               <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
                 <tr>
-                  <HeaderCell label="Title" sortKey="title" sort={sort} onSort={setSort} className="w-[27%]" />
-                  <HeaderCell label="Column" sortKey="column" sort={sort} onSort={setSort} className="w-[13%]" />
-                  <HeaderCell label="Priority" sortKey="priority" sort={sort} onSort={setSort} className="w-[10%]" />
-                  <HeaderCell label="Due" sortKey="due" sort={sort} onSort={setSort} className="w-[11%]" />
-                  <HeaderCell label="Estimate" sortKey="estimate" sort={sort} onSort={setSort} className="w-[10%]" />
+                  <HeaderCell label={t.board.sort.title} sortKey="title" sort={sort} onSort={setSort} className="w-[27%]" />
+                  <HeaderCell label={t.board.sort.column} sortKey="column" sort={sort} onSort={setSort} className="w-[13%]" />
+                  <HeaderCell label={t.board.sort.priority} sortKey="priority" sort={sort} onSort={setSort} className="w-[10%]" />
+                  <HeaderCell label={t.board.due} sortKey="due" sort={sort} onSort={setSort} className="w-[11%]" />
+                  <HeaderCell label={t.board.sort.estimate} sortKey="estimate" sort={sort} onSort={setSort} className="w-[10%]" />
                   <th scope="col" className="w-[16%] px-3 py-2 font-medium">
-                    Tags
+                    {t.board.tags}
                   </th>
-                  <HeaderCell label="Checklist" sortKey="checklist" sort={sort} onSort={setSort} className="w-[13%]" />
+                  <HeaderCell label={t.board.sort.checklist} sortKey="checklist" sort={sort} onSort={setSort} className="w-[13%]" />
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -238,8 +230,9 @@ export function BoardList({
 }
 
 function Dash() {
+  const { t } = useI18n();
   return (
-    <span className="text-muted-foreground/60" aria-label="none">
+    <span className="text-muted-foreground/60" aria-label={t.common.noneShort}>
       —
     </span>
   );
@@ -310,15 +303,16 @@ function HeaderCell({
 
 /** Below 1024 px there are no table headers, so sorting is a dropdown plus a direction button. */
 function SortPicker({ sort, onChange }: { sort: BoardSort; onChange: (next: BoardSort) => void }) {
+  const { t } = useI18n();
   const keys = SORT_KEYS;
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-muted-foreground">Sort by</span>
+      <span className="text-xs text-muted-foreground">{t.board.sortBy}</span>
       <AppSelect
-        ariaLabel="Sort cards by"
+        ariaLabel={t.board.sortCardsBy}
         key={sort.key}
         defaultValue={sort.key}
-        options={keys.map((key) => ({ value: key, label: SORT_LABEL[key] }))}
+        options={keys.map((key) => ({ value: key, label: t.board.sort[key] }))}
         onValueChange={(value) => {
           const key = keys.find((k) => k === value);
           if (key) onChange(key === "board" ? DEFAULT_SORT : { key, dir: sort.key === key ? sort.dir : "asc" });
@@ -329,7 +323,7 @@ function SortPicker({ sort, onChange }: { sort: BoardSort; onChange: (next: Boar
         <button
           type="button"
           onClick={() => onChange({ key: sort.key, dir: sort.dir === "asc" ? "desc" : "asc" })}
-          aria-label={sort.dir === "asc" ? "Sorted ascending; switch to descending" : "Sorted descending; switch to ascending"}
+          aria-label={sort.dir === "asc" ? t.board.sortedAscending : t.board.sortedDescending}
           className="flex size-10 items-center justify-center rounded-lg border border-input bg-background hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
         >
           {sort.dir === "asc" ? <ArrowUp className="size-4" aria-hidden="true" /> : <ArrowDown className="size-4" aria-hidden="true" />}

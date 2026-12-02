@@ -38,6 +38,8 @@ import { useToast } from "@/components/toast";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useQuickAction } from "@/components/use-quick-action";
+import { useI18n } from "@/i18n/client";
+import { INTL_LOCALE, type Locale } from "@/i18n/locales";
 import { cardRef } from "@/lib/card-ref";
 import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
 import { PRIORITIES, type Priority } from "@/lib/schemas/cards";
@@ -82,12 +84,6 @@ export type PanelBoard = {
 /** Select value meaning "the inbox" (not a real id, so it can never clash with one). */
 const INBOX = "inbox";
 
-const PRIORITY_LABEL: Record<Priority, string> = {
-  none: "No priority",
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-};
 const PRIORITY_DOT: Record<Priority, string> = {
   none: "bg-muted-foreground/40",
   low: "bg-pal-blue",
@@ -95,12 +91,10 @@ const PRIORITY_DOT: Record<Priority, string> = {
   high: "bg-pal-red",
 };
 
-/** Priority choices for the dropdown, with a colored dot each. */
-export const PRIORITY_OPTIONS = PRIORITIES.map((p) => ({
-  value: p,
-  label: PRIORITY_LABEL[p],
-  dot: PRIORITY_DOT[p],
-}));
+/** Priority choices for the dropdown (labels in the app's language), with a colored dot each. */
+export function priorityOptions(labels: Record<Priority, string>) {
+  return PRIORITIES.map((p) => ({ value: p, label: labels[p], dot: PRIORITY_DOT[p] }));
+}
 
 export const FIELD =
   "w-full rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
@@ -115,6 +109,7 @@ export const DATE_INPUT =
  * as a toast. Destructive actions use useQuickAction (toast with Undo).
  */
 function useSilentSave() {
+  const { t } = useI18n();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
   const [saved, setSaved] = useState(false);
@@ -128,13 +123,13 @@ function useSilentSave() {
     });
   }
 
-  const status = pending ? "Saving…" : saved ? "Saved" : "";
+  const status = pending ? t.common.saving : saved ? t.card.saved : "";
   return { save, status };
 }
 
 /** "1 Dec 2026, 21:29" in the viewer's time zone (the server renders its own zone first, hence suppressHydrationWarning). */
-function formatMoment(iso: string): string {
-  return new Date(iso).toLocaleString("en-GB", {
+function formatMoment(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleString(INTL_LOCALE[locale], {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -185,6 +180,7 @@ export function CardPanel({
   /** A viewer of a shared board: everything is shown, nothing can be changed. */
   readOnly?: boolean;
 }) {
+  const { t, locale } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -205,10 +201,10 @@ export function CardPanel({
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(new URL(cardHref(card.id), window.location.origin).href);
-      toast({ message: "Link to this card copied.", tone: "default" });
+      toast({ message: t.card.linkCopied, tone: "default" });
     } catch {
       toast({
-        message: "Could not copy the link. Copy it from the address bar instead.",
+        message: t.card.copyFailed,
         tone: "error",
       });
     }
@@ -221,20 +217,20 @@ export function CardPanel({
         <span className="mr-2 text-xs text-muted-foreground max-sm:sr-only" aria-live="polite">
           {status}
         </span>
-        <NeighbourLink href={neighbours.previous && cardHref(neighbours.previous)} label="Previous card">
+        <NeighbourLink href={neighbours.previous && cardHref(neighbours.previous)} label={t.card.previous}>
           <ChevronLeft className="size-5" aria-hidden="true" />
         </NeighbourLink>
-        <NeighbourLink href={neighbours.next && cardHref(neighbours.next)} label="Next card">
+        <NeighbourLink href={neighbours.next && cardHref(neighbours.next)} label={t.card.next}>
           <ChevronRight className="size-5" aria-hidden="true" />
         </NeighbourLink>
-        <button type="button" onClick={copyLink} aria-label="Copy link to this card" className={TOOL_BUTTON}>
+        <button type="button" onClick={copyLink} aria-label={t.card.copyLink} className={TOOL_BUTTON}>
           <Link2 className="size-5" aria-hidden="true" />
         </button>
         {/* Everyone can export; archiving and deleting need edit rights. */}
         {
           <Menu.Root onOpenChange={(open) => !open && setConfirmDelete(false)}>
             <Menu.Trigger
-              aria-label="More card actions: export, archive, delete"
+              aria-label={t.card.moreActions}
               className={cn(TOOL_BUTTON, "data-popup-open:bg-muted")}
             >
               <MoreHorizontal className="size-5" aria-hidden="true" />
@@ -253,9 +249,9 @@ export function CardPanel({
                       <Menu.Item
                         className={MENU_ITEM}
                         disabled={pending}
-                        onClick={() => run(() => archiveCardAction(card.id), `Card "${card.title}" archived.`, close)}
+                        onClick={() => run(() => archiveCardAction(card.id), t.board.cardArchived(card.title), close)}
                       >
-                        <Archive className="size-4" aria-hidden="true" /> Archive
+                        <Archive className="size-4" aria-hidden="true" /> {t.board.archive}
                       </Menu.Item>
                       <Menu.Separator className="my-1 h-px bg-border" />
                       {confirmDelete ? (
@@ -265,12 +261,12 @@ export function CardPanel({
                           onClick={() =>
                             run(
                               () => deleteCardPermanentlyAction(card.id),
-                              `Card "${card.title}" deleted permanently.`,
+                              t.board.cardDeleted(card.title),
                               close,
                             )
                           }
                         >
-                          <Trash2 className="size-4" aria-hidden="true" /> Yes, delete forever
+                          <Trash2 className="size-4" aria-hidden="true" /> {t.board.yesDeleteForever}
                         </Menu.Item>
                       ) : (
                         <Menu.Item
@@ -278,7 +274,7 @@ export function CardPanel({
                           closeOnClick={false}
                           onClick={() => setConfirmDelete(true)}
                         >
-                          <Trash2 className="size-4" aria-hidden="true" /> Delete permanently…
+                          <Trash2 className="size-4" aria-hidden="true" /> {t.board.deletePermanently}
                         </Menu.Item>
                       )}
                     </>
@@ -294,7 +290,7 @@ export function CardPanel({
 
   return (
     <PanelShell
-      title="Card details"
+      title={t.card.details}
       toolbar={toolbar}
       wide
       onClose={close}
@@ -308,7 +304,7 @@ export function CardPanel({
           <textarea
             key={`title:${card.title}`}
             defaultValue={card.title}
-            aria-label="Title"
+            aria-label={t.card.title}
             maxLength={200}
             rows={2}
             onBlur={(e) => {
@@ -322,26 +318,26 @@ export function CardPanel({
           <textarea
             key={`desc:${card.updatedAt}`}
             defaultValue={card.description}
-            aria-label="Description"
+            aria-label={t.card.description}
             rows={3}
             maxLength={10_000}
-            placeholder="Add a description: notes, ideas, details…"
+            placeholder={t.card.descriptionPlaceholder}
             onBlur={(e) => e.currentTarget.value !== card.description && update({ description: e.currentTarget.value })}
             className="field-sizing-content min-h-20 w-full resize-y rounded-xl border border-transparent bg-muted/50 px-4 py-3 text-sm leading-relaxed outline-none hover:border-border focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/30"
           />
         </ReadOnly>
 
         {/* Properties: right column on wide screens, right under the title on phones */}
-        <aside aria-label="Card properties" className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <aside aria-label={t.card.properties} className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <ReadOnly when={readOnly} className="flex flex-col gap-1 rounded-2xl border bg-card p-3 shadow-panel">
             {card.boardId === null ? (
               // An inbox card picks a BOARD; it lands in that board's first column.
-              <Property icon={CircleDot} label="Board" htmlFor="card-column">
+              <Property icon={CircleDot} label={t.card.board} htmlFor="card-column">
                 <AppSelect
                   id="card-column"
                   defaultValue={INBOX}
                   options={[
-                    { value: INBOX, label: "Inbox" },
+                    { value: INBOX, label: t.common.inbox },
                     ...boards.map((option) => ({
                       value: option.id,
                       label: option.name,
@@ -352,14 +348,14 @@ export function CardPanel({
                     if (target)
                       run(
                         () => moveCardToBoardAction(card.id, target.id),
-                        `"${card.title}" moved to ${target.name}.`,
+                        t.inbox.moved(card.title, target.name),
                         close,
                       );
                   }}
                 />
               </Property>
             ) : (
-              <Property icon={CircleDot} label="Status" htmlFor="card-column">
+              <Property icon={CircleDot} label={t.card.status} htmlFor="card-column">
                 <AppSelect
                   id="card-column"
                   key={`column:${card.columnId}`}
@@ -369,14 +365,14 @@ export function CardPanel({
                       value: option.id,
                       label: option.name,
                     })),
-                    { value: INBOX, label: "Inbox" },
+                    { value: INBOX, label: t.common.inbox },
                   ]}
                   onValueChange={(columnId) =>
                     columnId === INBOX
                       ? // Leaving the board is a bigger change: a toast with Undo (tags are removed too).
                         run(
                           () => moveCardAction(card.id, null, null, 1000),
-                          `"${card.title}" moved to the inbox.`,
+                          t.card.movedToInbox(card.title),
                           close,
                         )
                       : save(() => moveCardAction(card.id, card.boardId, columnId, 1000))
@@ -385,17 +381,17 @@ export function CardPanel({
               </Property>
             )}
 
-            <Property icon={Flag} label="Priority" htmlFor="card-priority">
+            <Property icon={Flag} label={t.card.priority} htmlFor="card-priority">
               <AppSelect
                 id="card-priority"
                 key={`priority:${card.priority}`}
                 defaultValue={card.priority}
-                options={PRIORITY_OPTIONS}
+                options={priorityOptions(t.badges.priorityOption)}
                 onValueChange={(priority) => update({ priority: priority as Priority })}
               />
             </Property>
 
-            <Property icon={CalendarDays} label="Due date" htmlFor="card-due">
+            <Property icon={CalendarDays} label={t.card.dueDate} htmlFor="card-due">
               {/* The clear button sits inside the field. */}
               <div className="relative">
                 <input
@@ -409,7 +405,7 @@ export function CardPanel({
                 {card.dueDate && (
                   <button
                     type="button"
-                    aria-label="Clear due date"
+                    aria-label={t.card.clearDueDate}
                     onClick={() => update({ dueDate: null })}
                     className="absolute top-1/2 right-1 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                   >
@@ -419,7 +415,7 @@ export function CardPanel({
               </div>
             </Property>
 
-            <Property icon={Clock} label="Estimate" htmlFor="card-estimate">
+            <Property icon={Clock} label={t.card.estimate} htmlFor="card-estimate">
               <EstimateInput
                 id="card-estimate"
                 minutes={card.estimateMinutes}
@@ -427,13 +423,13 @@ export function CardPanel({
               />
             </Property>
 
-            <Property icon={Tag} label="Tags">
+            <Property icon={Tag} label={t.card.tags}>
               {tags.length === 0 ? (
                 <p className="py-2 text-sm text-muted-foreground">
-                  {card.boardId === null ? "Move the card to a board to tag it." : "No tags yet (Board settings)."}
+                  {card.boardId === null ? t.card.tagNeedsBoard : t.card.noTags}
                 </p>
               ) : (
-                <div className="flex flex-wrap gap-1.5 py-1.5" role="group" aria-label="Tags">
+                <div className="flex flex-wrap gap-1.5 py-1.5" role="group" aria-label={t.card.tags}>
                   {tags.map((tag) => {
                     const on = card.tagIds.includes(tag.id);
                     return (
@@ -445,7 +441,7 @@ export function CardPanel({
                         onClick={() =>
                           run(
                             () => (on ? removeTagFromCardAction(card.id, tag.id) : addTagToCardAction(card.id, tag.id)),
-                            on ? `Tag "${tag.name}" removed.` : `Tag "${tag.name}" added.`,
+                            on ? t.card.tagRemoved(tag.name) : t.card.tagAdded(tag.name),
                           )
                         }
                         className={cn(
@@ -462,7 +458,7 @@ export function CardPanel({
             </Property>
 
             {card.boardId !== null && assignable.length > 0 && (
-              <Property icon={Users} label="Assignees">
+              <Property icon={Users} label={t.card.assignees}>
                 <Assignees cardId={card.id} assigneeIds={card.assigneeIds} people={assignable} />
               </Property>
             )}
@@ -470,17 +466,17 @@ export function CardPanel({
 
           <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2.5 rounded-2xl border bg-card p-4 text-sm shadow-panel">
             <dt className="flex items-center gap-2 text-muted-foreground">
-              <History className="size-4" aria-hidden="true" /> Created
+              <History className="size-4" aria-hidden="true" /> {t.card.created}
             </dt>
-            <dd suppressHydrationWarning>{formatMoment(card.createdAt)}</dd>
+            <dd suppressHydrationWarning>{formatMoment(card.createdAt, locale)}</dd>
             <dt className="flex items-center gap-2 text-muted-foreground">
-              <Pencil className="size-4" aria-hidden="true" /> Updated
+              <Pencil className="size-4" aria-hidden="true" /> {t.card.updated}
             </dt>
-            <dd suppressHydrationWarning>{formatMoment(card.updatedAt)}</dd>
+            <dd suppressHydrationWarning>{formatMoment(card.updatedAt, locale)}</dd>
             {board && card.number !== null && (
               <>
                 <dt className="flex items-center gap-2 text-muted-foreground">
-                  <Hash className="size-4" aria-hidden="true" /> Card ID
+                  <Hash className="size-4" aria-hidden="true" /> {t.card.cardId}
                 </dt>
                 <dd className="font-medium tabular-nums">{cardRef(board.key, card.number)}</dd>
               </>
@@ -505,14 +501,14 @@ export function CardPanel({
               )}
             >
               <AlertTriangle className="size-4" aria-hidden="true" />
-              {card.blockedReason ? "Blocked" : "Not blocked"}
+              {card.blockedReason ? t.card.blocked : t.card.notBlocked}
             </label>
             <input
               id="card-blocked"
               key={`blocked:${card.blockedReason}`}
               defaultValue={card.blockedReason ?? ""}
               maxLength={500}
-              placeholder="What is it waiting for? (leave empty if not blocked)"
+              placeholder={t.card.blockedPlaceholder}
               onBlur={(e) => {
                 const value = e.currentTarget.value.trim();
                 if (value !== (card.blockedReason ?? "")) update({ blockedReason: value });
@@ -526,7 +522,7 @@ export function CardPanel({
               {
                 id: "checklist",
                 icon: ListChecks,
-                label: "Checklist",
+                label: t.card.checklist,
                 count:
                   card.checklist.length > 0
                     ? `${card.checklist.filter((item) => item.done).length}/${card.checklist.length}`
@@ -540,7 +536,7 @@ export function CardPanel({
               {
                 id: "comments",
                 icon: MessageSquare,
-                label: "Comments",
+                label: t.card.comments,
                 count: card.comments.length > 0 ? String(card.comments.length) : undefined,
                 content: (
                   <ReadOnly when={readOnly}>
@@ -551,7 +547,7 @@ export function CardPanel({
               {
                 id: "activity",
                 icon: History,
-                label: "Activity",
+                label: t.card.activity,
                 content: <CardActivity entries={activity} />,
               },
             ]}
@@ -575,9 +571,10 @@ const MENU_ITEM = "flex min-h-10 items-center gap-2 rounded-md px-2 text-sm outl
 
 /** "Game / ● In progress" (or "Inbox") at the top of the panel. */
 function Breadcrumb({ board, columnName }: { board: PanelBoard | null; columnName: string | null }) {
+  const { t } = useI18n();
   const color = asPaletteColor(board?.color);
   return (
-    <nav aria-label="Where this card is" className="flex min-w-0 items-center gap-2 text-sm">
+    <nav aria-label={t.card.where} className="flex min-w-0 items-center gap-2 text-sm">
       <span
         className={cn(
           "flex size-8 shrink-0 items-center justify-center rounded-lg",
@@ -590,7 +587,7 @@ function Breadcrumb({ board, columnName }: { board: PanelBoard | null; columnNam
           <Inbox className="size-4" aria-hidden="true" />
         )}
       </span>
-      <span className="truncate font-medium max-sm:sr-only">{board?.name ?? "Inbox"}</span>
+      <span className="truncate font-medium max-sm:sr-only">{board?.name ?? t.common.inbox}</span>
       {columnName && (
         <>
           <span aria-hidden="true" className="text-muted-foreground">
@@ -665,6 +662,7 @@ export type SectionTab = {
  * between tabs, as screen-reader users expect from a tab list.
  */
 export function SectionTabs({ tabs }: { tabs: SectionTab[] }) {
+  const { t } = useI18n();
   const base = useId();
   const [active, setActive] = useState(tabs[0]?.id ?? "");
   const current = tabs.find((tab) => tab.id === active) ?? tabs[0];
@@ -682,7 +680,7 @@ export function SectionTabs({ tabs }: { tabs: SectionTab[] }) {
     <div className="flex flex-col gap-4">
       <div
         role="tablist"
-        aria-label="Card sections"
+        aria-label={t.card.sections}
         className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none]"
       >
         {tabs.map((tab, index) => {
@@ -759,6 +757,7 @@ export function PanelShell({
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
@@ -782,7 +781,7 @@ export function PanelShell({
                 {status}
               </span>
             )}
-            <Dialog.Close aria-label={`Close ${title.toLowerCase()}`} className={TOOL_BUTTON}>
+            <Dialog.Close aria-label={t.card.closePanel(title)} className={TOOL_BUTTON}>
               <X className="size-5" aria-hidden="true" />
             </Dialog.Close>
           </header>
@@ -814,6 +813,7 @@ export function Field({ label, htmlFor, children }: { label: string; htmlFor?: s
 // --- Checklist ------------------------------------------------------------------
 
 function Checklist({ card }: { card: CardDetail }) {
+  const { t } = useI18n();
   const { run, pending } = useQuickAction();
   const { save } = useSilentSave();
   const done = card.checklist.filter((item) => item.done).length;
@@ -834,7 +834,7 @@ function Checklist({ card }: { card: CardDetail }) {
   return (
     <section className="flex flex-col gap-2" aria-labelledby="checklist-heading">
       <h3 id="checklist-heading" className="sr-only">
-        Checklist {card.checklist.length > 0 && `(${done}/${card.checklist.length})`}
+        {t.card.checklist} {card.checklist.length > 0 && `(${done}/${card.checklist.length})`}
       </h3>
       <ul className="flex flex-col gap-1">
         {card.checklist.map((item) => (
@@ -842,7 +842,7 @@ function Checklist({ card }: { card: CardDetail }) {
             <input
               type="checkbox"
               checked={item.done}
-              aria-label={`Done: ${item.text}`}
+              aria-label={t.card.itemDone(item.text)}
               onChange={(e) =>
                 save(() =>
                   updateChecklistItemAction(item.id, {
@@ -856,7 +856,7 @@ function Checklist({ card }: { card: CardDetail }) {
               key={`${item.id}:${item.text}`}
               defaultValue={item.text}
               maxLength={300}
-              aria-label="Checklist item text"
+              aria-label={t.card.itemText}
               onBlur={(e) => {
                 const text = e.currentTarget.value.trim();
                 if (text && text !== item.text) save(() => updateChecklistItemAction(item.id, { text }));
@@ -871,7 +871,7 @@ function Checklist({ card }: { card: CardDetail }) {
             <button
               type="button"
               disabled={pending}
-              aria-label={`Remove checklist item ${item.text}`}
+              aria-label={t.card.removeItem(item.text)}
               onClick={() => run(() => deleteChecklistItemAction(item.id), "Checklist item removed.")}
               className="flex size-8 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
             >
@@ -884,11 +884,11 @@ function Checklist({ card }: { card: CardDetail }) {
         <input
           name="text"
           maxLength={300}
-          placeholder="Add an item"
-          aria-label="New checklist item"
+          placeholder={t.card.addItemPlaceholder}
+          aria-label={t.card.newItem}
           className={FIELD}
         />
-        <Button type="submit" variant="outline" size="icon" aria-label="Add checklist item" disabled={pending}>
+        <Button type="submit" variant="outline" size="icon" aria-label={t.card.addItem} disabled={pending}>
           <Plus aria-hidden="true" />
         </Button>
       </form>
@@ -899,6 +899,7 @@ function Checklist({ card }: { card: CardDetail }) {
 // --- Links ----------------------------------------------------------------------
 
 function Links({ card }: { card: CardDetail }) {
+  const { t } = useI18n();
   const { run, pending } = useQuickAction();
 
   function add(event: FormEvent<HTMLFormElement>) {
@@ -918,7 +919,7 @@ function Links({ card }: { card: CardDetail }) {
   return (
     <section className="flex flex-col gap-2" aria-labelledby="links-heading">
       <h3 id="links-heading" className="flex items-center gap-2 text-sm font-semibold">
-        Links
+        {t.card.links}
       </h3>
       <ul className="flex flex-col gap-1">
         {card.links.map((link) => (
@@ -936,7 +937,7 @@ function Links({ card }: { card: CardDetail }) {
             <button
               type="button"
               disabled={pending}
-              aria-label={`Remove link ${link.label ?? link.url}`}
+              aria-label={t.card.removeLink(link.label ?? link.url)}
               onClick={() => run(() => deleteLinkAction(link.id), "Link removed.")}
               className="flex size-8 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
             >
@@ -951,12 +952,12 @@ function Links({ card }: { card: CardDetail }) {
           type="url"
           inputMode="url"
           placeholder="https://…"
-          aria-label="Link address"
+          aria-label={t.card.linkAddress}
           className={FIELD}
         />
-        <input name="label" maxLength={100} placeholder="Label (optional)" aria-label="Link label" className={FIELD} />
+        <input name="label" maxLength={100} placeholder={t.card.linkLabelPlaceholder} aria-label={t.card.linkLabel} className={FIELD} />
         <Button type="submit" variant="outline" disabled={pending}>
-          <Plus aria-hidden="true" /> Add
+          <Plus aria-hidden="true" /> {t.card.add}
         </Button>
       </form>
     </section>
@@ -986,9 +987,10 @@ function Assignees({
   assigneeIds: string[];
   people: { id: string; name: string; avatarUrl: string | null }[];
 }) {
+  const { t } = useI18n();
   const { run, pending } = useQuickAction();
   return (
-    <div className="flex flex-wrap gap-1.5 py-1" role="group" aria-label="Assignees">
+    <div className="flex flex-wrap gap-1.5 py-1" role="group" aria-label={t.card.assignees}>
       {people.map((person) => {
         const on = assigneeIds.includes(person.id);
         return (
@@ -997,11 +999,11 @@ function Assignees({
             type="button"
             aria-pressed={on}
             disabled={pending}
-            title={on ? `Unassign ${person.name}` : `Assign ${person.name}`}
+            title={on ? t.card.unassign(person.name) : t.card.assign(person.name)}
             onClick={() =>
               run(
                 () => setAssigneeAction(cardId, person.id, !on),
-                on ? `${person.name} unassigned.` : `${person.name} assigned.`,
+                on ? t.card.unassigned(person.name) : t.card.assigned(person.name),
               )
             }
             className={cn(

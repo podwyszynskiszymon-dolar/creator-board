@@ -3,6 +3,7 @@
 import { Clock } from "lucide-react";
 import { useId, useState } from "react";
 
+import { useI18n } from "@/i18n/client";
 import { formatEstimate, parseEstimate } from "@/lib/estimate";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,7 @@ export function EstimateInput({
   minutes: number | null;
   onChange: (minutes: number | null) => void;
 }) {
+  const { t, msg } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
 
@@ -54,7 +56,7 @@ export function EstimateInput({
           inputMode="text"
           autoComplete="off"
           defaultValue={minutes === null ? "" : formatEstimate(minutes)}
-          placeholder="e.g. 1h 30m"
+          placeholder={t.card.estimatePlaceholder}
           maxLength={20}
           aria-invalid={error !== null}
           aria-describedby={error ? errorId : undefined}
@@ -70,7 +72,7 @@ export function EstimateInput({
       </div>
       {error && (
         <p id={errorId} role="alert" className="text-xs text-destructive">
-          {error}
+          {msg(error)}
         </p>
       )}
     </div>

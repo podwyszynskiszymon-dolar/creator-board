@@ -16,16 +16,17 @@ export async function generateMetadata() {
 
 export default async function NewBoardPage() {
   await requireUser();
+  const { t } = await getI18n();
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-8">
       <PageHeader
         icon={Plus}
-        title="New board"
-        subtitle="It starts with the columns Idea, To do, In progress, Review and Done."
+        title={t.titles.newBoard}
+        subtitle={t.boardSettings.newBoardSubtitle}
       />
       <Card className="p-2 md:p-4">
         <CardContent>
-          <BoardForm action={createBoardAction} submitLabel="Create board" />
+          <BoardForm action={createBoardAction} submitLabel={t.boardSettings.createBoard} />
         </CardContent>
       </Card>
     </main>

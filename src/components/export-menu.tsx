@@ -3,17 +3,20 @@
 import { Menu } from "@base-ui/react/menu";
 import { ChevronDown, Download, FileJson, FileText } from "lucide-react";
 
+import { useI18n } from "@/i18n/client";
+
 /**
  * "Export": download a board as Markdown (readable) or JSON (complete). The
  * server answers with a file ("attachment"), so the page stays where it is.
  */
-export function ExportMenu({ href, label = "Export" }: { href: string; label?: string }) {
+export function ExportMenu({ href, label }: { href: string; label?: string }) {
+  const { t } = useI18n();
   const download = (format: "md" | "json") => startDownload(`${href}?format=${format}`);
   return (
     <Menu.Root>
       <Menu.Trigger className="inline-flex h-10 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-medium shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted">
         <Download className="size-4" aria-hidden="true" />
-        {label}
+        {label ?? t.export.export}
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
       </Menu.Trigger>
       <Menu.Portal>
@@ -30,21 +33,22 @@ export function ExportMenu({ href, label = "Export" }: { href: string; label?: s
 const ITEM = "flex min-h-10 items-start gap-2 rounded-md px-2 py-2 text-sm outline-none data-highlighted:bg-muted";
 
 /** The two choices, also used inside the card panel's "…" menu. */
-export function ExportItems({ onPick, what = "board" }: { onPick: (format: "md" | "json") => void; what?: string }) {
+export function ExportItems({ onPick, what = "board" }: { onPick: (format: "md" | "json") => void; what?: "board" | "card" }) {
+  const { t } = useI18n();
   return (
     <>
       <Menu.Item className={ITEM} onClick={() => onPick("md")}>
         <FileText className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span className="flex flex-col">
-          Export {what} as Markdown
-          <span className="text-xs text-muted-foreground">Readable, for notes and sharing</span>
+          {what === "card" ? t.export.cardMarkdown : t.export.boardMarkdown}
+          <span className="text-xs text-muted-foreground">{t.export.markdownHint}</span>
         </span>
       </Menu.Item>
       <Menu.Item className={ITEM} onClick={() => onPick("json")}>
         <FileJson className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span className="flex flex-col">
-          Export {what} as JSON
-          <span className="text-xs text-muted-foreground">Complete, for backups and other tools</span>
+          {what === "card" ? t.export.cardJson : t.export.boardJson}
+          <span className="text-xs text-muted-foreground">{t.export.jsonHint}</span>
         </span>
       </Menu.Item>
     </>

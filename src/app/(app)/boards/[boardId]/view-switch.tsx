@@ -4,15 +4,16 @@ import { CalendarRange, Columns3, List, Table2, type LucideIcon } from "lucide-r
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { useI18n } from "@/i18n/client";
 import { BOARD_VIEWS, parseBoardView, type BoardView } from "@/lib/board-view";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 
-const VIEW: Record<BoardView, { label: string; icon: LucideIcon }> = {
-  board: { label: "Board", icon: Columns3 },
-  list: { label: "List", icon: List },
-  table: { label: "Table", icon: Table2 },
-  timeline: { label: "Timeline", icon: CalendarRange },
+const VIEW_ICON: Record<BoardView, LucideIcon> = {
+  board: Columns3,
+  list: List,
+  table: Table2,
+  timeline: CalendarRange,
 };
 
 /**
@@ -21,6 +22,7 @@ const VIEW: Record<BoardView, { label: string; icon: LucideIcon }> = {
  * links must keep them.
  */
 export function ViewSwitch() {
+  const { t } = useI18n();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const view = parseBoardView(searchParams.get("view"));
@@ -28,10 +30,11 @@ export function ViewSwitch() {
     hrefWith(pathname, searchParams, { view: target === "board" ? null : target, card: null, new: null });
 
   return (
-    <nav aria-label="View" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
+    <nav aria-label={t.board.viewNav} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
       <div className="flex min-w-max gap-1 border-b">
         {BOARD_VIEWS.map((target) => {
-          const { label, icon: Icon } = VIEW[target];
+          const Icon = VIEW_ICON[target];
+          const label = t.board.views[target];
           const active = target === view;
           return (
             <Link

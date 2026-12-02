@@ -10,7 +10,7 @@ import { decideConsent, type ConsentState } from "./actions";
 
 /** Allow / Deny. Both buttons submit the same form; the pressed one sets "decision". */
 export function ConsentForm({ authorizationId }: { authorizationId: string }) {
-  const { t } = useI18n();
+  const { t, msg } = useI18n();
   const [state, formAction, pending] = useActionState<ConsentState, FormData>(decideConsent, { error: null });
 
   return (
@@ -18,7 +18,7 @@ export function ConsentForm({ authorizationId }: { authorizationId: string }) {
       <input type="hidden" name="authorizationId" value={authorizationId} />
       {state.error && (
         <Alert variant="destructive" role="alert">
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription>{msg(state.error)}</AlertDescription>
         </Alert>
       )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

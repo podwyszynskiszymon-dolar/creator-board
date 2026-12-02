@@ -6,6 +6,7 @@ import { useRef, type FormEvent, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuickAction } from "@/components/use-quick-action";
+import { useI18n } from "@/i18n/client";
 
 import { createColumnAction, deleteColumnAction, renameColumnAction } from "./structure-actions";
 
@@ -16,6 +17,7 @@ type Column = { id: string; name: string };
  * Reordering is done by dragging on the board itself.
  */
 export function ColumnsManager({ boardId, columns }: { boardId: string; columns: Column[] }) {
+  const { t } = useI18n();
   const { run, pending } = useQuickAction();
   const newName = useRef<HTMLInputElement>(null);
   const canRemove = columns.length > 2;
@@ -23,7 +25,7 @@ export function ColumnsManager({ boardId, columns }: { boardId: string; columns:
   function rename(column: Column, value: string) {
     const name = value.trim();
     if (name === column.name) return;
-    run(() => renameColumnAction(column.id, name), `Column renamed to "${name}".`);
+    run(() => renameColumnAction(column.id, name), t.board.columnRenamed(name));
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>, column: Column) {
@@ -38,7 +40,7 @@ export function ColumnsManager({ boardId, columns }: { boardId: string; columns:
     event.preventDefault();
     const name = newName.current?.value.trim() ?? "";
     if (!name) return;
-    run(() => createColumnAction(boardId, name), `Column "${name}" added.`, () => {
+    run(() => createColumnAction(boardId, name), t.board.columnAdded(name), () => {
       if (newName.current) newName.current.value = "";
     });
   }
@@ -53,7 +55,7 @@ export function ColumnsManager({ boardId, columns }: { boardId: string; columns:
               key={`${column.id}:${column.name}`}
               defaultValue={column.name}
               maxLength={40}
-              aria-label={`Name of column ${column.name}`}
+              aria-label={t.boardSettings.columnNameLabel(column.name)}
               onBlur={(event) => rename(column, event.currentTarget.value)}
               onKeyDown={(event) => onKeyDown(event, column)}
               className="h-10 md:h-8"
@@ -63,9 +65,9 @@ export function ColumnsManager({ boardId, columns }: { boardId: string; columns:
               variant="ghost"
               size="icon"
               disabled={pending || !canRemove}
-              aria-label={`Remove column ${column.name}`}
-              title={canRemove ? "Remove (only when empty)" : "A board needs at least 2 columns"}
-              onClick={() => run(() => deleteColumnAction(column.id), `Column "${column.name}" removed.`)}
+              aria-label={t.boardSettings.removeColumnLabel(column.name)}
+              title={canRemove ? t.boardSettings.removeOnlyEmpty : t.boardSettings.needsTwo}
+              onClick={() => run(() => deleteColumnAction(column.id), t.board.columnRemoved(column.name))}
               className="size-10 md:size-8"
             >
               <Trash2 className="size-4" aria-hidden="true" />
@@ -74,13 +76,13 @@ export function ColumnsManager({ boardId, columns }: { boardId: string; columns:
         ))}
       </ul>
       <form onSubmit={add} className="flex items-center gap-2">
-        <Input ref={newName} placeholder="New column name" maxLength={40} aria-label="New column name" className="h-10 md:h-8" />
+        <Input ref={newName} placeholder={t.board.newColumnName} maxLength={40} aria-label={t.board.newColumnName} className="h-10 md:h-8" />
         <Button type="submit" variant="outline" disabled={pending} className="h-10 md:h-8">
-          <Plus aria-hidden="true" /> Add
+          <Plus aria-hidden="true" /> {t.board.add}
         </Button>
       </form>
       <p className="text-xs text-muted-foreground">
-        2–12 columns. A column can only be removed when it has no cards. Drag columns on the board to reorder them.
+        {t.boardSettings.columnsHint}
       </p>
     </div>
   );

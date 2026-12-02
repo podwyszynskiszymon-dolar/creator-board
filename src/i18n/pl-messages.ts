@@ -64,7 +64,7 @@ export const PL_MESSAGES: Record<string, string> = {
   "Keep the reason under 500 characters.": "Powód może mieć najwyżej 500 znaków.",
   "Pick a priority.": "Wybierz priorytet.",
   "Pick a valid date.": "Wybierz poprawną datę.",
-  "Use hours and minutes, for example 1h 30m.": "Podaj godziny i minuty, na przykład 1h 30m.",
+  "Use hours and minutes, for example 2h, 45m or 1h 30m.": "Podaj godziny i minuty, na przykład 2h, 45m albo 1h 30m.",
   "An estimate must be at least 1 minute.": "Szacowany czas to co najmniej 1 minuta.",
   "An estimate can be at most 999 hours.": "Szacowany czas to najwyżej 999 godzin.",
   "Write something for the checklist item.": "Wpisz treść punktu listy kontrolnej.",
@@ -88,7 +88,6 @@ export const PL_MESSAGES: Record<string, string> = {
   "Enter the 6-digit code from your authenticator app.": "Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej.",
   "Tick the box to confirm.": "Zaznacz pole, aby potwierdzić.",
   "Pick what they can do.": "Wybierz, co ta osoba może robić.",
-  "Pick a theme and an accent color.": "Wybierz motyw i kolor akcentu.",
   "Pick a theme, an accent color and a language.": "Wybierz motyw, kolor akcentu i język.",
   "Check the form.": "Sprawdź formularz.",
   "Check the name.": "Sprawdź imię.",
@@ -136,7 +135,6 @@ export const PL_MESSAGES: Record<string, string> = {
     "Zaproszenie zapisane, ale nie udało się utworzyć linku rejestracyjnego. Spróbuj ponownie.",
   "Sign-up links are not available here. Ask them to sign up another way.":
     "Linki rejestracyjne nie są tu dostępne. Poproś tę osobę o rejestrację w inny sposób.",
-  "Could not copy. Select the link and copy it by hand.": "Nie udało się skopiować. Zaznacz link i skopiuj go ręcznie.",
   "Your account has no email address.": "Twoje konto nie ma adresu e-mail.",
   "Your password is incorrect.": "Hasło jest nieprawidłowe.",
   "That code is not valid.": "Ten kod jest nieprawidłowy.",
@@ -163,13 +161,9 @@ export const PL_MESSAGES: Record<string, string> = {
   "Could not delete all your photo files. Try again.": "Nie udało się usunąć wszystkich plików. Spróbuj ponownie.",
   "Could not delete your profile photo. Nothing was deleted; try again.":
     "Nie udało się usunąć zdjęcia profilowego. Nic nie zostało usunięte; spróbuj ponownie.",
-  "Could not copy the link. Copy it from the address bar instead.": "Nie udało się skopiować linku. Skopiuj go z paska adresu.",
   "Email or password is incorrect.": "Nieprawidłowy e-mail lub hasło.",
-  "Too many attempts. Wait a minute and try again.": "Za dużo prób. Odczekaj minutę i spróbuj ponownie.",
-  "Enter a valid email address and try again.": "Wpisz poprawny adres e-mail i spróbuj ponownie.",
 
   // Toasts sent as plain sentences
-  "Board moved.": "Tablica przeniesiona.",
   "Column moved.": "Kolumna przeniesiona.",
   "Board archived.": "Tablica zarchiwizowana.",
   "Board deleted permanently.": "Tablica usunięta na zawsze.",
@@ -183,9 +177,4 @@ export const PL_MESSAGES: Record<string, string> = {
   "Photo added.": "Dodano zdjęcie.",
   "PDF added.": "Dodano plik PDF.",
   "Photo removed.": "Usunięto zdjęcie.",
-  "Profile photo saved.": "Zdjęcie profilowe zapisane.",
-  "Profile photo removed.": "Zdjęcie profilowe usunięte.",
-  "Invitation declined.": "Zaproszenie odrzucone.",
-  "Link to this card copied.": "Skopiowano link do tej karty.",
-  "Undone.": "Cofnięto.",
 };

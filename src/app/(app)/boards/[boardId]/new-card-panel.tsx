@@ -6,6 +6,7 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 import { AppSelect } from "@/components/app-select";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/client";
 import { parseEstimate } from "@/lib/estimate";
 import { prioritySchema, type Priority } from "@/lib/schemas/cards";
 import { hrefWith } from "@/lib/url-params";
@@ -13,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 import { createCardAction } from "../../cards/actions";
 
-import { DATE_INPUT, FIELD, Field, PanelShell, PRIORITY_OPTIONS } from "./card-panel";
+import { DATE_INPUT, FIELD, Field, PanelShell, priorityOptions } from "./card-panel";
 import { EstimateInput } from "./estimate-input";
 
 const FORM_ID = "new-card-form";
@@ -33,6 +34,7 @@ export function NewCardPanel({
   columnId: string;
   columns: { id: string; name: string }[];
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const toast = useToast();
@@ -50,7 +52,7 @@ export function NewCardPanel({
     event.preventDefault();
     const title = titleInput.current?.value.trim() ?? "";
     if (!title) {
-      toast({ message: "Give the card a title.", tone: "error" });
+      toast({ message: t.card.giveTitle, tone: "error" });
       titleInput.current?.focus();
       return;
     }
@@ -74,7 +76,7 @@ export function NewCardPanel({
         toast({ message: result.error, tone: "error" });
         return;
       }
-      toast({ message: `Card "${title}" added.`, tone: "default", undoTx: result.undoTx });
+      toast({ message: t.card.cardAdded(title), tone: "default", undoTx: result.undoTx });
       // Open the new card in the full panel, where tags, checklist and links live.
       if (result.cardId) router.replace(hrefWith(pathname, searchParams, { new: null, card: result.cardId }), { scroll: false });
       else close();
@@ -83,16 +85,16 @@ export function NewCardPanel({
 
   return (
     <PanelShell
-      title="New card"
+      title={t.card.newCard}
       onClose={close}
       returnFocusTo={`[data-add-card="${columnId}"]`}
       footer={
         <>
           <Button type="submit" form={FORM_ID} size="sm" disabled={pending}>
-            {pending ? "Creating…" : "Create card"}
+            {pending ? t.card.creating : t.card.createCard}
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={close}>
-            Cancel
+            {t.common.cancel}
           </Button>
         </>
       }
@@ -101,8 +103,8 @@ export function NewCardPanel({
         <textarea
           ref={titleInput}
           autoFocus
-          aria-label="Title"
-          placeholder="Card title"
+          aria-label={t.card.title}
+          placeholder={t.card.cardTitle}
           maxLength={200}
           rows={2}
           onKeyDown={(e) => {
@@ -116,7 +118,7 @@ export function NewCardPanel({
         />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="Column" htmlFor="new-card-column">
+          <Field label={t.card.column} htmlFor="new-card-column">
             <AppSelect
               id="new-card-column"
               defaultValue={columnId}
@@ -124,18 +126,18 @@ export function NewCardPanel({
               onValueChange={setColumn}
             />
           </Field>
-          <Field label="Priority" htmlFor="new-card-priority">
+          <Field label={t.card.priority} htmlFor="new-card-priority">
             <AppSelect
               id="new-card-priority"
               defaultValue="none"
-              options={PRIORITY_OPTIONS}
+              options={priorityOptions(t.badges.priorityOption)}
               onValueChange={(value) => {
                 const parsed = prioritySchema.safeParse(value);
                 if (parsed.success) setPriority(parsed.data);
               }}
             />
           </Field>
-          <Field label="Due date" htmlFor="new-card-due">
+          <Field label={t.card.dueDate} htmlFor="new-card-due">
             <input
               id="new-card-due"
               type="date"
@@ -144,25 +146,25 @@ export function NewCardPanel({
               className={DATE_INPUT}
             />
           </Field>
-          <Field label="Estimate" htmlFor="new-card-estimate">
+          <Field label={t.card.estimate} htmlFor="new-card-estimate">
             {/* Saved with the card on Create; onChange only tidies the text meanwhile. */}
             <EstimateInput id="new-card-estimate" name="estimate" minutes={null} onChange={() => {}} />
           </Field>
         </div>
 
-        <Field label="Description" htmlFor="new-card-description">
+        <Field label={t.card.description} htmlFor="new-card-description">
           <textarea
             id="new-card-description"
             ref={descriptionInput}
             rows={6}
             maxLength={10_000}
-            placeholder="Notes, ideas, details…"
+            placeholder={t.card.notesPlaceholder}
             className={cn(FIELD, "min-h-32 resize-y")}
           />
         </Field>
 
         <p className="text-xs text-muted-foreground">
-          Tags, checklist and links can be added once the card is created.
+          {t.card.laterHint}
         </p>
       </form>
     </PanelShell>

@@ -9,6 +9,7 @@ import { useState } from "react";
 import { BlockedBadge, DueDateChip, EstimateChip, PriorityPill, TagChip } from "@/components/card-badges";
 import { Avatar } from "@/components/ui/avatar";
 import { useQuickAction } from "@/components/use-quick-action";
+import { useI18n } from "@/i18n/client";
 import { PRIORITY_EDGE } from "@/lib/palette-styles";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
@@ -34,9 +35,10 @@ export function CardTile({
   /** Drag and drop hooks from the column (left out for the floating copy while dragging). */
   drag?: { ref: (element: HTMLElement | null) => void; props: Record<string, unknown> };
 }) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const cardTags = card.tagIds.map((id) => tags.get(id)).filter((t): t is TagInfo => t !== undefined);
+  const cardTags = card.tagIds.map((id) => tags.get(id)).filter((tag): tag is TagInfo => tag !== undefined);
   const { people, readOnly } = useBoard();
   // Inbox cards have no assignees; people missing from the map (left the board) are not shown.
   const assignees = (card.assigneeIds ?? []).flatMap((id) => (people[id] ? [people[id]] : []));
@@ -99,29 +101,29 @@ export function CardTile({
                   "inline-flex items-center gap-1",
                   card.checklistDone === card.checklistTotal && "text-pal-green-text",
                 )}
-                title="Checklist"
+                title={t.badges.checklist}
               >
                 <CheckSquare className="size-3" aria-hidden="true" />
-                <span className="sr-only">Checklist </span>
+                <span className="sr-only">{t.badges.checklist} </span>
                 {card.checklistDone}/{card.checklistTotal}
               </span>
             )}
             {card.linkCount > 0 && (
-              <span className="inline-flex items-center gap-1" title="Links">
+              <span className="inline-flex items-center gap-1" title={t.badges.links}>
                 <Link2 className="size-3" aria-hidden="true" />
-                <span className="sr-only">Links </span>
+                <span className="sr-only">{t.badges.links} </span>
                 {card.linkCount}
               </span>
             )}
             {card.commentCount > 0 && (
-              <span className="inline-flex items-center gap-1" title="Comments">
+              <span className="inline-flex items-center gap-1" title={t.badges.comments}>
                 <MessageSquare className="size-3" aria-hidden="true" />
-                <span className="sr-only">Comments </span>
+                <span className="sr-only">{t.badges.comments} </span>
                 {card.commentCount}
               </span>
             )}
             {assignees.length > 0 && (
-              <span className="ml-auto flex -space-x-1.5" aria-label={`Assigned: ${assignees.map((p) => p.name).join(", ")}`}>
+              <span className="ml-auto flex -space-x-1.5" aria-label={t.badges.assigned(assignees.map((p) => p.name).join(", "))}>
                 {assignees.slice(0, 3).map((person) => (
                   <Avatar key={person.id} name={person.name} src={person.avatarUrl} size="sm" className="size-6 text-[10px]" />
                 ))}
@@ -140,6 +142,7 @@ const ITEM =
 
 /** "…" on a card: archive, or delete permanently (needs a second click). */
 function CardMenu({ cardId, title, overPhoto }: { cardId: string; title: string; overPhoto: boolean }) {
+  const { t } = useI18n();
   const { run, pending } = useQuickAction();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -147,7 +150,7 @@ function CardMenu({ cardId, title, overPhoto }: { cardId: string; title: string;
     <Menu.Root onOpenChange={(open) => !open && setConfirmDelete(false)}>
       <Menu.Trigger
         disabled={pending}
-        aria-label={`Options for card ${title}`}
+        aria-label={t.board.cardOptions(title)}
         className={cn(
           "absolute top-1.5 right-1.5 flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring data-popup-open:bg-muted data-popup-open:opacity-100 md:size-7 md:opacity-0 md:group-hover:opacity-100",
           // On a cover photo the button gets its own background so it stays readable.
@@ -159,8 +162,8 @@ function CardMenu({ cardId, title, overPhoto }: { cardId: string; title: string;
       <Menu.Portal>
         <Menu.Positioner sideOffset={4} align="end" className="z-50 outline-none">
           <Menu.Popup className="w-56 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
-            <Menu.Item className={ITEM} onClick={() => run(() => archiveCardAction(cardId), `Card "${title}" archived.`)}>
-              <Archive className="size-4" aria-hidden="true" /> Archive
+            <Menu.Item className={ITEM} onClick={() => run(() => archiveCardAction(cardId), t.board.cardArchived(title))}>
+              <Archive className="size-4" aria-hidden="true" /> {t.board.archive}
             </Menu.Item>
             <Menu.Separator className="my-1 h-px bg-border" />
             {confirmDelete ? (
@@ -168,14 +171,14 @@ function CardMenu({ cardId, title, overPhoto }: { cardId: string; title: string;
                 className={cn(ITEM, "font-medium text-destructive")}
                 onClick={() =>
                   // No undoTx comes back, so the toast has no Undo button.
-                  run(() => deleteCardPermanentlyAction(cardId), `Card "${title}" deleted permanently.`)
+                  run(() => deleteCardPermanentlyAction(cardId), t.board.cardDeleted(title))
                 }
               >
-                <Trash2 className="size-4" aria-hidden="true" /> Yes, delete forever
+                <Trash2 className="size-4" aria-hidden="true" /> {t.board.yesDeleteForever}
               </Menu.Item>
             ) : (
               <Menu.Item className={cn(ITEM, "text-destructive")} closeOnClick={false} onClick={() => setConfirmDelete(true)}>
-                <Trash2 className="size-4" aria-hidden="true" /> Delete permanently…
+                <Trash2 className="size-4" aria-hidden="true" /> {t.board.deletePermanently}
               </Menu.Item>
             )}
           </Menu.Popup>

@@ -8,6 +8,7 @@ import { DOT_COLOR } from "@/components/board-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuickAction } from "@/components/use-quick-action";
+import { useI18n } from "@/i18n/client";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
 import { cn } from "@/lib/utils";
 
@@ -15,11 +16,9 @@ import { createTagAction, deleteTagAction, updateTagAction } from "./structure-a
 
 type Tag = { id: string; name: string; color: string };
 
-const COLOR_OPTIONS: SelectOption[] = PALETTE.map((color) => ({
-  value: color,
-  label: color.charAt(0).toUpperCase() + color.slice(1),
-  dot: DOT_COLOR[color],
-}));
+function colorOptions(names: Record<PaletteColor, string>): SelectOption[] {
+  return PALETTE.map((color) => ({ value: color, label: names[color], dot: DOT_COLOR[color] }));
+}
 
 function Swatch({ color }: { color: string }) {
   const known = (PALETTE as readonly string[]).includes(color);
@@ -33,6 +32,9 @@ function Swatch({ color }: { color: string }) {
 
 /** Tags belong to this board: rename, recolor, remove (also from cards), add. */
 export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] }) {
+  const { t } = useI18n();
+  const COLOR_OPTIONS = colorOptions(t.colors);
+  const colorName = (color: string) => COLOR_OPTIONS.find((option) => option.value === color)?.label ?? color;
   const { run, pending } = useQuickAction();
   const newName = useRef<HTMLInputElement>(null);
   const newColor = useRef<string>("slate");
@@ -40,7 +42,7 @@ export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] })
   function rename(tag: Tag, value: string) {
     const name = value.trim();
     if (name === tag.name) return;
-    run(() => updateTagAction(tag.id, { name }), `Tag renamed to "${name}".`);
+    run(() => updateTagAction(tag.id, { name }), t.boardSettings.tagRenamed(name));
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>, tag: Tag) {
@@ -56,14 +58,14 @@ export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] })
     const name = newName.current?.value.trim() ?? "";
     const color = newColor.current;
     if (!name) return;
-    run(() => createTagAction(boardId, name, color), `Tag "${name}" added.`, () => {
+    run(() => createTagAction(boardId, name, color), t.boardSettings.tagAdded(name), () => {
       if (newName.current) newName.current.value = "";
     });
   }
 
   return (
     <div className="flex flex-col gap-3">
-      {tags.length === 0 && <p className="text-sm text-muted-foreground">No tags yet.</p>}
+      {tags.length === 0 && <p className="text-sm text-muted-foreground">{t.boardSettings.noTags}</p>}
       <ul className="flex flex-col gap-2">
         {tags.map((tag) => (
           <li key={tag.id} className="flex items-center gap-2">
@@ -72,7 +74,7 @@ export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] })
               key={`${tag.id}:${tag.name}`}
               defaultValue={tag.name}
               maxLength={30}
-              aria-label={`Name of tag ${tag.name}`}
+              aria-label={t.boardSettings.tagNameLabel(tag.name)}
               onBlur={(event) => rename(tag, event.currentTarget.value)}
               onKeyDown={(event) => onKeyDown(event, tag)}
               className="h-10 md:h-8"
@@ -80,11 +82,11 @@ export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] })
             <AppSelect
               key={`${tag.id}:${tag.color}`}
               defaultValue={tag.color}
-              ariaLabel={`Color of tag ${tag.name}`}
+              ariaLabel={t.boardSettings.tagColorLabel(tag.name)}
               disabled={pending}
               options={COLOR_OPTIONS}
               onValueChange={(color) =>
-                run(() => updateTagAction(tag.id, { color }), `Tag "${tag.name}" is now ${color}.`)
+                run(() => updateTagAction(tag.id, { color }), t.boardSettings.tagColored(tag.name, colorName(color)))
               }
               className="w-32 shrink-0"
             />
@@ -93,9 +95,9 @@ export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] })
               variant="ghost"
               size="icon"
               disabled={pending}
-              aria-label={`Remove tag ${tag.name}`}
-              title="Remove from the board and its cards"
-              onClick={() => run(() => deleteTagAction(tag.id), `Tag "${tag.name}" removed.`)}
+              aria-label={t.boardSettings.removeTagLabel(tag.name)}
+              title={t.boardSettings.removeTagTitle}
+              onClick={() => run(() => deleteTagAction(tag.id), t.boardSettings.tagRemoved(tag.name))}
               className="size-10 shrink-0 md:size-8"
             >
               <Trash2 className="size-4" aria-hidden="true" />
@@ -106,14 +108,14 @@ export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] })
       <form onSubmit={add} className="flex flex-wrap items-center gap-2">
         <Input
           ref={newName}
-          placeholder="New tag, e.g. combat"
+          placeholder={t.boardSettings.newTagPlaceholder}
           maxLength={30}
-          aria-label="New tag name"
+          aria-label={t.boardSettings.newTagName}
           className="h-10 min-w-40 flex-1 md:h-8"
         />
         <AppSelect
           defaultValue="slate"
-          ariaLabel="New tag color"
+          ariaLabel={t.boardSettings.newTagColor}
           options={COLOR_OPTIONS}
           onValueChange={(color) => {
             newColor.current = color;
@@ -121,10 +123,10 @@ export function TagsManager({ boardId, tags }: { boardId: string; tags: Tag[] })
           className="w-32"
         />
         <Button type="submit" variant="outline" disabled={pending} className="h-10 md:h-8">
-          <Plus aria-hidden="true" /> Add
+          <Plus aria-hidden="true" /> {t.board.add}
         </Button>
       </form>
-      <p className="text-xs text-muted-foreground">Up to 30 tags per board. Names are unique on a board.</p>
+      <p className="text-xs text-muted-foreground">{t.boardSettings.tagsHint}</p>
     </div>
   );
 }

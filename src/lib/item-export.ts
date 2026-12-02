@@ -8,6 +8,10 @@
  * app (same as "Download my data").
  */
 
+import { DICTIONARIES } from "@/i18n/dictionaries";
+import { INTL_LOCALE, type Locale } from "@/i18n/locales";
+import type { BoardRole } from "@/lib/schemas/sharing";
+
 export const ITEM_EXPORT_FORMAT = "creator-board-item-export";
 export const ITEM_EXPORT_VERSION = 1;
 export const EXPORT_FORMATS = ["md", "json"] as const;
@@ -44,7 +48,7 @@ export type ExportedBoard = {
   key: string;
   columns: { name: string; cards: ExportedCard[] }[];
   tags: string[];
-  people: { name: string; role: string }[];
+  people: { name: string; role: BoardRole }[];
 };
 
 /** The JSON file for one board. */
@@ -57,11 +61,9 @@ export function cardJson(card: ExportedCard, boardName: string | null, exportedA
   return { format: ITEM_EXPORT_FORMAT, version: ITEM_EXPORT_VERSION, kind: "card", exportedAt, board: boardName, card };
 }
 
-const PRIORITY: Record<ExportedCard["priority"], string> = { none: "", low: "Low", medium: "Medium", high: "High" };
-
-/** "8 Dec 2026" (dates are calendar days, so no time zone is involved). */
-function day(isoDate: string): string {
-  return new Date(`${isoDate.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", {
+/** "8 Dec 2026" or "8 gru 2026" (dates are calendar days, so no time zone is involved). */
+function day(isoDate: string, locale: Locale): string {
+  return new Date(`${isoDate.slice(0, 10)}T00:00:00Z`).toLocaleDateString(INTL_LOCALE[locale], {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -85,48 +87,50 @@ function oneLine(text: string): string {
 }
 
 /** A card as Markdown, starting at heading level `level` (### inside a board, # on its own). */
-export function cardMarkdown(card: ExportedCard, level = 3): string {
+export function cardMarkdown(card: ExportedCard, level = 3, locale: Locale = "en"): string {
+  const t = DICTIONARIES[locale].markdown;
+  const priority = card.priority === "none" ? "" : DICTIONARIES[locale].badges.priority[card.priority];
   const h = "#".repeat(level);
   const lines: string[] = [`${h} ${card.ref ? `${card.ref} · ` : ""}${oneLine(card.title)}`, ""];
 
   const facts = [
-    card.column && `Status: ${oneLine(card.column)}`,
-    PRIORITY[card.priority] && `Priority: ${PRIORITY[card.priority]}`,
-    card.dueDate && `Due: ${day(card.dueDate)}`,
-    card.estimateMinutes !== null && `Estimate: ${estimate(card.estimateMinutes)}`,
-    card.tags.length > 0 && `Tags: ${card.tags.map(oneLine).join(", ")}`,
-    card.assignees.length > 0 && `Assigned: ${card.assignees.map(oneLine).join(", ")}`,
-    card.archived && "Archived",
+    card.column && `${t.status}: ${oneLine(card.column)}`,
+    priority && `${t.priority}: ${priority}`,
+    card.dueDate && `${t.due}: ${day(card.dueDate, locale)}`,
+    card.estimateMinutes !== null && `${t.estimate}: ${estimate(card.estimateMinutes)}`,
+    card.tags.length > 0 && `${t.tags}: ${card.tags.map(oneLine).join(", ")}`,
+    card.assignees.length > 0 && `${t.assigned}: ${card.assignees.map(oneLine).join(", ")}`,
+    card.archived && t.archived,
   ].filter((fact): fact is string => typeof fact === "string" && fact.length > 0);
   if (facts.length > 0) lines.push(facts.join(" · "), "");
 
-  if (card.blockedReason) lines.push(`> **Blocked:** ${oneLine(card.blockedReason)}`, "");
+  if (card.blockedReason) lines.push(`> **${t.blocked}:** ${oneLine(card.blockedReason)}`, "");
   if (card.description.trim()) lines.push(card.description.trim(), "");
 
   if (card.checklist.length > 0) {
     const done = card.checklist.filter((item) => item.done).length;
-    lines.push(`**Checklist (${done}/${card.checklist.length})**`, "");
+    lines.push(`**${t.checklist} (${done}/${card.checklist.length})**`, "");
     for (const item of card.checklist) lines.push(`- [${item.done ? "x" : " "}] ${oneLine(item.text)}`);
     lines.push("");
   }
 
   if (card.links.length > 0) {
-    lines.push("**Links**", "");
+    lines.push(`**${t.links}**`, "");
     for (const link of card.links) lines.push(`- ${link.label ? `${oneLine(link.label)}: ` : ""}<${link.url}>`);
     lines.push("");
   }
 
   if (card.attachments.length > 0) {
-    lines.push("**Attachments** (kept in kanbanOS)", "");
-    for (const file of card.attachments) lines.push(`- ${oneLine(file.name)} (${file.kind === "pdf" ? "PDF" : "photo"}, ${kb(file.sizeBytes)})`);
+    lines.push(`**${t.attachments}** ${t.keptIn}`, "");
+    for (const file of card.attachments) lines.push(`- ${oneLine(file.name)} (${file.kind === "pdf" ? "PDF" : t.photo}, ${kb(file.sizeBytes)})`);
     lines.push("");
   }
 
   if (card.comments.length > 0) {
-    lines.push(`**Comments (${card.comments.length})**`, "");
+    lines.push(`**${t.comments} (${card.comments.length})**`, "");
     for (const comment of card.comments) {
-      const who = comment.writtenBy === "claude" ? `Claude (via ${oneLine(comment.author)})` : oneLine(comment.author);
-      lines.push(`- **${who}**, ${day(comment.createdAt)}${comment.edited ? " (edited)" : ""}:`);
+      const who = comment.writtenBy === "claude" ? t.claudeVia(oneLine(comment.author)) : oneLine(comment.author);
+      lines.push(`- **${who}**, ${day(comment.createdAt, locale)}${comment.edited ? t.edited : ""}:`);
       // Indented, so a multi-line comment stays inside its list item.
       for (const line of comment.text.trim().split("\n")) lines.push(`  ${line}`);
     }
@@ -141,15 +145,17 @@ function kb(bytes: number): string {
 }
 
 /** A whole board as Markdown: a section per column, cards in board order. */
-export function boardMarkdown(board: ExportedBoard, exportedAt: string): string {
-  const lines: string[] = [`# ${oneLine(board.name)}`, "", `Exported from kanbanOS on ${day(exportedAt)}.`, ""];
+export function boardMarkdown(board: ExportedBoard, exportedAt: string, locale: Locale = "en"): string {
+  const t = DICTIONARIES[locale].markdown;
+  const lines: string[] = [`# ${oneLine(board.name)}`, "", t.exportedOn(day(exportedAt, locale)), ""];
   if (board.people.length > 1) {
-    lines.push(`People: ${board.people.map((person) => `${oneLine(person.name)} (${person.role})`).join(", ")}`, "");
+    const people = board.people.map((person) => `${oneLine(person.name)} (${t.roles[person.role]})`);
+    lines.push(`${t.people}: ${people.join(", ")}`, "");
   }
   for (const column of board.columns) {
     lines.push(`## ${oneLine(column.name)} (${column.cards.length})`, "");
-    if (column.cards.length === 0) lines.push("_No cards._", "");
-    for (const card of column.cards) lines.push(cardMarkdown(card, 3));
+    if (column.cards.length === 0) lines.push(`_${t.noCards}_`, "");
+    for (const card of column.cards) lines.push(cardMarkdown(card, 3, locale));
   }
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
 }
