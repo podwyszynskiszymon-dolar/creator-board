@@ -2,6 +2,7 @@ import { CalendarDays, Clock } from "lucide-react";
 import Link from "next/link";
 
 import { LinkMenu } from "@/components/link-menu";
+import { getI18n } from "@/i18n/server";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Segmented } from "@/components/ui/segmented";
@@ -10,7 +11,6 @@ import {
   ACTOR_FILTERS,
   parseActivityRange,
   parseActorFilter,
-  RANGE_LABEL,
   rangeStart,
   type ActivityRange,
   type ActorFilter,
@@ -20,7 +20,6 @@ import { createSupabaseServerClient } from "@/server/db/server-client";
 import { listActivity } from "@/server/services/activity";
 
 import { ActivityList } from "./activity-list";
-import { getI18n } from "@/i18n/server";
 
 /** The browser tab title, in the app's language. */
 export async function generateMetadata() {
@@ -28,7 +27,6 @@ export async function generateMetadata() {
   return { title: `${t.titles.activity} · kanbanOS` };
 }
 
-const FILTER_LABEL: Record<ActorFilter, string> = { all: "All", user: "You", claude: "Claude" };
 
 /** ?before= is the paging cursor: a positive whole number, anything else means "newest". */
 function parseCursor(value: unknown): number | null {
@@ -52,6 +50,7 @@ function activityHref(who: ActorFilter, range: ActivityRange, before: number | n
  */
 export default async function ActivityPage({ searchParams }: PageProps<"/activity">) {
   await requireUser();
+  const { t } = await getI18n();
   const query = await searchParams;
   const who = parseActorFilter(query.who);
   const range = parseActivityRange(query.range);
@@ -66,24 +65,24 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-8">
       <PageHeader
         icon={Clock}
-        title="Activity"
-        subtitle="Every change from the last 30 days, by you or by Claude."
+        title={t.activity.title}
+        subtitle={t.activity.subtitle}
         actions={
           <>
             <Segmented
-              label="Show changes by"
+              label={t.activity.showBy}
               options={ACTOR_FILTERS.map((filter) => ({
                 href: href({ who: filter }),
-                label: FILTER_LABEL[filter],
+                label: t.activity.filters[filter],
                 active: filter === who,
               }))}
             />
             <LinkMenu
-              label="Time range"
+              label={t.activity.range}
               icon={<CalendarDays className="size-4 text-muted-foreground" aria-hidden="true" />}
               options={ACTIVITY_RANGES.map((option) => ({
                 href: href({ range: option }),
-                label: RANGE_LABEL[option],
+                label: t.activity.ranges[option],
                 active: option === range,
               }))}
             />
@@ -92,38 +91,38 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
       />
 
       {!result.ok ? (
-        <p className="text-sm text-destructive">The activity could not be loaded. Try again.</p>
+        <p className="text-sm text-destructive">{t.activity.loadFailed}</p>
       ) : result.data.entries.length === 0 ? (
         <EmptyState
           icon={Clock}
           title={
             before !== null
-              ? "No older changes."
+              ? t.activity.noOlder
               : who === "claude"
-                ? "Claude has not changed anything in this time."
-                : "No changes in this time."
+                ? t.activity.claudeNone
+                : t.activity.none
           }
         >
           {before !== null && (
             <Link href={href({})} className="text-sm underline underline-offset-4 hover:text-foreground">
-              Back to the latest changes
+              {t.activity.backToLatestLong}
             </Link>
           )}
         </EmptyState>
       ) : (
         <>
           <ActivityList entries={result.data.entries} />
-          <nav aria-label="More changes" className="flex flex-wrap items-center justify-between gap-2">
+          <nav aria-label={t.activity.moreChanges} className="flex flex-wrap items-center justify-between gap-2">
             {before !== null ? (
               <Link href={href({})} className={PAGER}>
-                Back to latest
+                {t.activity.backToLatest}
               </Link>
             ) : (
               <span />
             )}
             {result.data.nextBeforeId !== null && (
               <Link href={href({ before: result.data.nextBeforeId })} className={PAGER}>
-                Show older
+                {t.activity.showOlder}
               </Link>
             )}
           </nav>

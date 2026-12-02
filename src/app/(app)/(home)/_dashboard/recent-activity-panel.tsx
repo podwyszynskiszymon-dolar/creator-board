@@ -14,6 +14,8 @@ import {
   type ActivityEntry,
   type ActivityStats,
 } from "@/lib/activity";
+import { useI18n } from "@/i18n/client";
+import { INTL_LOCALE } from "@/i18n/locales";
 import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
 
@@ -37,29 +39,30 @@ export function RecentActivityPanel({
   className?: string;
 }) {
   // Days and times in the viewer's time zone (UTC until the page has loaded, like Activity).
+  const { t, locale } = useI18n();
   const today = useToday();
   const local = today !== null;
-  const breakdown = describeStats(claudeWeek);
+  const breakdown = describeStats(claudeWeek, locale);
 
   return (
     <Panel
-      title="Recent activity"
+      title={t.dashboard.recent}
       icon={Activity}
-      link={latest.length > 0 ? { href: "/activity", label: "View all" } : undefined}
+      link={latest.length > 0 ? { href: "/activity", label: t.dashboard.viewAll } : undefined}
       className={className}
     >
       {latest.length === 0 ? (
-        <PanelEmpty>No changes yet.</PanelEmpty>
+        <PanelEmpty>{t.dashboard.noChanges}</PanelEmpty>
       ) : (
         <ul className="flex flex-col gap-2">
           {latest.map((entry) => {
-            const time = new Date(entry.createdAt).toLocaleTimeString("en-GB", {
+            const time = new Date(entry.createdAt).toLocaleTimeString(INTL_LOCALE[locale], {
               hour: "2-digit",
               minute: "2-digit",
               timeZone: local ? undefined : "UTC",
             });
-            const day = dayLabel(dayOf(entry.createdAt, local), today ?? new Date().toISOString().slice(0, 10));
-            const sentence = summarize(entry);
+            const day = dayLabel(dayOf(entry.createdAt, local), today ?? new Date().toISOString().slice(0, 10), locale);
+            const sentence = summarize(entry, locale);
             return (
               <li key={entry.txId} className="flex min-w-0 items-center gap-3 rounded-xl bg-muted/60 px-3 py-2.5">
                 <ChangeKindTile kind={changeKind(entry)} className="bg-card" />
@@ -89,14 +92,15 @@ export function RecentActivityPanel({
         <Bot className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
         {claudeWeek.changes > 0 ? (
           <p>
-            Claude this week: <span className="font-semibold text-foreground tabular-nums">{changesLabel(claudeWeek.changes)}</span>
+            {t.dashboard.claudeThisWeek}{" "}
+            <span className="font-semibold text-foreground tabular-nums">{changesLabel(claudeWeek.changes, locale)}</span>
             {breakdown && <> ({breakdown})</>}
           </p>
         ) : (
           <p className="min-w-0">
-            Claude made no changes this week. To let it work on your boards, add{" "}
+            {t.dashboard.claudeNoneBefore}{" "}
             <code className="rounded bg-muted px-1 py-0.5 text-xs break-all text-foreground select-all">{connectorUrl}</code>{" "}
-            as a custom connector in claude.ai.
+            {t.dashboard.claudeNoneAfter}
           </p>
         )}
       </div>

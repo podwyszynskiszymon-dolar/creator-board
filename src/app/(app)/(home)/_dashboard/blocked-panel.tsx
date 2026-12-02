@@ -1,6 +1,7 @@
 import { AlertTriangle, Inbox } from "lucide-react";
 import Link from "next/link";
 
+import { getI18n } from "@/i18n/server";
 import type { BlockedCard } from "@/server/services/cards";
 
 import { Panel, PanelEmpty } from "./panel";
@@ -10,12 +11,13 @@ import { Panel, PanelEmpty } from "./panel";
  * (plain text, cut to two lines). There is no "All" link: the board filter
  * for blocked cards works one board at a time.
  */
-export function BlockedPanel({ cards, total, className }: { cards: BlockedCard[]; total: number; className?: string }) {
+export async function BlockedPanel({ cards, total, className }: { cards: BlockedCard[]; total: number; className?: string }) {
+  const { t } = await getI18n();
   const more = total - cards.length;
   return (
-    <Panel title="Blocked" icon={AlertTriangle} className={className}>
+    <Panel title={t.dashboard.blocked} icon={AlertTriangle} className={className}>
       {cards.length === 0 ? (
-        <PanelEmpty>Nothing is blocked.</PanelEmpty>
+        <PanelEmpty>{t.dashboard.nothingBlocked}</PanelEmpty>
       ) : (
         <div className="flex flex-col gap-1.5">
           <ul className="flex flex-col divide-y rounded-xl border">
@@ -32,7 +34,7 @@ export function BlockedPanel({ cards, total, className }: { cards: BlockedCard[]
                       <span className="truncate">{card.board.name}</span>
                     ) : (
                       <>
-                        <Inbox className="size-3" aria-hidden="true" /> Inbox
+                        <Inbox className="size-3" aria-hidden="true" /> {t.common.inbox}
                       </>
                     )}
                   </span>
@@ -40,7 +42,7 @@ export function BlockedPanel({ cards, total, className }: { cards: BlockedCard[]
               </li>
             ))}
           </ul>
-          {more > 0 && <p className="text-xs text-muted-foreground">and {more} more blocked</p>}
+          {more > 0 && <p className="text-xs text-muted-foreground">{t.dashboard.andMoreBlocked(more)}</p>}
         </div>
       )}
     </Panel>

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { BoardIcon } from "@/components/board-icon";
 import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
 import type { PaletteColor } from "@/lib/schemas/boards";
+import type { Dictionary } from "@/i18n/dictionaries";
+import { getI18n } from "@/i18n/server";
 import { cn } from "@/lib/utils";
 import type { BoardOverview } from "@/server/services/boards";
 
@@ -13,14 +15,20 @@ import { Panel, PanelEmpty } from "./panel";
  * Every active board, with a thin bar split by column (coloured like the
  * columns) showing where its cards sit. The last column counts as "done".
  */
-export function BoardsPanel({ boards, className }: { boards: BoardOverview[]; className?: string }) {
+export async function BoardsPanel({ boards, className }: { boards: BoardOverview[]; className?: string }) {
+  const { t } = await getI18n();
   return (
-    <Panel title="Boards" icon={LayoutGrid} link={{ href: "/boards/new", label: "New board" }} className={className}>
+    <Panel
+      title={t.dashboard.boards}
+      icon={LayoutGrid}
+      link={{ href: "/boards/new", label: t.dashboard.newBoard }}
+      className={className}
+    >
       {boards.length === 0 ? (
         <PanelEmpty>
-          No boards yet.{" "}
+          {t.dashboard.noBoards}{" "}
           <Link href="/boards/new" className="font-medium text-foreground underline underline-offset-4">
-            Create your first board
+            {t.dashboard.createFirst}
           </Link>
           .
         </PanelEmpty>
@@ -28,7 +36,7 @@ export function BoardsPanel({ boards, className }: { boards: BoardOverview[]; cl
         <ul className="grid gap-3 sm:grid-cols-2">
           {boards.map((board) => (
             <li key={board.id}>
-              <BoardRow board={board} />
+              <BoardRow board={board} t={t} />
             </li>
           ))}
         </ul>
@@ -37,7 +45,7 @@ export function BoardsPanel({ boards, className }: { boards: BoardOverview[]; cl
   );
 }
 
-function BoardRow({ board }: { board: BoardOverview }) {
+function BoardRow({ board, t }: { board: BoardOverview; t: Dictionary }) {
   const color = asPaletteColor(board.color);
   const total = board.columns.reduce((sum, column) => sum + column.cardCount, 0);
   const done = board.columns.at(-1)?.cardCount ?? 0;
@@ -61,15 +69,15 @@ function BoardRow({ board }: { board: BoardOverview }) {
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-semibold">{board.name}</span>
           <span className="text-xs text-muted-foreground tabular-nums">
-            {total} {total === 1 ? "card" : "cards"}
-            {total > 0 && ` · ${done} done`}
+            {t.plural.cards(total)}
+            {total > 0 && ` · ${t.dashboard.done(done)}`}
           </span>
         </span>
       </span>
       <ColumnBar
         columns={board.columns}
         total={total}
-        label={total === 0 ? "No cards yet" : `Cards per column: ${breakdown}`}
+        label={total === 0 ? t.dashboard.noCardsYet : t.dashboard.cardsPerColumn(breakdown)}
       />
     </Link>
   );

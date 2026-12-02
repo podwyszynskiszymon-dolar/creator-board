@@ -36,6 +36,7 @@ const CARD_ACTIVITY = 20;
 
 export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const user = await requireUser();
+  const { t } = await getI18n();
   const { card: cardParam } = await searchParams;
   const db = await createSupabaseServerClient();
   const [cards, boards] = await Promise.all([listInboxCards(db), listBoards(db, user.id)]);
@@ -70,19 +71,19 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-8">
       <PageHeader
         icon={Inbox}
-        title="Inbox"
-        subtitle={`Quick ideas that are not on a board yet · ${inbox.length} ${inbox.length === 1 ? "card" : "cards"}`}
+        title={t.inbox.title}
+        subtitle={t.inbox.subtitle(t.plural.cards(inbox.length))}
       />
 
       <QuickCapture />
 
       {!cards.ok ? (
-        <p className="text-sm text-destructive">The inbox could not be loaded. Try again.</p>
+        <p className="text-sm text-destructive">{t.inbox.loadFailed}</p>
       ) : inbox.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed px-6 py-12 text-center text-muted-foreground">
           <Inbox className="size-6 opacity-60" aria-hidden="true" />
-          <p className="text-sm font-medium text-foreground">Your inbox is empty</p>
-          <p className="max-w-xs text-xs">Type an idea above and press Enter. Move it to a board when it is ready.</p>
+          <p className="text-sm font-medium text-foreground">{t.inbox.empty}</p>
+          <p className="max-w-xs text-xs">{t.inbox.emptyHint}</p>
         </div>
       ) : (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">

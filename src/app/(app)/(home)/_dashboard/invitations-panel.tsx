@@ -8,7 +8,7 @@ import { BoardIcon } from "@/components/board-icon";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
-import { ROLE_LABEL } from "@/lib/schemas/sharing";
+import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import type { MyInvitation } from "@/server/services/invites";
 
@@ -17,6 +17,7 @@ import { Panel } from "./panel";
 
 /** Boards someone invited you to (shown only while there are any). Accepting opens the board. */
 export function InvitationsPanel({ invitations }: { invitations: MyInvitation[] }) {
+  const { t } = useI18n();
   const router = useRouter();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
@@ -28,7 +29,7 @@ export function InvitationsPanel({ invitations }: { invitations: MyInvitation[] 
         toast({ message: result.error, tone: "error" });
         return;
       }
-      toast({ message: `You joined “${invitation.boardName}”.`, tone: "default" });
+      toast({ message: t.dashboard.joined(invitation.boardName), tone: "default" });
       if (result.boardId) router.push(`/boards/${result.boardId}`);
     });
   }
@@ -36,12 +37,12 @@ export function InvitationsPanel({ invitations }: { invitations: MyInvitation[] 
   function decline(invitation: MyInvitation) {
     startTransition(async () => {
       const result = await declineInvitationAction(invitation.id);
-      toast(result.error ? { message: result.error, tone: "error" } : { message: "Invitation declined.", tone: "default" });
+      toast(result.error ? { message: result.error, tone: "error" } : { message: t.dashboard.declined, tone: "default" });
     });
   }
 
   return (
-    <Panel title="Invitations" icon={MailOpen} className="border-primary/30">
+    <Panel title={t.dashboard.invitations} icon={MailOpen} className="border-primary/30">
       <ul className="flex flex-col gap-2">
         {invitations.map((invitation) => {
           const color = asPaletteColor(invitation.boardColor);
@@ -53,16 +54,16 @@ export function InvitationsPanel({ invitations }: { invitations: MyInvitation[] 
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-medium">{invitation.boardName}</span>
                 <span className="text-xs text-muted-foreground">
-                  {invitation.ownerName ? `From ${invitation.ownerName} · ` : ""}
-                  {ROLE_LABEL[invitation.role]}
+                  {invitation.ownerName ? `${t.dashboard.from(invitation.ownerName)} · ` : ""}
+                  {t.share.roles[invitation.role]}
                 </span>
               </span>
               <span className="flex gap-2">
                 <Button variant="ghost" disabled={pending} onClick={() => decline(invitation)}>
-                  Decline
+                  {t.dashboard.decline}
                 </Button>
                 <Button disabled={pending} onClick={() => accept(invitation)}>
-                  Join board
+                  {t.dashboard.join}
                 </Button>
               </span>
             </li>

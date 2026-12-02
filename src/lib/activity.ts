@@ -7,6 +7,9 @@
  * text inside the sentence and React renders them as text, never as HTML.
  */
 
+import { describeStatsPl, summarizePl } from "@/i18n/activity-pl";
+import { INTL_LOCALE, plural as plPlural, type Locale } from "@/i18n/locales";
+
 export const ACTOR_FILTERS = ["all", "user", "claude"] as const;
 export type ActorFilter = (typeof ACTOR_FILTERS)[number];
 
@@ -19,11 +22,6 @@ export function parseActorFilter(value: unknown): ActorFilter {
 export const ACTIVITY_RANGES = ["24h", "7d", "30d"] as const;
 export type ActivityRange = (typeof ACTIVITY_RANGES)[number];
 
-export const RANGE_LABEL: Record<ActivityRange, string> = {
-  "24h": "Last 24 hours",
-  "7d": "Last 7 days",
-  "30d": "Last 30 days",
-};
 
 /** ?range=24h / ?range=7d; anything else means the whole 30 days. */
 export function parseActivityRange(value: unknown): ActivityRange {
@@ -113,7 +111,7 @@ export type SummaryInput = Pick<
   | "toBoard"
 >;
 
-function text(snapshot: Snapshot, key: string): string | null {
+export function text(snapshot: Snapshot, key: string): string | null {
   const value = snapshot?.[key];
   return typeof value === "string" ? value : null;
 }
@@ -123,12 +121,12 @@ function quoted(value: string | null, fallback: string): string {
 }
 
 /** Only these fields changed (and at least one did). */
-function onlyChanged(fields: string[], allowed: string[]): boolean {
+export function onlyChanged(fields: string[], allowed: string[]): boolean {
   return fields.length > 0 && fields.every((field) => allowed.includes(field));
 }
 
 /** archived_at went from empty to set (archived) or back (restored). */
-function archiveChange(entry: SummaryInput): "archived" | "restored" | null {
+export function archiveChange(entry: SummaryInput): "archived" | "restored" | null {
   if (!entry.changedFields.includes("archived_at")) return null;
   return text(entry.after, "archived_at") ? "archived" : "restored";
 }
@@ -236,11 +234,15 @@ function childSentence(entry: SummaryInput): string {
     if (entry.action === "delete") return `Deleted a comment on card ${card}`;
     return `Edited a comment on card ${card}`;
   }
+  if (entry.entityType === "card_assignee") {
+    return entry.action === "delete" ? `Unassigned someone from card ${card}` : `Assigned someone to card ${card}`;
+  }
   return "Changed something";
 }
 
 /** One sentence that says what the change did, e.g. 'Moved card "Boss fight" from To do to Done'. */
-export function summarize(entry: SummaryInput): string {
+export function summarize(entry: SummaryInput, locale: Locale = "en"): string {
+  if (locale === "pl") return summarizePl(entry);
   const sentence =
     entry.entityType === "board"
       ? boardSentence(entry)
@@ -262,13 +264,13 @@ export function dayOf(iso: string, local: boolean): string {
   return shifted.toISOString().slice(0, 10);
 }
 
-/** "Today", "Yesterday", or e.g. "28 Nov" / "28 Nov 2025". */
-export function dayLabel(day: string, today: string): string {
-  if (day === today) return "Today";
+/** "Today", "Yesterday", or e.g. "28 Nov" / "28 Nov 2025" (Polish: "Dziś", "Wczoraj", "28 lis"). */
+export function dayLabel(day: string, today: string, locale: Locale = "en"): string {
+  if (day === today) return locale === "pl" ? "Dziś" : "Today";
   const yesterday = new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10);
-  if (day === yesterday) return "Yesterday";
+  if (day === yesterday) return locale === "pl" ? "Wczoraj" : "Yesterday";
   const date = new Date(`${day}T00:00:00Z`);
-  return date.toLocaleDateString("en-GB", {
+  return date.toLocaleDateString(INTL_LOCALE[locale], {
     day: "numeric",
     month: "short",
     year: day.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
@@ -293,7 +295,8 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
  * "4 cards created, 3 changed, 2 moved, 6 checklist items added": only the
  * kinds that happened, in a fixed order. Empty text when nothing did.
  */
-export function describeStats(stats: ActivityStats): string {
+export function describeStats(stats: ActivityStats, locale: Locale = "en"): string {
+  if (locale === "pl") return describeStatsPl(stats);
   const parts = [
     stats.cardsCreated > 0 && plural(stats.cardsCreated, "card created", "cards created"),
     stats.cardsChanged > 0 && `${stats.cardsChanged} changed`,
@@ -303,7 +306,7 @@ export function describeStats(stats: ActivityStats): string {
   return parts.join(", ");
 }
 
-/** "12 changes" / "1 change". */
-export function changesLabel(count: number): string {
-  return plural(count, "change", "changes");
+/** "12 changes" / "1 change" (Polish: "1 zmiana", "3 zmiany", "12 zmian"). */
+export function changesLabel(count: number, locale: Locale = "en"): string {
+  return locale === "pl" ? `${count} ${plPlural(count, ["zmiana", "zmiany", "zmian"])}` : plural(count, "change", "changes");
 }

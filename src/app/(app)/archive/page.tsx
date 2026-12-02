@@ -2,6 +2,8 @@ import { Archive, FileText, Inbox, LayoutGrid, Search, SquareStack } from "lucid
 
 import { BoardIcon } from "@/components/board-icon";
 import { EmptyState } from "@/components/ui/empty-state";
+import { INTL_LOCALE, type Locale } from "@/i18n/locales";
+import { getI18n } from "@/i18n/server";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
@@ -11,7 +13,6 @@ import { createSupabaseServerClient } from "@/server/db/server-client";
 import { listArchived } from "@/server/services/archive";
 
 import { ArchiveRow } from "./archive-row";
-import { getI18n } from "@/i18n/server";
 
 /** The browser tab title, in the app's language. */
 export async function generateMetadata() {
@@ -39,6 +40,7 @@ function archiveHref(tab: Tab, q: string): string {
  */
 export default async function ArchivePage({ searchParams }: PageProps<"/archive">) {
   await requireUser();
+  const { t, locale } = await getI18n();
   const params = await searchParams;
   const q = parseQuery(params.q);
   const db = await createSupabaseServerClient();
@@ -56,29 +58,29 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-8">
       <PageHeader
         icon={Archive}
-        title="Archive"
-        subtitle="Archived boards and cards. Restore them, or delete them for good."
+        title={t.archive.title}
+        subtitle={t.archive.subtitle}
       />
 
       {!result.ok ? (
-        <p className="text-sm text-destructive">The archive could not be loaded. Try again.</p>
+        <p className="text-sm text-destructive">{t.archive.loadFailed}</p>
       ) : (
         <>
           <div className="flex flex-col gap-3 md:flex-row md:items-end">
             <LinkTabs
-              label="Archive"
+              label={t.archive.title}
               className="md:flex-1"
               tabs={[
                 {
                   href: archiveHref("boards", q),
-                  label: "Boards",
+                  label: t.archive.boards,
                   icon: LayoutGrid,
                   count: result.data.boards.length,
                   active: tab === "boards",
                 },
                 {
                   href: archiveHref("cards", q),
-                  label: "Cards",
+                  label: t.archive.cards,
                   icon: SquareStack,
                   count: result.data.cards.length,
                   active: tab === "cards",
@@ -97,8 +99,8 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
                 name="q"
                 defaultValue={q}
                 maxLength={100}
-                placeholder="Search in archive…"
-                aria-label="Search in archive"
+                placeholder={t.archive.search}
+                aria-label={t.archive.searchLabel}
                 className="h-10 w-full rounded-xl border bg-card pr-3 pl-9 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
               />
             </form>
@@ -106,9 +108,9 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
 
           {tab === "boards" ? (
             <Section
-              title="Archived boards"
+              title={t.archive.archivedBoards}
               count={result.data.boards.length}
-              empty={q ? `No archived boards match "${q}".` : "No archived boards."}
+              empty={q ? t.archive.noBoardsMatch(q) : t.archive.noBoards}
             >
               {result.data.boards.map((board) => {
                 const color = asPaletteColor(board.color);
@@ -125,8 +127,8 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="truncate font-medium">{board.name}</span>
                       <span className="text-sm text-muted-foreground">
-                        {board.cardCount} {board.cardCount === 1 ? "card" : "cards"} · archived{" "}
-                        <ShortDate iso={board.archivedAt} />
+                        {t.plural.cards(board.cardCount)} · {t.archive.archivedOn}{" "}
+                        <ShortDate iso={board.archivedAt} locale={locale} />
                       </span>
                     </span>
                   </ArchiveRow>
@@ -135,10 +137,10 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
             </Section>
           ) : (
             <Section
-              title="Archived cards"
+              title={t.archive.archivedCards}
               count={result.data.cards.length}
-              empty={q ? `No archived cards match "${q}".` : "No archived cards."}
-              footnote="Cards on an archived board are not listed separately; they come back when you restore the board."
+              empty={q ? t.archive.noCardsMatch(q) : t.archive.noCards}
+              footnote={t.archive.footnote}
             >
               {result.data.cards.map((card) => (
                 <ArchiveRow
@@ -147,16 +149,16 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
                   id={card.id}
                   name={card.title}
                   openHref={card.board ? `/boards/${card.board.id}` : "/inbox"}
-                  openLabel={card.board ? "Open board" : "Open Inbox"}
+                  openLabel={card.board ? t.archive.openBoard : t.archive.openInbox}
                 >
                   <Thumbnail url={card.coverUrl} />
                   <span className="flex min-w-0 flex-col gap-1">
                     <span className="flex min-w-0 flex-wrap items-center gap-2">
-                      <BoardChip board={card.board} />
+                      <BoardChip board={card.board} inboxLabel={t.common.inbox} />
                       <span className="font-medium break-words">{card.title}</span>
                     </span>
                     <span className="text-sm text-muted-foreground">
-                      Archived <ShortDate iso={card.archivedAt} />
+                      {t.archive.archived} <ShortDate iso={card.archivedAt} locale={locale} />
                       {card.columnName && (
                         <>
                           <span aria-hidden="true"> · </span>
@@ -218,7 +220,13 @@ function Thumbnail({ url }: { url: string | null }) {
 }
 
 /** A small pill with the board's icon and name (or "Inbox"). */
-function BoardChip({ board }: { board: { name: string; color: string; icon: string } | null }) {
+function BoardChip({
+  board,
+  inboxLabel,
+}: {
+  board: { name: string; color: string; icon: string } | null;
+  inboxLabel: string;
+}) {
   const color = asPaletteColor(board?.color);
   return (
     <span
@@ -232,16 +240,16 @@ function BoardChip({ board }: { board: { name: string; color: string; icon: stri
       ) : (
         <Inbox className="size-3" aria-hidden="true" />
       )}
-      <span className="truncate">{board?.name ?? "Inbox"}</span>
+      <span className="truncate">{board?.name ?? inboxLabel}</span>
     </span>
   );
 }
 
 /** "28 Nov" (or "28 Nov 2025" for another year). UTC, so server and browser agree. */
-function ShortDate({ iso }: { iso: string }) {
+function ShortDate({ iso, locale }: { iso: string; locale: Locale }) {
   const date = new Date(iso);
   const sameYear = date.getUTCFullYear() === new Date().getUTCFullYear();
-  const text = date.toLocaleDateString("en-GB", {
+  const text = date.toLocaleDateString(INTL_LOCALE[locale], {
     day: "numeric",
     month: "short",
     year: sameYear ? undefined : "numeric",

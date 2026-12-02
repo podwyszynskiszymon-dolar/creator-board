@@ -43,6 +43,7 @@ const BLOCKED_SHOWN = 5;
  */
 export default async function Dashboard({ searchParams }: PageProps<"/">) {
   await requireUser();
+  const { t } = await getI18n();
   const { password } = await searchParams;
   const db = await createSupabaseServerClient();
 
@@ -73,14 +74,14 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 md:p-8">
       {password === "changed" && (
         <Alert role="status" className="max-w-md">
-          <AlertDescription>Your new password is saved.</AlertDescription>
+          <AlertDescription>{t.dashboard.passwordSaved}</AlertDescription>
         </Alert>
       )}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <TodayLine />
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Dashboard</h1>
-          <p className="text-muted-foreground">What needs you today, across all your boards.</p>
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{t.dashboard.title}</h1>
+          <p className="text-muted-foreground">{t.dashboard.subtitle}</p>
         </div>
         <CaptureButton targetId={CAPTURE_INPUT} />
       </div>
@@ -89,7 +90,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
 
       {!overview.ok || !due.ok ? (
         <Alert variant="destructive">
-          <AlertDescription>The dashboard could not be loaded. Try again.</AlertDescription>
+          <AlertDescription>{t.dashboard.loadFailed}</AlertDescription>
         </Alert>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -97,11 +98,11 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
           {/* Side column first in the code, so on phones capture comes first; on wide screens it moves right. */}
           <div className="flex flex-col gap-6 lg:order-2">
             <Panel
-              title="Quick capture"
+              title={t.dashboard.quickCapture}
               icon={Lightbulb}
-              link={{ href: "/inbox", label: `Inbox (${overview.data.inboxCount})` }}
+              link={{ href: "/inbox", label: t.dashboard.inboxLink(overview.data.inboxCount) }}
             >
-              <QuickCapture placeholder="New idea…" inputId={CAPTURE_INPUT} compact />
+              <QuickCapture placeholder={t.dashboard.newIdea} inputId={CAPTURE_INPUT} compact />
             </Panel>
             {/* Wide screens: recent activity in the side column. */}
             <div className="hidden lg:flex lg:flex-1 lg:flex-col">{recent("flex-1")}</div>

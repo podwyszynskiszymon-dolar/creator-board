@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { useToast } from "@/components/toast";
+import { useI18n } from "@/i18n/client";
 import { Button } from "@/components/ui/button";
 
 import { deleteBoardPermanentlyAction, restoreBoardAction } from "../boards/actions";
@@ -13,8 +14,8 @@ import { deleteCardPermanentlyAction, restoreCardAction } from "../cards/actions
 
 /** Restore and delete, per kind of item. */
 const ACTIONS = {
-  board: { restore: restoreBoardAction, remove: deleteBoardPermanentlyAction, noun: "Board" },
-  card: { restore: restoreCardAction, remove: deleteCardPermanentlyAction, noun: "Card" },
+  board: { restore: restoreBoardAction, remove: deleteBoardPermanentlyAction },
+  card: { restore: restoreCardAction, remove: deleteCardPermanentlyAction },
 } as const;
 
 /**
@@ -40,6 +41,7 @@ export function ArchiveRow({
   children: ReactNode;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const toast = useToast();
@@ -57,7 +59,9 @@ export function ArchiveRow({
     toggledByUser.current = true;
     setConfirming(value);
   }
-  const { restore, remove, noun } = ACTIONS[kind];
+  const { restore, remove } = ACTIONS[kind];
+  const restoredText = kind === "board" ? t.archive.boardRestored : t.archive.cardRestored;
+  const deletedText = kind === "board" ? t.archive.boardDeleted : t.archive.cardDeleted;
 
   function run(task: () => Promise<{ error: string | null; undoTx?: string | null }>, done: string) {
     startTransition(async () => {
@@ -74,16 +78,16 @@ export function ArchiveRow({
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {confirming ? (
           <>
-            <span className="text-xs text-muted-foreground">Delete forever?</span>
+            <span className="text-xs text-muted-foreground">{t.archive.deleteForever}</span>
             <Button
               variant="destructive"
               size="sm"
               disabled={pending}
-              aria-label={`Yes, delete ${name} forever`}
-              onClick={() => run(() => remove(id), `${noun} deleted permanently.`)}
+              aria-label={t.archive.yesDeleteLabel(name)}
+              onClick={() => run(() => remove(id), deletedText)}
               className="h-10 rounded-lg"
             >
-              Yes, delete
+              {t.archive.yesDelete}
             </Button>
             <Button
               ref={cancelRef}
@@ -93,7 +97,7 @@ export function ArchiveRow({
               onClick={() => setConfirmingAndFocus(false)}
               className="h-10 rounded-lg"
             >
-              Cancel
+              {t.common.cancel}
             </Button>
           </>
         ) : (
@@ -102,27 +106,27 @@ export function ArchiveRow({
               variant="outline"
               size="sm"
               disabled={pending}
-              aria-label={`Restore ${name}`}
-              onClick={() => run(() => restore(id), `${noun} restored.`)}
+              aria-label={t.archive.restoreLabel(name)}
+              onClick={() => run(() => restore(id), restoredText)}
               className="h-10 rounded-lg px-3"
             >
-              <RotateCcw aria-hidden="true" /> Restore
+              <RotateCcw aria-hidden="true" /> {t.archive.restore}
             </Button>
             <Button
               variant="ghost"
               size="sm"
               disabled={pending}
               ref={deleteRef}
-              aria-label={`Delete ${name} permanently`}
+              aria-label={t.archive.deleteLabel(name)}
               onClick={() => setConfirmingAndFocus(true)}
               className="h-10 rounded-lg bg-destructive/10 px-3 text-destructive hover:bg-destructive/20 hover:text-destructive"
             >
-              <Trash2 aria-hidden="true" /> Delete
+              <Trash2 aria-hidden="true" /> {t.common.delete}
             </Button>
             {openHref && (
               <Menu.Root>
                 <Menu.Trigger
-                  aria-label={`More options for ${name}`}
+                  aria-label={t.archive.moreOptions(name)}
                   className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <EllipsisVertical className="size-4" aria-hidden="true" />
@@ -134,7 +138,7 @@ export function ArchiveRow({
                         className="flex min-h-10 items-center rounded-md px-2 text-sm outline-none data-highlighted:bg-muted"
                         onClick={() => router.push(openHref)}
                       >
-                        {openLabel ?? "Open"}
+                        {openLabel ?? t.archive.open}
                       </Menu.Item>
                     </Menu.Popup>
                   </Menu.Positioner>

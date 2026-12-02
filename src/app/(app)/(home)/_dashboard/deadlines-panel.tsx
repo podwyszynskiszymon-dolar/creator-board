@@ -4,6 +4,7 @@ import { CalendarClock, Clock, Inbox, OctagonAlert } from "lucide-react";
 import Link from "next/link";
 
 import { BlockedBadge, DueDateChip, PriorityPill } from "@/components/card-badges";
+import { useI18n } from "@/i18n/client";
 import { splitDeadlines } from "@/lib/deadlines";
 import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
@@ -20,20 +21,21 @@ const SHOW = 6;
  * (the server does not know the viewer's time zone).
  */
 export function DeadlinesPanel({ cards }: { cards: DueCard[] }) {
+  const { t } = useI18n();
   const today = useToday();
   const { overdue, soon } = today ? splitDeadlines(cards, today) : { overdue: [], soon: [] };
 
   return (
-    <Panel title="Deadlines" icon={CalendarClock}>
+    <Panel title={t.dashboard.deadlines} icon={CalendarClock}>
       {today === null ? (
         // First render (and on the server): the date is not known yet.
-        <p className="py-6 text-center text-sm text-muted-foreground">Checking dates…</p>
+        <p className="py-6 text-center text-sm text-muted-foreground">{t.dashboard.checkingDates}</p>
       ) : overdue.length === 0 && soon.length === 0 ? (
-        <PanelEmpty>Nothing overdue and nothing due in the next 2 days.</PanelEmpty>
+        <PanelEmpty>{t.dashboard.nothingDue}</PanelEmpty>
       ) : (
         <div className="flex flex-col gap-4">
-          {overdue.length > 0 && <Group title="Overdue" tone="overdue" cards={overdue} />}
-          {soon.length > 0 && <Group title="Due soon" tone="soon" cards={soon} />}
+          {overdue.length > 0 && <Group title={t.dashboard.overdue} tone="overdue" cards={overdue} />}
+          {soon.length > 0 && <Group title={t.dashboard.dueSoon} tone="soon" cards={soon} />}
         </div>
       )}
     </Panel>
@@ -54,6 +56,7 @@ const TONE = {
 } as const;
 
 function Group({ title, tone, cards }: { title: string; tone: keyof typeof TONE; cards: DueCard[] }) {
+  const { t } = useI18n();
   const shown = cards.slice(0, SHOW);
   const more = cards.length - shown.length;
   const style = TONE[tone];
@@ -79,7 +82,7 @@ function Group({ title, tone, cards }: { title: string; tone: keyof typeof TONE;
                   <span className="max-w-32 truncate">{card.board.name}</span>
                 ) : (
                   <span className="flex items-center gap-1">
-                    <Inbox className="size-3" aria-hidden="true" /> Inbox
+                    <Inbox className="size-3" aria-hidden="true" /> {t.common.inbox}
                   </span>
                 )}
                 <PriorityPill priority={card.priority} />
@@ -90,7 +93,7 @@ function Group({ title, tone, cards }: { title: string; tone: keyof typeof TONE;
           </li>
         ))}
       </ul>
-      {more > 0 && <p className="text-xs text-muted-foreground">and {more} more</p>}
+      {more > 0 && <p className="text-xs text-muted-foreground">{t.dashboard.andMore(more)}</p>}
     </div>
   );
 }

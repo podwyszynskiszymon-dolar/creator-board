@@ -8,6 +8,8 @@ import { ChangeKindTile } from "@/components/change-kind-tile";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { changeKind, dayLabel, dayOf, summarize, type ActivityEntry } from "@/lib/activity";
+import { useI18n } from "@/i18n/client";
+import { INTL_LOCALE } from "@/i18n/locales";
 import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +21,7 @@ import { undoAction } from "../actions";
  * render) use UTC, then React switches to local time right after loading.
  */
 export function ActivityList({ entries }: { entries: ActivityEntry[] }) {
+  const { locale } = useI18n();
   const today = useToday();
   const local = today !== null;
 
@@ -35,7 +38,7 @@ export function ActivityList({ entries }: { entries: ActivityEntry[] }) {
       {days.map((group) => (
         <section key={group.day} aria-labelledby={`day-${group.day}`} className="flex flex-col gap-3">
           <h2 id={`day-${group.day}`} className="text-sm font-semibold text-muted-foreground">
-            {dayLabel(group.day, today ?? new Date().toISOString().slice(0, 10))}
+            {dayLabel(group.day, today ?? new Date().toISOString().slice(0, 10), locale)}
           </h2>
           {/* The rail: a thin line on the left with a dot per change (hidden on phones to save width). */}
           <ul className="relative flex flex-col gap-2 sm:pl-7 sm:before:absolute sm:before:top-2 sm:before:bottom-2 sm:before:left-[7px] sm:before:w-px sm:before:bg-border">
@@ -50,19 +53,20 @@ export function ActivityList({ entries }: { entries: ActivityEntry[] }) {
 }
 
 function ActivityItem({ entry, local }: { entry: ActivityEntry; local: boolean }) {
+  const { t, locale } = useI18n();
   const [undoing, startUndo] = useTransition();
   const toast = useToast();
-  const sentence = summarize(entry);
+  const sentence = summarize(entry, locale);
 
   function undo() {
     startUndo(async () => {
       // The database re-checks everything: owner, not undone yet, nothing changed since.
       const result = await undoAction(entry.txId);
-      toast(result.error ? { message: result.error, tone: "error" } : { message: "Undone.", tone: "default" });
+      toast(result.error ? { message: result.error, tone: "error" } : { message: t.common.undone, tone: "default" });
     });
   }
 
-  const time = new Date(entry.createdAt).toLocaleTimeString("en-GB", {
+  const time = new Date(entry.createdAt).toLocaleTimeString(INTL_LOCALE[locale], {
     hour: "2-digit",
     minute: "2-digit",
     timeZone: local ? undefined : "UTC",
@@ -90,7 +94,7 @@ function ActivityItem({ entry, local }: { entry: ActivityEntry; local: boolean }
             {entry.undone && (
               <>
                 <span aria-hidden="true">·</span>
-                <span>undone</span>
+                <span>{t.activity.undoneTag}</span>
               </>
             )}
           </p>
@@ -102,10 +106,10 @@ function ActivityItem({ entry, local }: { entry: ActivityEntry; local: boolean }
           size="sm"
           disabled={undoing}
           onClick={undo}
-          aria-label={`Undo: ${sentence}`}
+          aria-label={t.activity.undoLabel(sentence)}
           className="self-start rounded-lg max-sm:ml-12 max-sm:h-10 sm:h-9 sm:self-center"
         >
-          <RotateCcw aria-hidden="true" /> {undoing ? "Undoing…" : "Undo"}
+          <RotateCcw aria-hidden="true" /> {undoing ? t.common.undoing : t.common.undo}
         </Button>
       )}
     </li>
