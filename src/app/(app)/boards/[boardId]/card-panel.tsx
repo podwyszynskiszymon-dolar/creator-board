@@ -17,6 +17,7 @@ import {
   Inbox,
   Link2,
   ListChecks,
+  MessageSquare,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -59,6 +60,7 @@ import {
 } from "../../cards/actions";
 
 import { CardActivity } from "./card-activity";
+import { CardComments, type CommentPerson } from "./card-comments";
 import { CardAttachments } from "./card-attachments";
 import { EstimateInput } from "./estimate-input";
 import type { TagInfo } from "./card-tile";
@@ -133,6 +135,8 @@ export function CardPanel({
   board = null,
   neighbours = { previous: null, next: null },
   activity = [],
+  viewerId,
+  people,
 }: {
   card: CardDetail;
   /** The board's columns (empty for an inbox card). */
@@ -145,6 +149,10 @@ export function CardPanel({
   neighbours?: { previous: string | null; next: string | null };
   /** This card's latest changes (Activity tab). */
   activity?: ActivityEntry[];
+  /** The signed-in person (their comments can be edited). */
+  viewerId: string;
+  /** Names and photos of people who may have commented. */
+  people: Record<string, CommentPerson>;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -439,6 +447,13 @@ export function CardPanel({
                     ? `${card.checklist.filter((item) => item.done).length}/${card.checklist.length}`
                     : undefined,
                 content: <Checklist card={card} />,
+              },
+              {
+                id: "comments",
+                icon: MessageSquare,
+                label: "Comments",
+                count: card.comments.length > 0 ? String(card.comments.length) : undefined,
+                content: <CardComments cardId={card.id} comments={card.comments} viewerId={viewerId} people={people} />,
               },
               {
                 id: "activity",

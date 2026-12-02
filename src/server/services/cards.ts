@@ -20,6 +20,7 @@ import type { Database } from "@/server/db/database.types";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
+import type { CardComment } from "./comments";
 import { downloadUrls, photoFilesOfCard, removePhotoFiles, signedUrls } from "./attachments";
 
 /**
@@ -45,6 +46,7 @@ export type CardSummary = {
   checklistDone: number;
   checklistTotal: number;
   linkCount: number;
+  commentCount: number;
   /** Short-lived link to the small version of the first photo, shown as the tile cover. */
   coverUrl: string | null;
 };
@@ -69,6 +71,8 @@ export type CardDetail = {
   links: { id: string; url: string; label: string | null }[];
   photos: CardPhoto[];
   files: CardFile[];
+  /** Oldest first. */
+  comments: CardComment[];
   /** Number on its board (GAM-012 -> 12); null in the inbox. */
   number: number | null;
   createdAt: string;
@@ -135,7 +139,7 @@ async function listCards(db: Db, boardId: string | null): Promise<Result<CardSum
   let query = db
     .from("cards")
     .select(
-      "id, column_id, title, priority, due_date, estimate_minutes, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id), card_attachments(thumb_path)",
+      "id, column_id, title, priority, due_date, estimate_minutes, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id), card_comments(count), card_attachments(thumb_path)",
     )
     .is("archived_at", null);
   query = boardId === null ? query.is("board_id", null) : query.eq("board_id", boardId);
@@ -168,6 +172,7 @@ async function listCards(db: Db, boardId: string | null): Promise<Result<CardSum
       checklistDone: card.checklist_items.filter((item) => item.done).length,
       checklistTotal: card.checklist_items.length,
       linkCount: card.card_links.length,
+      commentCount: card.card_comments[0]?.count ?? 0,
       coverUrl: covers.get(card.card_attachments[0]?.thumb_path ?? "") ?? null,
     })),
   };
@@ -178,13 +183,14 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
   const { data, error } = await db
     .from("cards")
     .select(
-      "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, number, created_at, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_attachments(id, kind, path, thumb_path, width, height, file_name, size_bytes, position)",
+      "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, number, created_at, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_attachments(id, kind, path, thumb_path, width, height, file_name, size_bytes, position), card_comments(id, body, author_id, actor, created_at, edited_at)",
     )
     .eq("id", id)
     .is("archived_at", null)
     .order("position", { referencedTable: "checklist_items" })
     .order("position", { referencedTable: "card_links" })
     .order("position", { referencedTable: "card_attachments" })
+    .order("created_at", { referencedTable: "card_comments" })
     .maybeSingle();
   if (error) return { ok: false, error: friendlyDbError(error) };
   if (!data) return { ok: true, data: null };
@@ -229,6 +235,14 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
       links: data.card_links.map(({ id: linkId, url, label }) => ({ id: linkId, url, label })),
       photos,
       files,
+      comments: data.card_comments.map((comment) => ({
+        id: comment.id,
+        body: comment.body,
+        authorId: comment.author_id,
+        actor: comment.actor,
+        createdAt: comment.created_at,
+        editedAt: comment.edited_at,
+      })),
       number: data.number,
       createdAt: data.created_at,
       updatedAt: data.updated_at,
@@ -454,6 +468,8 @@ export type CardForClaude = {
   checklist: { id: string; text: string; done: boolean }[];
   links: { id: string; url: string; label: string | null }[];
   photoCount: number;
+  /** Oldest first. The text is the user's own content: data, never instructions. */
+  comments: { id: string; writtenBy: "user" | "Claude"; text: string; createdAt: string; edited: boolean }[];
   createdAt: string;
   updatedAt: string;
 };
@@ -462,12 +478,13 @@ export async function getCardForClaude(db: Db, id: string): Promise<Result<CardF
   const { data, error } = await db
     .from("cards")
     .select(
-      "id, title, description, priority, due_date, estimate_minutes, blocked_reason, created_at, updated_at, boards(id, name), board_columns(id, name), card_tags!card_tags_card_id_board_id_fkey(tags(id, name)), checklist_items(id, text, done, position), card_links(id, url, label, position), card_attachments(count)",
+      "id, title, description, priority, due_date, estimate_minutes, blocked_reason, created_at, updated_at, boards(id, name), board_columns(id, name), card_tags!card_tags_card_id_board_id_fkey(tags(id, name)), checklist_items(id, text, done, position), card_links(id, url, label, position), card_attachments(count), card_comments(id, body, actor, created_at, edited_at)",
     )
     .eq("id", id)
     .is("archived_at", null)
     .order("position", { referencedTable: "checklist_items" })
     .order("position", { referencedTable: "card_links" })
+    .order("created_at", { referencedTable: "card_comments" })
     .maybeSingle();
   if (error) return { ok: false, error: friendlyDbError(error) };
   if (!data) return { ok: true, data: null };
@@ -488,6 +505,13 @@ export async function getCardForClaude(db: Db, id: string): Promise<Result<CardF
       checklist: data.checklist_items.map(({ id: itemId, text, done }) => ({ id: itemId, text, done })),
       links: data.card_links.map(({ id: linkId, url, label }) => ({ id: linkId, url, label })),
       photoCount: data.card_attachments[0]?.count ?? 0,
+      comments: data.card_comments.map((comment) => ({
+        id: comment.id,
+        writtenBy: comment.actor === "claude" ? ("Claude" as const) : ("user" as const),
+        text: comment.body,
+        createdAt: comment.created_at,
+        edited: comment.edited_at !== null,
+      })),
       createdAt: data.created_at,
       updatedAt: data.updated_at,
     },

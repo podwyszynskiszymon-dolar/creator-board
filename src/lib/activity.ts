@@ -40,7 +40,7 @@ export function rangeStart(range: ActivityRange, now: Date): Date {
 }
 
 /** What kind of change an entry is, for its icon. */
-export type ChangeKind = "board" | "column" | "tag" | "checklist" | "link" | "photo" | "create" | "move" | "archive" | "rename" | "edit" | "delete";
+export type ChangeKind = "board" | "column" | "tag" | "checklist" | "link" | "photo" | "create" | "move" | "archive" | "rename" | "edit" | "delete" | "comment";
 
 export function changeKind(entry: Pick<ActivityEntry, "entityType" | "action" | "changedFields">): ChangeKind {
   switch (entry.entityType) {
@@ -55,6 +55,8 @@ export function changeKind(entry: Pick<ActivityEntry, "entityType" | "action" | 
       return "checklist";
     case "card_link":
       return "link";
+    case "card_comment":
+      return "comment";
     case "card_photo":
       return "photo";
   }
@@ -227,6 +229,12 @@ function childSentence(entry: SummaryInput): string {
     if (entry.action === "insert") return `Added a link to card ${card}`;
     if (entry.action === "delete") return `Removed a link from card ${card}`;
     return `Edited a link on card ${card}`;
+  }
+  if (entry.entityType === "card_comment") {
+    // The comment text is never in the feed (left out by the database), only that it happened.
+    if (entry.action === "insert") return `Commented on card ${card}`;
+    if (entry.action === "delete") return `Deleted a comment on card ${card}`;
+    return `Edited a comment on card ${card}`;
   }
   return "Changed something";
 }

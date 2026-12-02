@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { Archive, CheckSquare, Link2, MoreHorizontal, Trash2 } from "lucide-react";
+import { Archive, CheckSquare, Link2, MessageSquare, MoreHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -40,6 +40,7 @@ export function CardTile({
     card.estimateMinutes !== null ||
     card.checklistTotal > 0 ||
     card.linkCount > 0 ||
+    card.commentCount > 0 ||
     card.blocked;
 
   return (
@@ -103,6 +104,13 @@ export function CardTile({
                 <Link2 className="size-3" aria-hidden="true" />
                 <span className="sr-only">Links </span>
                 {card.linkCount}
+              </span>
+            )}
+            {card.commentCount > 0 && (
+              <span className="inline-flex items-center gap-1" title="Comments">
+                <MessageSquare className="size-3" aria-hidden="true" />
+                <span className="sr-only">Comments </span>
+                {card.commentCount}
               </span>
             )}
           </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dayLabel, parseActorFilter, summarize, type SummaryInput } from "@/lib/activity";
+import { changeKind, dayLabel, parseActorFilter, summarize, type SummaryInput } from "@/lib/activity";
 
 /** A plain change; each test overrides only what matters. Made-up data only. */
 function change(overrides: Partial<SummaryInput>): SummaryInput {
@@ -117,5 +117,24 @@ describe("dayLabel", () => {
     expect(dayLabel("2026-11-30", "2026-12-01")).toBe("Yesterday");
     expect(dayLabel("2026-11-28", "2026-12-01")).toBe("28 Nov");
     expect(dayLabel("2025-11-28", "2026-12-01")).toBe("28 Nov 2025");
+  });
+});
+
+describe("comments and change kinds", () => {
+  it("says a comment was added, edited or deleted, never what it said", () => {
+    const comment = { entityType: "card_comment", cardTitle: "Boss fight" } as const;
+    expect(summarize(change({ ...comment, action: "insert" }))).toBe('Commented on card "Boss fight"');
+    expect(summarize(change({ ...comment, action: "update", changedFields: ["body", "edited_at"] }))).toBe(
+      'Edited a comment on card "Boss fight"',
+    );
+    expect(summarize(change({ ...comment, action: "delete" }))).toBe('Deleted a comment on card "Boss fight"');
+  });
+
+  it("picks an icon kind for each change", () => {
+    expect(changeKind({ entityType: "card_comment", action: "insert", changedFields: [] })).toBe("comment");
+    expect(changeKind({ entityType: "card", action: "update", changedFields: ["column_id"] })).toBe("move");
+    expect(changeKind({ entityType: "card", action: "update", changedFields: ["title"] })).toBe("rename");
+    expect(changeKind({ entityType: "card", action: "update", changedFields: ["archived_at"] })).toBe("archive");
+    expect(changeKind({ entityType: "card", action: "delete", changedFields: [] })).toBe("delete");
   });
 });

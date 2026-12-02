@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { deleteUser, pool } from "../db/helpers";
+import { asAdmin, deleteUser, pool } from "../db/helpers";
 
 import { callTool, createSignedInUser, type TestUser, type ToolOutcome } from "./helpers";
 
@@ -121,6 +121,38 @@ describe("cards", () => {
       error: expect.stringMatching(/No active card/),
     });
     expect((await callTool(alice, "get_card", { cardId: "not-an-id" })).ok).toBe(false);
+  });
+
+  it("add_comment: adds a comment; get_card returns it; never on another user's card", async () => {
+    const result = data(await callTool(alice, "add_comment", { cardId: card.id, text: "Looks ready for review." }));
+    expect(result.commentId).toEqual(expect.any(String));
+    const comments = (result.card as { comments: { writtenBy: string; text: string; edited: boolean }[] }).comments;
+    // Test logins are normal sessions, not Claude's OAuth sign-in, so the database marks it "user" here;
+    // the "claude" marking itself is covered in tests/db (card comments).
+    expect(comments.at(-1)).toMatchObject({ writtenBy: "user", text: "Looks ready for review.", edited: false });
+
+    expect(await callTool(bob, "add_comment", { cardId: card.id, text: "Hello" })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/No active card/),
+    });
+    expect((await callTool(alice, "add_comment", { cardId: card.id, text: "   " })).ok).toBe(false);
+    expect((await callTool(alice, "add_comment", { cardId: card.id, text: "x".repeat(2001) })).ok).toBe(false);
+    expect((await callTool(alice, "add_comment", { cardId: card.id, text: "Hi", author: "Szymon" })).ok).toBe(false);
+  });
+
+  it("add_comment: the 200-comment limit holds", async () => {
+    const full = cardOf(await callTool(alice, "create_card", { boardId: board.id, title: "Busy card" }));
+    // Fill the card straight in the database (199 more plus the 1 below would be too many tool calls).
+    await asAdmin((db) =>
+      db.query(
+        "insert into public.card_comments (user_id, card_id, body) select $1, $2, 'Note ' || n from generate_series(1, 200) n",
+        [alice.id, full.id],
+      ),
+    );
+    expect(await callTool(alice, "add_comment", { cardId: full.id, text: "One more" })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/at most 200 comments/),
+    });
   });
 
   it("update_card: details and several checklist items at once", async () => {

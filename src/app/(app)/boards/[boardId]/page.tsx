@@ -11,7 +11,9 @@ import { idSchema } from "@/lib/schemas/boards";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { getBoard } from "@/server/services/boards";
+import { shownName } from "@/lib/schemas/profile";
 import { listActivity } from "@/server/services/activity";
+import { getProfile } from "@/server/services/profile";
 import { getCard, listBoardCards, searchBoardCardIds } from "@/server/services/cards";
 
 import { BoardColumns } from "./board-columns";
@@ -25,7 +27,7 @@ import { ViewSwitch } from "./view-switch";
 const CARD_ACTIVITY = 20;
 
 export default async function BoardPage({ params, searchParams }: PageProps<"/boards/[boardId]">) {
-  await requireUser();
+  const user = await requireUser();
   const { boardId } = await params;
   const query = await searchParams;
   const { card: cardParam, new: newParam } = query;
@@ -65,6 +67,14 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
         listActivity(db, { beforeId: null, actor: "all", cardId: cardId.data, limit: CARD_ACTIVITY }),
       ])
     : [null, null];
+  // Who may appear next to a comment (only needed with a panel open): for now only you.
+  const profile = cardId.success ? await getProfile(db) : null;
+  const people = {
+    [user.id]: {
+      name: shownName(profile?.ok ? profile.data.displayName : null, user.email),
+      avatarUrl: profile?.ok ? profile.data.avatarUrl : null,
+    },
+  };
   const panelCard = openCard?.ok && openCard.data?.boardId === board.id ? openCard.data : null;
   // Previous / next in the panel follow the board: column by column, top to bottom.
   const order = cards.ok ? board.columns.flatMap((column) => cards.data.filter((c) => c.columnId === column.id).map((c) => c.id)) : [];
@@ -120,6 +130,8 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
         <CardPanel
           key={panelCard.id}
           activity={cardActivity?.ok ? cardActivity.data.entries : []}
+          viewerId={user.id}
+          people={people}
           card={panelCard}
           columns={board.columns.map(({ id, name }) => ({ id, name }))}
           tags={board.tags}

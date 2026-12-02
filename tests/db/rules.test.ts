@@ -600,6 +600,131 @@ describe("card attachments", () => {
   });
 });
 
+describe("card comments", () => {
+  const addComment = (user: string, cardId: string, body: string, actor: "user" | "claude" = "user") =>
+    asUser(
+      user,
+      (db) =>
+        one<{ id: string; author_id: string; actor: string }>(
+          db,
+          "insert into public.card_comments (card_id, body, actor, author_id) values ($1, $2, 'user', null) returning id, author_id, actor",
+          [cardId, body],
+        ),
+      actor,
+    );
+
+  it("sets the author and actor itself, whatever the request says", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null);
+    const mine = await addComment(user, card.id, "By hand");
+    expect(mine).toMatchObject({ author_id: user, actor: "user" });
+    const claude = await addComment(user, card.id, "From Claude", "claude");
+    expect(claude).toMatchObject({ author_id: user, actor: "claude" });
+  });
+
+  it("lets the author edit (marked edited) and delete, but not Claude, and never another user", async () => {
+    const owner = await newUser();
+    const other = await newUser();
+    const card = await addCard(owner, null, null);
+    const comment = await addComment(owner, card.id, "First");
+
+    const edited = await asUser(owner, (db) =>
+      db.query("update public.card_comments set body = 'Second' where id = $1 returning edited_at", [comment.id]),
+    );
+    expect(edited.rows[0].edited_at).not.toBeNull();
+
+    const byClaude = await asUser(
+      owner,
+      (db) => db.query("update public.card_comments set body = 'Claude edit' where id = $1", [comment.id]),
+      "claude",
+    );
+    expect(byClaude.rowCount).toBe(0);
+    const byOther = await asUser(other, (db) => db.query("delete from public.card_comments where id = $1", [comment.id]));
+    expect(byOther.rowCount).toBe(0);
+    const seen = await asUser(other, (db) => db.query("select 1 from public.card_comments where id = $1", [comment.id]));
+    expect(seen.rowCount).toBe(0);
+
+    const removed = await asUser(owner, (db) => db.query("delete from public.card_comments where id = $1", [comment.id]));
+    expect(removed.rowCount).toBe(1);
+  });
+
+  it("refuses a comment on another user's card", async () => {
+    const owner = await newUser();
+    const other = await newUser();
+    const card = await addCard(owner, null, null);
+    await expect(addComment(other, card.id, "Hi")).rejects.toThrow();
+  });
+
+  it("logs comments, and Undo removes Claude's comment", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null);
+    const tx = await asUserTx(
+      user,
+      (db) => db.query("insert into public.card_comments (card_id, body) values ($1, 'Undo me')", [card.id]),
+      "claude",
+    );
+    await asUser(user, (db) => db.query("select public.undo_operation($1)", [tx]));
+    const left = await asAdmin((db) => db.query("select 1 from public.card_comments where card_id = $1", [card.id]));
+    expect(left.rowCount).toBe(0);
+  });
+
+  it("keeps at most 200 comments per card", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null);
+    await asAdmin((db) =>
+      db.query(
+        "insert into public.card_comments (user_id, card_id, body) select $1, $2, 'Note' from generate_series(1, 200)",
+        [user, card.id],
+      ),
+    );
+    await expect(addComment(user, card.id, "One more")).rejects.toThrow(/CB_LIMIT_COMMENTS/);
+  });
+});
+
+describe("profile name, photo and card numbers", () => {
+  it("accepts a name up to 60 characters and a photo path only in the person's own folder", async () => {
+    const user = await newUser();
+    const other = await newUser();
+    await asUser(user, (db) => db.query("update public.profiles set display_name = 'Test Person' where id = $1", [user]));
+    await expect(
+      asUser(user, (db) => db.query("update public.profiles set display_name = $2 where id = $1", [user, "x".repeat(61)])),
+    ).rejects.toThrow();
+    await expect(
+      asUser(user, (db) =>
+        db.query("update public.profiles set avatar_path = $2 where id = $1", [user, `${other}/avatar-${other}.webp`]),
+      ),
+    ).rejects.toThrow(/profiles_avatar_path_owner/);
+    await asUser(user, (db) =>
+      db.query("update public.profiles set avatar_path = $2 where id = $1", [user, `${user}/avatar-${user}.webp`]),
+    );
+  });
+
+  it("numbers cards per board, never reuses a number, and renumbers a card that moves board", async () => {
+    const user = await newUser();
+    const game = await starterBoard(user, "Game");
+    const music = await starterBoard(user, "Music");
+    const first = await addCard(user, game.boardId, game.columns[0]!.id);
+    const second = await addCard(user, game.boardId, game.columns[0]!.id);
+    const numbers = await asAdmin((db) =>
+      db.query("select id, number from public.cards where id = any($1)", [[first.id, second.id]]),
+    );
+    const byId = new Map(numbers.rows.map((row: { id: string; number: number }) => [row.id, row.number]));
+    expect(byId.get(second.id)).toBe((byId.get(first.id) ?? 0) + 1);
+
+    // A client cannot pick its own number.
+    await asUser(user, (db) => db.query("update public.cards set number = 999 where id = $1", [first.id]));
+    const kept = await asAdmin((db) => one<{ number: number }>(db, "select number from public.cards where id = $1", [first.id]));
+    expect(kept.number).toBe(byId.get(first.id));
+
+    await asUser(user, (db) => db.query("select public.move_card($1, $2, $3, 1000)", [second.id, music.boardId, music.columns[0]!.id]));
+    const moved = await asAdmin((db) => one<{ number: number }>(db, "select number from public.cards where id = $1", [second.id]));
+    expect(moved.number).toBe(1);
+
+    const key = await asAdmin((db) => one<{ key: string }>(db, "select key from public.boards where id = $1", [game.boardId]));
+    expect(key.key).toBe("GAM");
+  });
+});
+
 describe("create_board", () => {
   it("creates a board with 5 default columns as one undoable step", async () => {
     const user = await newUser();

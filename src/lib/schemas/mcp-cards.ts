@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { idSchema } from "./boards";
+import { commentBodySchema } from "./comments";
 import {
   blockedReasonSchema,
   cardTitleSchema,
@@ -135,3 +136,8 @@ export type CreateCardToolInput = z.output<typeof createCardToolSchema>;
 export type UpdateCardToolInput = z.output<typeof updateCardToolSchema>;
 export type MoveCardToolInput = z.output<typeof moveCardToolSchema>;
 export type RemoveFromCardToolInput = z.output<typeof removeFromCardToolSchema>;
+
+export const addCommentToolSchema = z.strictObject({
+  cardId: idSchema.describe("The card's id (from search_cards)."),
+  text: commentBodySchema.describe("The comment, plain text, at most 2,000 characters."),
+});

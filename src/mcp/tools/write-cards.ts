@@ -1,6 +1,7 @@
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 
 import {
+  addCommentToolSchema,
   createCardToolSchema,
   moveCardToolSchema,
   removeFromCardToolSchema,
@@ -23,6 +24,7 @@ import {
   updateCard,
   updateChecklistItem,
 } from "@/server/services/cards";
+import { addComment } from "@/server/services/comments";
 
 import { fail, ok } from "../result";
 import { runSteps, type Step } from "../steps";
@@ -65,6 +67,27 @@ async function destination(
 }
 
 export function registerWriteCards(server: McpServer, db: Db) {
+  server.registerTool(
+    "add_comment",
+    {
+      title: "Add comment",
+      description:
+        "Add a comment to a card, shown in the app as written by Claude. Comments cannot be edited or deleted by Claude " +
+        "(the person can remove it, or undo it from the app's Activity page). A card holds at most 200 comments.",
+      inputSchema: addCommentToolSchema,
+      annotations: WRITE,
+    },
+    async ({ cardId, text }) => {
+      // Another user's card looks exactly like a missing one (row-level security hides it).
+      const card = await getCardForClaude(db, cardId);
+      if (!card.ok) return fail(card.error);
+      if (!card.data) return fail(NO_CARD);
+      const added = await addComment(db, { cardId, body: text });
+      if (!added.ok) return fail(added.error);
+      return cardResult(db, cardId, { commentId: added.data.id });
+    },
+  );
+
   server.registerTool(
     "create_card",
     {

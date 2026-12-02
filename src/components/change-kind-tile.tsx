@@ -6,6 +6,7 @@ import {
   LayoutGrid,
   Link2,
   ListChecks,
+  MessageSquare,
   Pencil,
   Plus,
   SquarePen,
@@ -30,6 +31,7 @@ const KIND_ICON: Record<ChangeKind, LucideIcon> = {
   rename: Pencil,
   edit: SquarePen,
   delete: Trash2,
+  comment: MessageSquare,
 };
 
 /** A soft square with an icon for the kind of change (tag, checklist, move…). */

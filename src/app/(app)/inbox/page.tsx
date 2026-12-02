@@ -5,7 +5,9 @@ import { idSchema } from "@/lib/schemas/boards";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { listBoards } from "@/server/services/boards";
+import { shownName } from "@/lib/schemas/profile";
 import { listActivity } from "@/server/services/activity";
+import { getProfile } from "@/server/services/profile";
 import { getCard, listInboxCards } from "@/server/services/cards";
 
 import { CardPanel } from "../boards/[boardId]/card-panel";
@@ -28,7 +30,7 @@ const NO_TAGS = new Map<string, TagInfo>();
 const CARD_ACTIVITY = 20;
 
 export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
-  await requireUser();
+  const user = await requireUser();
   const { card: cardParam } = await searchParams;
   const db = await createSupabaseServerClient();
   const [cards, boards] = await Promise.all([listInboxCards(db), listBoards(db)]);
@@ -44,6 +46,14 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         listActivity(db, { beforeId: null, actor: "all", cardId: cardId.data, limit: CARD_ACTIVITY }),
       ])
     : [null, null];
+  // Who may appear next to a comment (only needed with a panel open): for now only you.
+  const profile = cardId.success ? await getProfile(db) : null;
+  const people = {
+    [user.id]: {
+      name: shownName(profile?.ok ? profile.data.displayName : null, user.email),
+      avatarUrl: profile?.ok ? profile.data.avatarUrl : null,
+    },
+  };
   const panelCard = openCard?.ok && openCard.data?.boardId === null ? openCard.data : null;
   const at = panelCard ? inbox.findIndex((c) => c.id === panelCard.id) : -1;
   const neighbours = { previous: at > 0 ? (inbox[at - 1]?.id ?? null) : null, next: at >= 0 ? (inbox[at + 1]?.id ?? null) : null };
@@ -81,6 +91,8 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         <CardPanel
           key={panelCard.id}
           activity={cardActivity?.ok ? cardActivity.data.entries : []}
+          viewerId={user.id}
+          people={people}
           card={panelCard}
           columns={[]}
           tags={[]}

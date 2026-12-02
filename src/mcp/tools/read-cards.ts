@@ -37,7 +37,8 @@ export function registerReadCards(server: McpServer, db: Db) {
       title: "Get card",
       description:
         "Return one active card in full: title, description, board, column, priority, due date, estimate (minutes), " +
-        "blocked reason, tags, checklist items and links (each with an id, for later changes), and how many photos it has.",
+        "blocked reason, tags, checklist items and links (each with an id, for later changes), how many attachments it has, " +
+        "and its comments (oldest first; writtenBy is \"user\" or \"Claude\").",
       inputSchema: z.strictObject({ cardId: idSchema.describe("The card's id (from search_cards).") }),
       annotations: READ_ONLY,
     },
