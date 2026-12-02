@@ -238,7 +238,7 @@ describe("cards", () => {
         ],
       }),
     );
-    expect(result.removed).toEqual({ checklistItems: 2, links: 0, tags: 0 });
+    expect(result.removed).toEqual({ checklistItems: 2, links: 0, tags: 0, assignees: 0 });
     expect((result.card as Card).checklist.map((item) => item.text)).toEqual(["Test"]);
   });
 });
@@ -303,5 +303,51 @@ describe("boards, columns and tags", () => {
     for (let i = 0; i < 17; i++) data(await callTool(bob, "create_board", { name: `Board ${i}` }));
     const twentyFirst = await callTool(bob, "create_board", { name: "One too many" });
     expect(twentyFirst).toMatchObject({ ok: false, error: expect.stringMatching(/at most 20 boards/) });
+  });
+});
+
+describe("shared boards", () => {
+  /** alice shares one of her boards with bob (as the app would after he accepts an invitation). */
+  async function shareWithBob(boardId: string, role: "editor" | "viewer") {
+    await asAdmin((db) =>
+      db.query(
+        "insert into public.board_members (board_id, owner_id, user_id, role, email) values ($1, $2, $3, $4, $5) on conflict (board_id, user_id) do update set role = excluded.role",
+        [boardId, alice.id, bob.id, role, bob.email],
+      ),
+    );
+  }
+
+  it("list_boards marks shared boards with the user's role and the people on them", async () => {
+    const board = await newBoard(alice, "Shared tests");
+    await shareWithBob(board.id, "viewer");
+    const own = (await boards(alice)).find((b) => b.id === board.id) as Board & { shared: boolean; yourRole: string; people: { id: string; role: string }[] };
+    expect(own).toMatchObject({ shared: false, yourRole: "owner" });
+    expect(own.people.map((p) => p.role).sort()).toEqual(["owner", "viewer"]);
+    const theirs = (await boards(bob)).find((b) => b.id === board.id) as Board & { shared: boolean; yourRole: string };
+    expect(theirs).toMatchObject({ shared: true, yourRole: "viewer" });
+  });
+
+  it("a viewer cannot write through Claude; an editor can, and people can be assigned and unassigned", async () => {
+    const board = await newBoard(alice, "Team board");
+    await shareWithBob(board.id, "viewer");
+    expect((await callTool(bob, "create_card", { boardId: board.id, title: "By a viewer" })).ok).toBe(false);
+
+    await shareWithBob(board.id, "editor");
+    const card = cardOf(await callTool(bob, "create_card", { boardId: board.id, title: "By an editor" }));
+    const assigned = cardOf(await callTool(bob, "update_card", { cardId: card.id, addAssigneeIds: [alice.id, bob.id] })) as Card & {
+      assigneeIds: string[];
+    };
+    expect(assigned.assigneeIds.sort()).toEqual([alice.id, bob.id].sort());
+
+    const outsider = await createSignedInUser();
+    try {
+      expect((await callTool(bob, "update_card", { cardId: card.id, addAssigneeIds: [outsider.id] })).ok).toBe(false);
+    } finally {
+      await deleteUser(outsider.id);
+    }
+
+    const after = data(await callTool(alice, "remove_from_card", { cardId: card.id, assigneeIds: [bob.id] }));
+    expect(after.removed).toMatchObject({ assignees: 1 });
+    expect((after.card as { assigneeIds: string[] }).assigneeIds).toEqual([alice.id]);
   });
 });

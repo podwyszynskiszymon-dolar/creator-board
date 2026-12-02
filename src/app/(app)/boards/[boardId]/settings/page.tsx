@@ -1,6 +1,6 @@
 import { Settings2 } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -19,13 +19,15 @@ import { TagsManager } from "./tags-manager";
 export const metadata = { title: "Board settings · Creator Board" };
 
 export default async function BoardSettingsPage({ params }: PageProps<"/boards/[boardId]/settings">) {
-  await requireUser();
+  const user = await requireUser();
   const id = idSchema.safeParse((await params).boardId);
   if (!id.success) notFound();
 
   const db = await createSupabaseServerClient();
-  const [board, all] = await Promise.all([getBoard(db, id.data), listBoards(db)]);
+  const [board, all] = await Promise.all([getBoard(db, id.data), listBoards(db, user.id)]);
   if (!board.ok || !board.data) notFound();
+  // Name, colour, icon, archiving: the owner's only (members edit columns and tags on the board itself).
+  if (board.data.ownerId !== user.id) redirect(`/boards/${board.data.id}`);
 
   const order = all.ok ? all.data.map((b) => b.id) : [];
   const index = order.indexOf(board.data.id);

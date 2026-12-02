@@ -22,7 +22,10 @@ type BoardRow = Database["public"]["Tables"]["boards"]["Row"];
 type ColumnRow = Database["public"]["Tables"]["board_columns"]["Row"];
 type TagRow = Database["public"]["Tables"]["tags"]["Row"];
 
-export type BoardSummary = Pick<BoardRow, "id" | "name" | "color" | "icon" | "position">;
+export type BoardSummary = Pick<BoardRow, "id" | "name" | "color" | "icon" | "position"> & {
+  /** The board's owner; someone else's id means the board is shared with you. */
+  ownerId: string;
+};
 export type BoardDetail = BoardSummary & {
   /** Short key for card IDs, e.g. "GAM" in GAM-012. */
   key: string;
@@ -30,15 +33,21 @@ export type BoardDetail = BoardSummary & {
   tags: Pick<TagRow, "id" | "name" | "color">[];
 };
 
-/** Active (not archived) boards, in sidebar order. */
-export async function listBoards(db: Db): Promise<Result<BoardSummary[]>> {
+/**
+ * Active (not archived) boards you can see: your own in sidebar order, then
+ * boards shared with you by name (their order belongs to their owner).
+ */
+export async function listBoards(db: Db, viewerId: string): Promise<Result<BoardSummary[]>> {
   const { data, error } = await db
     .from("boards")
-    .select("id, name, color, icon, position")
+    .select("id, name, color, icon, position, user_id")
     .is("archived_at", null)
     .order("position");
   if (error) return { ok: false, error: friendlyDbError(error) };
-  return { ok: true, data };
+  const boards = data.map(({ user_id, ...board }) => ({ ...board, ownerId: user_id }));
+  const own = boards.filter((board) => board.ownerId === viewerId);
+  const shared = boards.filter((board) => board.ownerId !== viewerId).sort((a, b) => a.name.localeCompare(b.name));
+  return { ok: true, data: [...own, ...shared] };
 }
 
 /** Everything Claude needs to refer to boards by name: columns (with card counts) and tags. */
@@ -47,6 +56,8 @@ export type BoardOverview = {
   name: string;
   color: string;
   icon: string;
+  /** The owner; someone else means the board is shared with you. */
+  ownerId: string;
   columns: { id: string; name: string; color: string | null; cardCount: number }[];
   tags: { id: string; name: string; color: string }[];
 };
@@ -59,7 +70,7 @@ export async function listBoardOverview(db: Db): Promise<Result<{ boards: BoardO
   const [boards, inbox] = await Promise.all([
     db
       .from("boards")
-      .select("id, name, color, icon, board_columns(id, name, color, position, cards(count)), tags(id, name, color)")
+      .select("id, name, color, icon, user_id, board_columns(id, name, color, position, cards(count)), tags(id, name, color)")
       .is("archived_at", null)
       // Only active cards are counted.
       .is("board_columns.cards.archived_at", null)
@@ -79,6 +90,7 @@ export async function listBoardOverview(db: Db): Promise<Result<{ boards: BoardO
         name: board.name,
         color: board.color,
         icon: board.icon,
+        ownerId: board.user_id,
         columns: board.board_columns.map((column) => ({
           id: column.id,
           name: column.name,
@@ -103,7 +115,7 @@ export async function isActiveBoard(db: Db, id: string): Promise<Result<boolean>
 export async function getBoard(db: Db, id: string): Promise<Result<BoardDetail | null>> {
   const { data, error } = await db
     .from("boards")
-    .select("id, name, color, icon, position, key, board_columns(id, name, position, color), tags(id, name, color)")
+    .select("id, name, color, icon, position, key, user_id, board_columns(id, name, position, color), tags(id, name, color)")
     .eq("id", id)
     .is("archived_at", null)
     .order("position", { referencedTable: "board_columns" })
@@ -111,8 +123,8 @@ export async function getBoard(db: Db, id: string): Promise<Result<BoardDetail |
     .maybeSingle();
   if (error) return { ok: false, error: friendlyDbError(error) };
   if (!data) return { ok: true, data: null };
-  const { board_columns, tags, ...board } = data;
-  return { ok: true, data: { ...board, columns: board_columns, tags } };
+  const { board_columns, tags, user_id, ...board } = data;
+  return { ok: true, data: { ...board, ownerId: user_id, columns: board_columns, tags } };
 }
 
 export async function createBoard(db: Db, input: z.output<typeof createBoardSchema>): Promise<Result<BoardSummary>> {
@@ -120,8 +132,8 @@ export async function createBoard(db: Db, input: z.output<typeof createBoardSche
     .rpc("create_board", { p_name: input.name, p_color: input.color, p_icon: input.icon })
     .single();
   if (error || !data) return { ok: false, error: friendlyDbError(error) };
-  const { id, name, color, icon, position } = data;
-  return { ok: true, data: { id, name, color, icon, position } };
+  const { id, name, color, icon, position, user_id } = data;
+  return { ok: true, data: { id, name, color, icon, position, ownerId: user_id } };
 }
 
 export async function updateBoard(db: Db, input: z.output<typeof updateBoardSchema>): Promise<Result<null>> {
@@ -134,9 +146,11 @@ export async function updateBoard(db: Db, input: z.output<typeof updateBoardSche
 }
 
 /** Moves a board one place up or down in the sidebar (one row changes). */
-export async function moveBoard(db: Db, input: z.output<typeof moveSchema>): Promise<Result<null>> {
-  const list = await listBoards(db);
-  if (!list.ok) return list;
+export async function moveBoard(db: Db, viewerId: string, input: z.output<typeof moveSchema>): Promise<Result<null>> {
+  // Only your own boards have an order you can change.
+  const all = await listBoards(db, viewerId);
+  if (!all.ok) return all;
+  const list = { data: all.data.filter((b) => b.ownerId === viewerId) };
   const index = list.data.findIndex((b) => b.id === input.id);
   if (index === -1) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
   const position = positionAfterMove(
@@ -151,9 +165,11 @@ export async function moveBoard(db: Db, input: z.output<typeof moveSchema>): Pro
 }
 
 /** Drag and drop: puts a board at `toIndex` in the sidebar (one row changes). */
-export async function reorderBoard(db: Db, input: z.output<typeof reorderSchema>): Promise<Result<null>> {
-  const list = await listBoards(db);
-  if (!list.ok) return list;
+export async function reorderBoard(db: Db, viewerId: string, input: z.output<typeof reorderSchema>): Promise<Result<null>> {
+  // Only your own boards have an order you can change.
+  const all = await listBoards(db, viewerId);
+  if (!all.ok) return all;
+  const list = { data: all.data.filter((b) => b.ownerId === viewerId) };
   if (!list.data.some((b) => b.id === input.id)) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
 
   const others = list.data.filter((b) => b.id !== input.id).map((b) => b.position);

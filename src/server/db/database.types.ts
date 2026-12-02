@@ -43,6 +43,7 @@ export type Database = {
         Row: {
           action: string
           actor: Database["public"]["Enums"]["actor"]
+          actor_id: string | null
           after: Json | null
           before: Json | null
           board_id: string | null
@@ -60,6 +61,7 @@ export type Database = {
         Insert: {
           action: string
           actor: Database["public"]["Enums"]["actor"]
+          actor_id?: string | null
           after?: Json | null
           before?: Json | null
           board_id?: string | null
@@ -76,6 +78,7 @@ export type Database = {
         Update: {
           action?: string
           actor?: Database["public"]["Enums"]["actor"]
+          actor_id?: string | null
           after?: Json | null
           before?: Json | null
           board_id?: string | null
@@ -133,6 +136,81 @@ export type Database = {
           },
         ]
       }
+      board_invites: {
+        Row: {
+          board_id: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          owner_id: string
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          board_id: string
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          owner_id?: string
+          role: string
+        }
+        Update: {
+          board_id?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          owner_id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "board_invites_board_id_owner_id_fkey"
+            columns: ["board_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "boards"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      board_members: {
+        Row: {
+          board_id: string
+          created_at: string
+          email: string
+          owner_id: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          board_id: string
+          created_at?: string
+          email: string
+          owner_id: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          board_id?: string
+          created_at?: string
+          email?: string
+          owner_id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "board_members_board_id_owner_id_fkey"
+            columns: ["board_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "boards"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       boards: {
         Row: {
           archived_at: string | null
@@ -172,6 +250,49 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      card_assignees: {
+        Row: {
+          assignee_id: string
+          board_id: string
+          card_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignee_id: string
+          board_id: string
+          card_id: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          assignee_id?: string
+          board_id?: string
+          card_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_assignees_card_id_board_id_fkey"
+            columns: ["card_id", "board_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id", "board_id"]
+          },
+          {
+            foreignKeyName: "card_assignees_card_id_user_id_fkey"
+            columns: ["card_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       card_attachments: {
         Row: {
@@ -551,6 +672,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_invitation: { Args: { p_invite_id: string }; Returns: string }
       activity_feed: {
         Args: {
           p_actor?: Database["public"]["Enums"]["actor"]
@@ -561,6 +683,7 @@ export type Database = {
         Returns: {
           action: string
           actor: Database["public"]["Enums"]["actor"]
+          actor_id: string
           after: Json
           before: Json
           board_name: string
@@ -613,6 +736,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      decline_invitation: { Args: { p_invite_id: string }; Returns: undefined }
       delete_column_moving_cards: {
         Args: { p_column_id: string; p_target_column_id: string }
         Returns: undefined
@@ -651,6 +775,18 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      my_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          board_color: string
+          board_icon: string
+          board_name: string
+          expires_at: string
+          id: string
+          owner_name: string
+          role: string
+        }[]
       }
       renumber_cards: { Args: { p_column_id: string }; Returns: undefined }
       storage_used: { Args: Record<PropertyKey, never>; Returns: number }

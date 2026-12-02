@@ -73,6 +73,12 @@ export const updateCardToolSchema = z
       .optional()
       .describe("New links (a card holds at most 10)."),
     addTagIds: tagIdsSchema.optional().describe("Tags of the card's board to add (ids from list_boards)."),
+    addAssigneeIds: z
+      .array(idSchema)
+      .min(1)
+      .max(5)
+      .optional()
+      .describe("Assign people on the card's board (person ids from list_boards; a card holds at most 5)."),
   })
   .refine((input) => Object.keys(input).some((key) => key !== "cardId"), {
     message: "Give at least one change.",
@@ -127,9 +133,15 @@ export const removeFromCardToolSchema = z
       .min(1)
       .max(30)
       .optional(),
+    assigneeIds: z
+      .array(idSchema)
+      .min(1)
+      .max(5)
+      .optional()
+      .describe("Unassign these people (ids from get_card's assigneeIds)."),
   })
-  .refine((input) => Boolean(input.checklistItems ?? input.links ?? input.tags), {
-    message: "Name at least one checklist item, link or tag to remove.",
+  .refine((input) => Boolean(input.checklistItems ?? input.links ?? input.tags ?? input.assigneeIds), {
+    message: "Name at least one checklist item, link, tag or assignee to remove.",
   });
 
 export type CreateCardToolInput = z.output<typeof createCardToolSchema>;

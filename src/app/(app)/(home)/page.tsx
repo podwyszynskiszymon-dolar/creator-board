@@ -8,10 +8,12 @@ import { createSupabaseServerClient } from "@/server/db/server-client";
 import { getActivityStats, listActivity } from "@/server/services/activity";
 import { listBoardOverview } from "@/server/services/boards";
 import { blockedCards, cardsDueBy } from "@/server/services/cards";
+import { myInvitations } from "@/server/services/invites";
 
 import { BlockedPanel } from "./_dashboard/blocked-panel";
 import { BoardsPanel } from "./_dashboard/boards-panel";
 import { DeadlinesPanel } from "./_dashboard/deadlines-panel";
+import { InvitationsPanel } from "./_dashboard/invitations-panel";
 import { Panel } from "./_dashboard/panel";
 import { RecentActivityPanel } from "./_dashboard/recent-activity-panel";
 import { CaptureButton, TodayLine } from "./_dashboard/today-heading";
@@ -39,13 +41,14 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const { password } = await searchParams;
   const db = await createSupabaseServerClient();
 
-  const [overview, due, week, latest, blocked] = await Promise.all([
+  const [overview, due, week, latest, blocked, invitations] = await Promise.all([
     listBoardOverview(db),
     // A few days past the server's (UTC) date, so the viewer's own "today" never misses a card.
     cardsDueBy(db, DEADLINE_FETCH_DAYS, DUE_LIMIT),
     getActivityStats(db, 7),
     listActivity(db, { beforeId: null, actor: "all", limit: RECENT }),
     blockedCards(db, BLOCKED_SHOWN),
+    myInvitations(db),
   ]);
 
   // Blocked and Recent activity are extras: if one's data fails, the rest of the dashboard still shows.
@@ -76,6 +79,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
         </div>
         <CaptureButton targetId={CAPTURE_INPUT} />
       </div>
+
+      {invitations.ok && invitations.data.length > 0 && <InvitationsPanel invitations={invitations.data} />}
 
       {!overview.ok || !due.ok ? (
         <Alert variant="destructive">

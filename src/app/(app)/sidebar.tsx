@@ -27,7 +27,11 @@ export type SidebarBoard = {
   shared?: boolean;
 };
 
-export type SidebarUser = { name: string; email: string | null; avatarUrl: string | null };
+export type SidebarUser = {
+  name: string;
+  email: string | null;
+  avatarUrl: string | null;
+};
 
 type SidebarProps = {
   boards: SidebarBoard[];
@@ -72,7 +76,27 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
 
       <div className="flex flex-col gap-1">
         <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">Boards</p>
-        <SortableBoards boards={boards} pathname={pathname} onNavigate={() => setOpen(false)} />
+        {/* Your own boards can be reordered; boards shared with you follow, by name. */}
+        <SortableBoards
+          boards={boards.filter((board) => !board.shared)}
+          pathname={pathname}
+          onNavigate={() => setOpen(false)}
+        />
+        {boards.some((board) => board.shared) && (
+          <ul className="flex flex-col gap-1" aria-label="Shared with you">
+            {boards
+              .filter((board) => board.shared)
+              .map((board) => (
+                <li key={board.id}>
+                  <BoardNavLink
+                    board={board}
+                    active={pathname === `/boards/${board.id}`}
+                    onNavigate={() => setOpen(false)}
+                  />
+                </li>
+              ))}
+          </ul>
+        )}
         {boards.length === 0 && <p className="px-3 text-sm text-muted-foreground">No boards yet.</p>}
         <NavLink href="/boards/new" active={pathname === "/boards/new"} onNavigate={() => setOpen(false)}>
           <Plus className="size-5 text-muted-foreground" aria-hidden="true" />
@@ -89,11 +113,7 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
           <Archive className="size-5" aria-hidden="true" />
           Archive
         </NavLink>
-        <NavLink
-          href="/settings"
-          active={pathname.startsWith("/settings")}
-          onNavigate={() => setOpen(false)}
-        >
+        <NavLink href="/settings" active={pathname.startsWith("/settings")} onNavigate={() => setOpen(false)}>
           <Settings className="size-5" aria-hidden="true" />
           Settings
         </NavLink>
@@ -171,7 +191,12 @@ function SortableBoards({
       setOrdered(arrayMove(ordered, from, toIndex));
       const result = await reorderBoardAction(id, toIndex);
       if (result.error) toast({ message: result.error, tone: "error" });
-      else toast({ message: "Board moved.", tone: "default", undoTx: result.undoTx });
+      else
+        toast({
+          message: "Board moved.",
+          tone: "default",
+          undoTx: result.undoTx,
+        });
     });
   }
 
@@ -208,7 +233,6 @@ function SortableBoardItem({
   onNavigate: () => void;
 }) {
   const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(board.id);
-  const color = asPaletteColor(board.color);
   return (
     <li
       ref={ref}
@@ -216,25 +240,7 @@ function SortableBoardItem({
       className={cn("group relative flex items-center", isDragging && "z-10 rounded-lg bg-card shadow-md")}
     >
       <div className="min-w-0 flex-1">
-        <NavLink
-          href={`/boards/${board.id}`}
-          active={active}
-          onNavigate={onNavigate}
-          activeClassName={color ? NAV_ACTIVE[color] : undefined}
-        >
-          <span
-            className={cn(
-              "flex size-8 shrink-0 items-center justify-center rounded-lg",
-              color ? ICON_TILE[color] : "bg-muted",
-            )}
-          >
-            <BoardIcon icon={board.icon} color={board.color} className="size-4 text-current" />
-          </span>
-          <span className="flex-1 truncate">{board.name}</span>
-          {board.shared && (
-            <Users className="size-3.5 shrink-0 text-muted-foreground" aria-label="Shared with you" />
-          )}
-        </NavLink>
+        <BoardNavLink board={board} active={active} onNavigate={onNavigate} />
       </div>
       <DragHandle
         label={`Reorder board ${board.name}`}
@@ -336,5 +342,29 @@ function UserMenu({ user, onNavigate }: { user: SidebarUser; onNavigate: () => v
         </MenuPrimitive.Positioner>
       </MenuPrimitive.Portal>
     </MenuPrimitive.Root>
+  );
+}
+
+/** A board in the sidebar: its icon tile and name (a small mark when someone else owns it). */
+function BoardNavLink({ board, active, onNavigate }: { board: SidebarBoard; active: boolean; onNavigate: () => void }) {
+  const color = asPaletteColor(board.color);
+  return (
+    <NavLink
+      href={`/boards/${board.id}`}
+      active={active}
+      onNavigate={onNavigate}
+      activeClassName={color ? NAV_ACTIVE[color] : undefined}
+    >
+      <span
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-lg",
+          color ? ICON_TILE[color] : "bg-muted",
+        )}
+      >
+        <BoardIcon icon={board.icon} color={board.color} className="size-4 text-current" />
+      </span>
+      <span className="flex-1 truncate">{board.name}</span>
+      {board.shared && <Users className="size-3.5 shrink-0 text-muted-foreground" aria-label="Shared with you" />}
+    </NavLink>
   );
 }

@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { BlockedBadge, DueDateChip, EstimateChip, PriorityPill, TagChip } from "@/components/card-badges";
+import { Avatar } from "@/components/ui/avatar";
 import { useQuickAction } from "@/components/use-quick-action";
 import { PRIORITY_EDGE } from "@/lib/palette-styles";
 import { hrefWith } from "@/lib/url-params";
@@ -14,6 +15,8 @@ import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 
 import { archiveCardAction, deleteCardPermanentlyAction } from "../../cards/actions";
+
+import { useBoard } from "./board-context";
 
 export type TagInfo = { id: string; name: string; color: string };
 
@@ -34,7 +37,11 @@ export function CardTile({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const cardTags = card.tagIds.map((id) => tags.get(id)).filter((t): t is TagInfo => t !== undefined);
+  const { people, readOnly } = useBoard();
+  // Inbox cards have no assignees; people missing from the map (left the board) are not shown.
+  const assignees = (card.assigneeIds ?? []).flatMap((id) => (people[id] ? [people[id]] : []));
   const hasFooter =
+    assignees.length > 0 ||
     card.priority !== "none" ||
     card.dueDate ||
     card.estimateMinutes !== null ||
@@ -113,10 +120,17 @@ export function CardTile({
                 {card.commentCount}
               </span>
             )}
+            {assignees.length > 0 && (
+              <span className="ml-auto flex -space-x-1.5" aria-label={`Assigned: ${assignees.map((p) => p.name).join(", ")}`}>
+                {assignees.slice(0, 3).map((person) => (
+                  <Avatar key={person.id} name={person.name} src={person.avatarUrl} size="sm" className="size-6 text-[10px]" />
+                ))}
+              </span>
+            )}
           </div>
         )}
       </Link>
-      <CardMenu cardId={card.id} title={card.title} overPhoto={card.coverUrl !== null} />
+      {!readOnly && <CardMenu cardId={card.id} title={card.title} overPhoto={card.coverUrl !== null} />}
     </article>
   );
 }

@@ -63,12 +63,12 @@ export async function updateBoardAction(_previous: BoardFormState, formData: For
 }
 
 export async function moveBoardAction(id: string, direction: "up" | "down"): Promise<BoardFormState> {
-  await requireUser();
+  const user = await requireUser();
   const parsed = moveSchema.safeParse({ id, direction });
   if (!parsed.success) return { error: "Invalid request." };
 
   const db = await createSupabaseServerClient();
-  const result = await moveBoard(db, parsed.data);
+  const result = await moveBoard(db, user.id, parsed.data);
   if (!result.ok) return { error: result.error };
 
   revalidatePath("/", "layout");
@@ -119,12 +119,12 @@ export async function deleteBoardPermanentlyAction(id: string): Promise<QuickAct
 }
 
 export async function reorderBoardAction(id: string, toIndex: number): Promise<QuickActionResult> {
-  await requireUser();
+  const user = await requireUser();
   const parsed = reorderSchema.safeParse({ id, toIndex });
   if (!parsed.success) return { error: "Invalid request." };
 
   const db = await createSupabaseServerClient();
-  const result = await reorderBoard(db, parsed.data);
+  const result = await reorderBoard(db, user.id, parsed.data);
   if (!result.ok) return { error: result.error };
 
   revalidatePath("/", "layout");

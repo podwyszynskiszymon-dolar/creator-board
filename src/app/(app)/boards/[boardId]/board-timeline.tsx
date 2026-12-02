@@ -14,6 +14,7 @@ import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 
+import { useBoard } from "./board-context";
 import type { TagInfo } from "./card-tile";
 import type { Column } from "./column-view";
 import { FilterBar } from "./filter-bar";
@@ -46,20 +47,12 @@ export function BoardTimeline({
 }) {
   const pathname = usePathname();
   const today = useToday();
-  const { searchParams, filters, visibleIds } = useBoardFilter(
-    cards,
-    textMatchIds,
-  );
-  const cardHref = (id: string) =>
-    hrefWith(pathname, searchParams, { card: id, new: null });
+  const { searchParams, filters, visibleIds } = useBoardFilter(cards, textMatchIds);
+  const { readOnly } = useBoard();
+  const cardHref = (id: string) => hrefWith(pathname, searchParams, { card: id, new: null });
 
-  const visible = useMemo(
-    () => cards.filter((card) => visibleIds.has(card.id)),
-    [cards, visibleIds],
-  );
-  const dated = visible.filter(
-    (card): card is CardSummary & { dueDate: string } => card.dueDate !== null,
-  );
+  const visible = useMemo(() => cards.filter((card) => visibleIds.has(card.id)), [cards, visibleIds]);
+  const dated = visible.filter((card): card is CardSummary & { dueDate: string } => card.dueDate !== null);
   const undated = visible.filter((card) => card.dueDate === null);
 
   // The viewer's "today" is only known in the browser; until then, nothing date-based is drawn.
@@ -75,20 +68,14 @@ export function BoardTimeline({
   );
   const firstDay = days[0];
   const lastDay = days.at(-1);
-  const earlier = firstDay
-    ? dated.filter((card) => card.dueDate < firstDay)
-    : [];
+  const earlier = firstDay ? dated.filter((card) => card.dueDate < firstDay) : [];
   const later = lastDay ? dated.filter((card) => card.dueDate > lastDay) : [];
-  const weeks = Array.from({ length: days.length / 7 }, (_, index) =>
-    days.slice(index * 7, index * 7 + 7),
-  );
+  const weeks = Array.from({ length: days.length / 7 }, (_, index) => days.slice(index * 7, index * 7 + 7));
 
   // Phones: one group per date, in date order.
   const byDate = useMemo(() => {
     const groups = new Map<string, typeof dated>();
-    for (const card of [...dated].sort((a, b) =>
-      a.dueDate.localeCompare(b.dueDate),
-    )) {
+    for (const card of [...dated].sort((a, b) => a.dueDate.localeCompare(b.dueDate))) {
       const group = groups.get(card.dueDate) ?? [];
       group.push(card);
       groups.set(card.dueDate, group);
@@ -103,21 +90,17 @@ export function BoardTimeline({
         tags={tags}
         matchCount={visibleIds.size}
         totalCount={cards.length}
-        addCardColumnId={columns[0]?.id}
+        addCardColumnId={readOnly ? undefined : columns[0]?.id}
       />
 
       {today === null ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          Checking dates…
-        </p>
+        <p className="py-10 text-center text-sm text-muted-foreground">Checking dates…</p>
       ) : (
         <>
           {/* Wide screens: the grid. */}
           <div className="hidden overflow-x-auto rounded-2xl border bg-card shadow-panel lg:block">
             <table className="border-separate border-spacing-0 text-sm">
-              <caption className="sr-only">
-                Cards by due date, one row per column
-              </caption>
+              <caption className="sr-only">Cards by due date, one row per column</caption>
               <thead>
                 <tr>
                   <th
@@ -146,15 +129,12 @@ export function BoardTimeline({
                       className={cn(
                         "w-28 min-w-28 border-b px-2 py-1.5 text-left text-xs font-normal text-muted-foreground",
                         weekdayName(day) === "Mon" && "border-l",
-                        day === today &&
-                          "bg-primary/10 font-semibold text-primary",
+                        day === today && "bg-primary/10 font-semibold text-primary",
                       )}
                     >
                       <span className="block">{weekdayName(day)}</span>
                       <span className="block">{shortDate(day)}</span>
-                      {day === today && (
-                        <span className="sr-only"> (today)</span>
-                      )}
+                      {day === today && <span className="sr-only"> (today)</span>}
                     </th>
                   ))}
                 </tr>
@@ -162,9 +142,7 @@ export function BoardTimeline({
               <tbody>
                 {columns.map((column) => {
                   const color = asPaletteColor(column.color);
-                  const inColumn = dated.filter(
-                    (card) => card.columnId === column.id,
-                  );
+                  const inColumn = dated.filter((card) => card.columnId === column.id);
                   return (
                     <tr key={column.id}>
                       <th
@@ -176,18 +154,14 @@ export function BoardTimeline({
                             aria-hidden="true"
                             className={cn(
                               "size-2.5 shrink-0 rounded-full",
-                              color
-                                ? DOT_COLOR[color]
-                                : "bg-muted-foreground/40",
+                              color ? DOT_COLOR[color] : "bg-muted-foreground/40",
                             )}
                           />
                           <span className="truncate">{column.name}</span>
                         </span>
                       </th>
                       {days.map((day) => {
-                        const onDay = inColumn.filter(
-                          (card) => card.dueDate === day,
-                        );
+                        const onDay = inColumn.filter((card) => card.dueDate === day);
                         return (
                           <td
                             key={day}
@@ -219,17 +193,9 @@ export function BoardTimeline({
 
           {/* Phones and tablets: a list grouped by date. */}
           <div className="flex flex-col gap-4 lg:hidden">
-            {byDate.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                No cards with a due date.
-              </p>
-            )}
+            {byDate.length === 0 && <p className="text-sm text-muted-foreground">No cards with a due date.</p>}
             {byDate.map(([day, group]) => (
-              <section
-                key={day}
-                aria-labelledby={`due-${day}`}
-                className="flex flex-col gap-2"
-              >
+              <section key={day} aria-labelledby={`due-${day}`} className="flex flex-col gap-2">
                 <h3
                   id={`due-${day}`}
                   className={cn(
@@ -251,10 +217,7 @@ export function BoardTimeline({
                       card={card}
                       href={cardHref(card.id)}
                       overdue={card.dueDate < today}
-                      columnName={
-                        columns.find((column) => column.id === card.columnId)
-                          ?.name
-                      }
+                      columnName={columns.find((column) => column.id === card.columnId)?.name}
                     />
                   ))}
                 </div>
@@ -273,16 +236,9 @@ export function BoardTimeline({
           )}
 
           {undated.length > 0 && (
-            <section
-              aria-labelledby="no-due-date"
-              className="flex flex-col gap-2"
-            >
-              <h3
-                id="no-due-date"
-                className="flex items-center gap-2 text-sm font-semibold text-muted-foreground"
-              >
-                <CalendarOff className="size-4" aria-hidden="true" /> No due
-                date ({undated.length})
+            <section aria-labelledby="no-due-date" className="flex flex-col gap-2">
+              <h3 id="no-due-date" className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                <CalendarOff className="size-4" aria-hidden="true" /> No due date ({undated.length})
               </h3>
               <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
                 {undated.map((card) => (
@@ -291,10 +247,7 @@ export function BoardTimeline({
                     card={card}
                     href={cardHref(card.id)}
                     overdue={false}
-                    columnName={
-                      columns.find((column) => column.id === card.columnId)
-                        ?.name
-                    }
+                    columnName={columns.find((column) => column.id === card.columnId)?.name}
                   />
                 ))}
               </div>
@@ -331,19 +284,12 @@ function TimelineCard({
           overdue && "bg-red-500/[0.06]",
         )}
       >
-        <span className="line-clamp-2 font-medium break-words">
-          {card.title}
-        </span>
+        <span className="line-clamp-2 font-medium break-words">{card.title}</span>
         {(columnName || card.priority !== "none" || card.blocked) && (
           <span className="flex flex-wrap items-center gap-1 text-muted-foreground">
             {columnName && <span>{columnName}</span>}
             <PriorityPill priority={card.priority} />
-            {card.blocked && (
-              <AlertTriangle
-                className="size-3 text-red-600 dark:text-red-400"
-                aria-label="Blocked"
-              />
-            )}
+            {card.blocked && <AlertTriangle className="size-3 text-red-600 dark:text-red-400" aria-label="Blocked" />}
           </span>
         )}
       </Link>

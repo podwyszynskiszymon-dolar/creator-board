@@ -2,12 +2,7 @@
 
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import Link from "next/link";
-import {
-  useActionState,
-  useState,
-  useSyncExternalStore,
-  type FormEvent,
-} from "react";
+import { useActionState, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -48,17 +43,10 @@ export function LoginForm({
   /** A neutral message (not an error), e.g. after the account was deleted. */
   info?: string | undefined;
 }) {
-  const [state, formAction, pending] = useActionState<FormState, FormData>(
-    login,
-    { error: notice ?? null },
-  );
+  const [state, formAction, pending] = useActionState<FormState, FormData>(login, { error: notice ?? null });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [showPassword, setShowPassword] = useState(false);
-  const linkError = useSyncExternalStore(
-    subscribeToNothing,
-    hashHasLinkError,
-    () => false,
-  );
+  const linkError = useSyncExternalStore(subscribeToNothing, hashHasLinkError, () => false);
 
   const message = state.error ?? (linkError ? LINK_PROBLEM : null);
 
@@ -76,8 +64,7 @@ export function LoginForm({
     const errors: FieldErrors = {};
     for (const issue of result.error.issues) {
       const field = issue.path[0];
-      if ((field === "email" || field === "password") && !errors[field])
-        errors[field] = issue.message;
+      if ((field === "email" || field === "password") && !errors[field]) errors[field] = issue.message;
     }
     setFieldErrors(errors);
   }
@@ -89,12 +76,7 @@ export function LoginForm({
           {info}
         </p>
       )}
-      <form
-        action={formAction}
-        onSubmit={checkBeforeSending}
-        noValidate
-        className="flex flex-col gap-5"
-      >
+      <form action={formAction} onSubmit={checkBeforeSending} noValidate className="flex flex-col gap-5">
         <input type="hidden" name="next" value={next} />
 
         <div className="flex flex-col gap-2">
@@ -131,9 +113,7 @@ export function LoginForm({
               required
               className="h-12 pr-12 pl-10"
               aria-invalid={fieldErrors.password ? true : undefined}
-              aria-describedby={
-                fieldErrors.password ? "password-error" : undefined
-              }
+              aria-describedby={fieldErrors.password ? "password-error" : undefined}
             />
             <button
               type="button"
@@ -158,12 +138,7 @@ export function LoginForm({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="flex min-h-10 items-center gap-2 text-sm text-muted-foreground">
-            <input
-              type="checkbox"
-              name="remember"
-              defaultChecked
-              className="size-5 rounded accent-primary"
-            />
+            <input type="checkbox" name="remember" defaultChecked className="size-5 rounded accent-primary" />
             Remember me
           </label>
           <Link
@@ -188,5 +163,4 @@ export function LoginForm({
   );
 }
 
-const ICON =
-  "pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground";
+const ICON = "pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground";

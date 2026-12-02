@@ -14,6 +14,8 @@ import { createSupabaseServerClient } from "@/server/db/server-client";
  *                      in the browser that asked for it.
  * - ?token_hash=...&type=recovery  (custom email templates, available once a
  *                      custom SMTP sender is set up).
+ * - ?token_hash=...&type=invite    (a sign-up link a board owner copied for a
+ *                      new person; see signUpLink in src/server/services/invites.ts).
  *
  * The user is then sent on WITHOUT the one-time value in the URL, so it never
  * ends up in browser history or logs.
@@ -44,8 +46,10 @@ export async function GET(request: NextRequest) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     ok = !error;
-  } else if (tokenHash && type === "recovery") {
-    const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
+  } else if (tokenHash && (type === "recovery" || type === "invite")) {
+    // "invite": the one-time link a board owner copied for a new person (src/server/services/invites.ts).
+    // Either way the person then chooses a password; invitations wait on the Dashboard.
+    const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
     ok = !error;
     destination.pathname = "/reset-password";
   }

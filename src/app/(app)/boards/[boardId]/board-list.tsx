@@ -23,6 +23,7 @@ import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 
+import { useBoard } from "./board-context";
 import type { TagInfo } from "./card-tile";
 import type { Column } from "./column-view";
 import { FilterBar } from "./filter-bar";
@@ -61,6 +62,7 @@ export function BoardList({
 }) {
   const pathname = usePathname();
   const { searchParams, filters, filtering, visibleIds } = useBoardFilter(cards, textMatchIds);
+  const { readOnly } = useBoard();
   const sort = useMemo(() => parseBoardSort(new URLSearchParams(searchParams.toString())), [searchParams]);
   const tagMap = useMemo(() => new Map(tags.map((tag) => [tag.id, tag])), [tags]);
   const columnById = useMemo(() => new Map(columns.map((column) => [column.id, column])), [columns]);
@@ -85,7 +87,7 @@ export function BoardList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <FilterBar filters={filters} tags={tags} matchCount={visibleIds.size} totalCount={cards.length} addCardColumnId={columns[0]?.id} />
+      <FilterBar filters={filters} tags={tags} matchCount={visibleIds.size} totalCount={cards.length} addCardColumnId={readOnly ? undefined : columns[0]?.id} />
 
       {/* Screen readers hear the new order; sighted users see the arrow in the header. */}
       <p className="sr-only" aria-live="polite">

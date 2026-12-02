@@ -33,6 +33,13 @@ const KNOWN: Record<string, string> = {
   CB_UPLOAD_MISSING: "The upload did not finish. Try again.",
   CB_FILE_TOO_BIG: "A photo can be at most 5 MB.",
   CB_LIMIT_COMMENTS: "A card can have at most 200 comments.",
+  CB_INVITE_SELF: "You are already on this board.",
+  CB_ALREADY_MEMBER: "That person is already on this board.",
+  CB_ALREADY_INVITED: "That address already has an open invitation.",
+  CB_LIMIT_MEMBERS: "A board can be shared with at most 10 people.",
+  CB_NOT_ON_BOARD: "Only people on this board can be assigned.",
+  CB_LIMIT_ASSIGNEES: "A card can have at most 5 people assigned.",
+  CB_NOT_AUTHENTICATED: "Please sign in again.",
 };
 
 export function friendlyDbError(error: DbError, fallback = "Something went wrong. Try again."): string {

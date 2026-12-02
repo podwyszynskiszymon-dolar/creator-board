@@ -24,6 +24,7 @@ import {
   updateCard,
   updateChecklistItem,
 } from "@/server/services/cards";
+import { addAssignee, removeAssignee } from "@/server/services/assignees";
 import { addComment } from "@/server/services/comments";
 
 import { fail, ok } from "../result";
@@ -125,7 +126,15 @@ export function registerWriteCards(server: McpServer, db: Db) {
       inputSchema: updateCardToolSchema,
       annotations: WRITE,
     },
-    async ({ cardId, addChecklistItems: newItems, updateChecklistItems, addLinks: newLinks, addTagIds, ...fields }) => {
+    async ({
+      cardId,
+      addChecklistItems: newItems,
+      updateChecklistItems,
+      addLinks: newLinks,
+      addTagIds,
+      addAssigneeIds,
+      ...fields
+    }) => {
       const before = await getCardForClaude(db, cardId);
       if (!before.ok) return fail(before.error);
       if (!before.data) return fail(NO_CARD);
@@ -153,6 +162,9 @@ export function registerWriteCards(server: McpServer, db: Db) {
         ]);
       }
       if (addTagIds) steps.push(["tags", () => addTagsToCard(db, cardId, addTagIds)]);
+      for (const personId of addAssigneeIds ?? []) {
+        steps.push(["assignee " + personId, () => addAssignee(db, cardId, personId)]);
+      }
 
       const failure = await runSteps(steps);
       return failure ? fail(failure) : cardResult(db, cardId);
@@ -194,7 +206,7 @@ export function registerWriteCards(server: McpServer, db: Db) {
       inputSchema: removeFromCardToolSchema,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
-    async ({ cardId, checklistItems, links, tags }) => {
+    async ({ cardId, checklistItems, links, tags, assigneeIds }) => {
       const before = await getCardForClaude(db, cardId);
       if (!before.ok) return fail(before.error);
       if (!before.data) return fail(NO_CARD);
@@ -214,7 +226,7 @@ export function registerWriteCards(server: McpServer, db: Db) {
         );
       }
 
-      const removed = { checklistItems: 0, links: 0, tags: 0 };
+      const removed = { checklistItems: 0, links: 0, tags: 0, assignees: 0 };
       const steps: Step[] = [];
       if (checklistItems) {
         steps.push([
@@ -254,6 +266,17 @@ export function registerWriteCards(server: McpServer, db: Db) {
               tags.map((tag) => tag.id),
             );
             if (result.ok) removed.tags = result.data;
+            return result;
+          },
+        ]);
+      }
+
+      for (const personId of assigneeIds ?? []) {
+        steps.push([
+          "assignee " + personId,
+          async () => {
+            const result = await removeAssignee(db, cardId, personId);
+            if (result.ok) removed.assignees += 1;
             return result;
           },
         ]);

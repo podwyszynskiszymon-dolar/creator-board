@@ -18,6 +18,7 @@ import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 
+import { useBoard } from "./board-context";
 import { CardTile, type TagInfo } from "./card-tile";
 import { deleteColumnAction, deleteColumnMovingCardsAction, updateColumnAction } from "./settings/structure-actions";
 
@@ -27,7 +28,10 @@ import { deleteColumnAction, deleteColumnMovingCardsAction, updateColumnAction }
  * data-add-card lets the panel return focus here when it closes.
  */
 function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) {
-  const href = hrefWith(usePathname(), useSearchParams(), { new: columnId, card: null });
+  const href = hrefWith(usePathname(), useSearchParams(), {
+    new: columnId,
+    card: null,
+  });
 
   // Empty column: the "Add card" button sits inside the "No cards yet" box.
   if (empty) {
@@ -88,8 +92,12 @@ export function ColumnView({
   /** A search or filter is active (changes the empty message). */
   filtering?: boolean;
 }) {
+  const { readOnly } = useBoard();
   const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(column.id, { type: "column" });
-  const { setNodeRef: setDropRef } = useDroppable({ id: `drop:${column.id}`, data: { type: "column-drop", columnId: column.id } });
+  const { setNodeRef: setDropRef } = useDroppable({
+    id: `drop:${column.id}`,
+    data: { type: "column-drop", columnId: column.id },
+  });
   const { run, pending } = useQuickAction();
   const [editing, setEditing] = useState(false);
   const color = isColor(column.color) ? column.color : null;
@@ -130,12 +138,16 @@ export function ColumnView({
       )}
     >
       <h2 className="flex items-center gap-1 text-sm font-semibold">
-        <DragHandle label={`Reorder column ${column.name}`} handleRef={handleRef} handleProps={handleProps} />
+        {!readOnly && (
+          <DragHandle label={`Reorder column ${column.name}`} handleRef={handleRef} handleProps={handleProps} />
+        )}
         <span
           aria-hidden="true"
           className={cn("size-2.5 shrink-0 rounded-full", color ? DOT_COLOR[color] : "bg-muted-foreground/40")}
         />
-        {editing ? (
+        {readOnly ? (
+          <span className="min-w-0 flex-1 truncate px-1 py-0.5">{column.name}</span>
+        ) : editing ? (
           <input
             autoFocus
             defaultValue={column.name}
@@ -171,26 +183,32 @@ export function ColumnView({
           <span className="sr-only">Cards: </span>
           {cards.length}
         </span>
-        <ColumnMenu
-          columnName={column.name}
-          color={color}
-          canRemove={canRemove}
-          cardCount={cards.length}
-          otherColumns={otherColumns}
-          disabled={pending}
-          onRename={() => setEditing(true)}
-          onColor={setColor}
-          onRemove={() => run(() => deleteColumnAction(column.id), `Column "${column.name}" removed.`)}
-          onRemoveMovingCards={(target) =>
-            run(
-              () => deleteColumnMovingCardsAction(column.id, target.id),
-              `Column "${column.name}" removed; its cards moved to "${target.name}".`,
-            )
-          }
-        />
+        {!readOnly && (
+          <ColumnMenu
+            columnName={column.name}
+            color={color}
+            canRemove={canRemove}
+            cardCount={cards.length}
+            otherColumns={otherColumns}
+            disabled={pending}
+            onRename={() => setEditing(true)}
+            onColor={setColor}
+            onRemove={() => run(() => deleteColumnAction(column.id), `Column "${column.name}" removed.`)}
+            onRemoveMovingCards={(target) =>
+              run(
+                () => deleteColumnMovingCardsAction(column.id, target.id),
+                `Column "${column.name}" removed; its cards moved to "${target.name}".`,
+              )
+            }
+          />
+        )}
       </h2>
       {/* The card area is also a drop zone, so an empty column accepts cards. */}
-      <SortableContext items={cards.map((card) => card.id)} strategy={verticalListSortingStrategy} disabled={filtering}>
+      <SortableContext
+        items={cards.map((card) => card.id)}
+        strategy={verticalListSortingStrategy}
+        disabled={filtering || readOnly}
+      >
         <div ref={setDropRef} className="flex flex-1 flex-col gap-3">
           {cards.length > 0 && (
             <ul className="flex flex-col gap-2.5">
@@ -204,7 +222,15 @@ export function ColumnView({
               No matching cards
             </p>
           )}
-          <AddCardLink columnId={column.id} empty={!filtering && cards.length === 0} />
+          {readOnly ? (
+            cards.length === 0 && (
+              <p className="rounded-xl border border-dashed border-current/15 px-3 py-5 text-center text-xs text-muted-foreground">
+                No cards yet
+              </p>
+            )
+          ) : (
+            <AddCardLink columnId={column.id} empty={!filtering && cards.length === 0} />
+          )}
         </div>
       </SortableContext>
     </section>
@@ -273,7 +299,8 @@ function ColumnMenu({
               renaming.current = false;
               return restore;
             }}
-            className="w-52 origin-[var(--transform-origin)] rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none transition-[scale,opacity] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+            className="w-52 origin-[var(--transform-origin)] rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none transition-[scale,opacity] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
+          >
             <Menu.Item
               className={ITEM}
               onClick={() => {

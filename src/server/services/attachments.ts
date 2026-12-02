@@ -32,9 +32,21 @@ export type PreparedUpload = {
   thumb: { path: string; token: string };
 };
 
-/** The card exists for this user and has room for one more attachment. */
-async function checkRoom(db: Db, cardId: string): Promise<Result<null>> {
-  const { data: card, error: cardError } = await db.from("cards").select("id").eq("id", cardId).maybeSingle();
+/**
+ * The owner of a card the caller can see. Files live in the CARD OWNER's
+ * folder (<owner>/<card>/...), also when an editor of a shared board adds
+ * them; storage rules and the table check that this is so.
+ */
+async function ownerOf(db: Db, cardId: string): Promise<Result<string>> {
+  const { data: card, error } = await db.from("cards").select("user_id").eq("id", cardId).maybeSingle();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (!card) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
+  return { ok: true, data: card.user_id };
+}
+
+/** The card exists for this user and has room for one more attachment. Returns its owner. */
+async function checkRoom(db: Db, cardId: string): Promise<Result<string>> {
+  const { data: card, error: cardError } = await db.from("cards").select("user_id").eq("id", cardId).maybeSingle();
   if (cardError) return { ok: false, error: friendlyDbError(cardError) };
   if (!card) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
 
@@ -46,12 +58,13 @@ async function checkRoom(db: Db, cardId: string): Promise<Result<null>> {
   if ((count ?? 0) >= MAX_ATTACHMENTS_PER_CARD) {
     return { ok: false, error: `A card can have at most ${MAX_ATTACHMENTS_PER_CARD} attachments.` };
   }
-  return { ok: true, data: null };
+  return { ok: true, data: card.user_id };
 }
 
-export async function prepareUpload(db: Db, userId: string, cardId: string): Promise<Result<PreparedUpload>> {
+export async function prepareUpload(db: Db, cardId: string): Promise<Result<PreparedUpload>> {
   const room = await checkRoom(db, cardId);
   if (!room.ok) return room;
+  const userId = room.data;
 
   const photoId = randomUUID();
   const { path, thumbPath } = pathsFor(userId, cardId, photoId);
@@ -67,11 +80,13 @@ export async function prepareUpload(db: Db, userId: string, cardId: string): Pro
 
 export async function finishUpload(
   db: Db,
-  userId: string,
   cardId: string,
   photoId: string,
   size: { width: number; height: number; sizeBytes: number },
 ): Promise<Result<{ id: string }>> {
+  const owner = await ownerOf(db, cardId);
+  if (!owner.ok) return owner;
+  const userId = owner.data;
   const { path, thumbPath } = pathsFor(userId, cardId, photoId);
   const bucket = db.storage.from(PHOTO_BUCKET);
 
@@ -184,9 +199,10 @@ function pdfPath(userId: string, cardId: string, fileId: string) {
 
 export type PreparedPdfUpload = { fileId: string; path: string; token: string };
 
-export async function preparePdfUpload(db: Db, userId: string, cardId: string): Promise<Result<PreparedPdfUpload>> {
+export async function preparePdfUpload(db: Db, cardId: string): Promise<Result<PreparedPdfUpload>> {
   const room = await checkRoom(db, cardId);
   if (!room.ok) return room;
+  const userId = room.data;
 
   const fileId = randomUUID();
   const path = pdfPath(userId, cardId, fileId);
@@ -197,11 +213,13 @@ export async function preparePdfUpload(db: Db, userId: string, cardId: string): 
 
 export async function finishPdfUpload(
   db: Db,
-  userId: string,
   cardId: string,
   fileId: string,
   fileName: string,
 ): Promise<Result<{ id: string }>> {
+  const owner = await ownerOf(db, cardId);
+  if (!owner.ok) return owner;
+  const userId = owner.data;
   const path = pdfPath(userId, cardId, fileId);
   const { data: last } = await db
     .from("card_attachments")

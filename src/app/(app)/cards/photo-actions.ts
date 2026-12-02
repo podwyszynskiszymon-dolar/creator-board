@@ -28,11 +28,11 @@ import type { QuickActionResult } from "../boards/actions";
 export async function preparePhotoUploadAction(
   cardId: string,
 ): Promise<{ error: string; upload?: undefined } | { error: null; upload: PreparedUpload }> {
-  const user = await requireUser();
+  await requireUser();
   const parsed = idSchema.safeParse(cardId);
   if (!parsed.success) return { error: "Invalid card." };
   const db = await createSupabaseServerClient();
-  const result = await prepareUpload(db, user.id, parsed.data);
+  const result = await prepareUpload(db, parsed.data);
   if (!result.ok) return { error: result.error };
   return { error: null, upload: result.data };
 }
@@ -45,12 +45,12 @@ export async function finishPhotoUploadAction(input: {
   height: number;
   sizeBytes: number;
 }): Promise<QuickActionResult> {
-  const user = await requireUser();
+  await requireUser();
   const parsed = finishPhotoSchema.safeParse(input);
   if (!parsed.success) return { error: "The photo could not be saved." };
   const { cardId, photoId, ...size } = parsed.data;
   const db = await createSupabaseServerClient();
-  const result = await finishUpload(db, user.id, cardId, photoId, size);
+  const result = await finishUpload(db, cardId, photoId, size);
   if (!result.ok) return { error: result.error };
   revalidatePath("/", "layout");
   return { error: null };
@@ -72,11 +72,11 @@ export async function deletePhotoAction(photoId: string): Promise<QuickActionRes
 export async function preparePdfUploadAction(
   cardId: string,
 ): Promise<{ error: string; upload?: undefined } | { error: null; upload: PreparedPdfUpload }> {
-  const user = await requireUser();
+  await requireUser();
   const parsed = idSchema.safeParse(cardId);
   if (!parsed.success) return { error: "Invalid card." };
   const db = await createSupabaseServerClient();
-  const result = await preparePdfUpload(db, user.id, parsed.data);
+  const result = await preparePdfUpload(db, parsed.data);
   if (!result.ok) return { error: result.error };
   return { error: null, upload: result.data };
 }
@@ -87,11 +87,11 @@ export async function finishPdfUploadAction(input: {
   fileId: string;
   fileName: string;
 }): Promise<QuickActionResult> {
-  const user = await requireUser();
+  await requireUser();
   const parsed = finishPdfSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "The file could not be saved." };
   const db = await createSupabaseServerClient();
-  const result = await finishPdfUpload(db, user.id, parsed.data.cardId, parsed.data.fileId, parsed.data.fileName);
+  const result = await finishPdfUpload(db, parsed.data.cardId, parsed.data.fileId, parsed.data.fileName);
   if (!result.ok) return { error: result.error };
   revalidatePath("/", "layout");
   return { error: null };

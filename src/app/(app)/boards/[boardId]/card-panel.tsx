@@ -23,6 +23,7 @@ import {
   Plus,
   Tag,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -33,6 +34,7 @@ import { AppSelect } from "@/components/app-select";
 import { BoardIcon } from "@/components/board-icon";
 import { TagChip } from "@/components/card-badges";
 import { useToast } from "@/components/toast";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useQuickAction } from "@/components/use-quick-action";
 import { cardRef } from "@/lib/card-ref";
@@ -58,6 +60,7 @@ import {
   updateCardAction,
   updateChecklistItemAction,
 } from "../../cards/actions";
+import { setAssigneeAction } from "../sharing-actions";
 
 import { CardActivity } from "./card-activity";
 import { CardComments, type CommentPerson } from "./card-comments";
@@ -67,12 +70,23 @@ import type { TagInfo } from "./card-tile";
 
 type ColumnOption = { id: string; name: string };
 /** The board a card is on, for the breadcrumb (null for an inbox card). */
-export type PanelBoard = { id: string; name: string; icon: string; color: string; key: string };
+export type PanelBoard = {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  key: string;
+};
 
 /** Select value meaning "the inbox" (not a real id, so it can never clash with one). */
 const INBOX = "inbox";
 
-const PRIORITY_LABEL: Record<Priority, string> = { none: "No priority", low: "Low", medium: "Medium", high: "High" };
+const PRIORITY_LABEL: Record<Priority, string> = {
+  none: "No priority",
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+};
 const PRIORITY_DOT: Record<Priority, string> = {
   none: "bg-muted-foreground/40",
   low: "bg-blue-500",
@@ -81,7 +95,11 @@ const PRIORITY_DOT: Record<Priority, string> = {
 };
 
 /** Priority choices for the dropdown, with a colored dot each. */
-export const PRIORITY_OPTIONS = PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p], dot: PRIORITY_DOT[p] }));
+export const PRIORITY_OPTIONS = PRIORITIES.map((p) => ({
+  value: p,
+  label: PRIORITY_LABEL[p],
+  dot: PRIORITY_DOT[p],
+}));
 
 export const FIELD =
   "w-full rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
@@ -115,7 +133,13 @@ function useSilentSave() {
 
 /** "1 Dec 2026, 21:29" in the viewer's time zone (the server renders its own zone first, hence suppressHydrationWarning). */
 function formatMoment(iso: string): string {
-  return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 /**
@@ -137,6 +161,8 @@ export function CardPanel({
   activity = [],
   viewerId,
   people,
+  assignable = [],
+  readOnly = false,
 }: {
   card: CardDetail;
   /** The board's columns (empty for an inbox card). */
@@ -153,6 +179,10 @@ export function CardPanel({
   viewerId: string;
   /** Names and photos of people who may have commented. */
   people: Record<string, CommentPerson>;
+  /** People on the board who can be assigned (owner and members); empty for inbox cards. */
+  assignable?: { id: string; name: string; avatarUrl: string | null }[];
+  /** A viewer of a shared board: everything is shown, nothing can be changed. */
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -163,7 +193,10 @@ export function CardPanel({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Closing keeps the rest of the address (e.g. the board's search and filters).
-  const close = () => router.replace(hrefWith(pathname, searchParams, { card: null }), { scroll: false });
+  const close = () =>
+    router.replace(hrefWith(pathname, searchParams, { card: null }), {
+      scroll: false,
+    });
   const cardHref = (id: string) => hrefWith(pathname, searchParams, { card: id });
   const update = (changes: Parameters<typeof updateCardAction>[1]) => save(() => updateCardAction(card.id, changes));
   const column = columns.find((c) => c.id === card.columnId);
@@ -173,7 +206,10 @@ export function CardPanel({
       await navigator.clipboard.writeText(new URL(cardHref(card.id), window.location.origin).href);
       toast({ message: "Link to this card copied.", tone: "default" });
     } catch {
-      toast({ message: "Could not copy the link. Copy it from the address bar instead.", tone: "error" });
+      toast({
+        message: "Could not copy the link. Copy it from the address bar instead.",
+        tone: "error",
+      });
     }
   }
 
@@ -193,45 +229,51 @@ export function CardPanel({
         <button type="button" onClick={copyLink} aria-label="Copy link to this card" className={TOOL_BUTTON}>
           <Link2 className="size-5" aria-hidden="true" />
         </button>
-        <Menu.Root onOpenChange={(open) => !open && setConfirmDelete(false)}>
-          <Menu.Trigger aria-label="More card actions" className={cn(TOOL_BUTTON, "data-popup-open:bg-muted")}>
-            <MoreHorizontal className="size-5" aria-hidden="true" />
-          </Menu.Trigger>
-          <Menu.Portal>
-            {/* Above the panel (z-50), or the menu would open behind it. */}
-            <Menu.Positioner sideOffset={4} align="end" className="z-[60] outline-none">
-              <Menu.Popup className="w-60 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
-                <Menu.Item
-                  className={MENU_ITEM}
-                  disabled={pending}
-                  onClick={() => run(() => archiveCardAction(card.id), `Card "${card.title}" archived.`, close)}
-                >
-                  <Archive className="size-4" aria-hidden="true" /> Archive
-                </Menu.Item>
-                <Menu.Separator className="my-1 h-px bg-border" />
-                {confirmDelete ? (
+        {!readOnly && (
+          <Menu.Root onOpenChange={(open) => !open && setConfirmDelete(false)}>
+            <Menu.Trigger aria-label="More card actions" className={cn(TOOL_BUTTON, "data-popup-open:bg-muted")}>
+              <MoreHorizontal className="size-5" aria-hidden="true" />
+            </Menu.Trigger>
+            <Menu.Portal>
+              {/* Above the panel (z-50), or the menu would open behind it. */}
+              <Menu.Positioner sideOffset={4} align="end" className="z-[60] outline-none">
+                <Menu.Popup className="w-60 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
                   <Menu.Item
-                    className={cn(MENU_ITEM, "font-medium text-destructive")}
+                    className={MENU_ITEM}
                     disabled={pending}
-                    onClick={() =>
-                      run(() => deleteCardPermanentlyAction(card.id), `Card "${card.title}" deleted permanently.`, close)
-                    }
+                    onClick={() => run(() => archiveCardAction(card.id), `Card "${card.title}" archived.`, close)}
                   >
-                    <Trash2 className="size-4" aria-hidden="true" /> Yes, delete forever
+                    <Archive className="size-4" aria-hidden="true" /> Archive
                   </Menu.Item>
-                ) : (
-                  <Menu.Item
-                    className={cn(MENU_ITEM, "text-destructive")}
-                    closeOnClick={false}
-                    onClick={() => setConfirmDelete(true)}
-                  >
-                    <Trash2 className="size-4" aria-hidden="true" /> Delete permanently…
-                  </Menu.Item>
-                )}
-              </Menu.Popup>
-            </Menu.Positioner>
-          </Menu.Portal>
-        </Menu.Root>
+                  <Menu.Separator className="my-1 h-px bg-border" />
+                  {confirmDelete ? (
+                    <Menu.Item
+                      className={cn(MENU_ITEM, "font-medium text-destructive")}
+                      disabled={pending}
+                      onClick={() =>
+                        run(
+                          () => deleteCardPermanentlyAction(card.id),
+                          `Card "${card.title}" deleted permanently.`,
+                          close,
+                        )
+                      }
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" /> Yes, delete forever
+                    </Menu.Item>
+                  ) : (
+                    <Menu.Item
+                      className={cn(MENU_ITEM, "text-destructive")}
+                      closeOnClick={false}
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" /> Delete permanently…
+                    </Menu.Item>
+                  )}
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Portal>
+          </Menu.Root>
+        )}
       </div>
     </>
   );
@@ -247,7 +289,7 @@ export function CardPanel({
     >
       <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {/* Title and description (first on every screen size) */}
-        <div className="flex min-w-0 flex-col gap-2 lg:col-start-1">
+        <ReadOnly when={readOnly} className="flex min-w-0 flex-col gap-2 lg:col-start-1">
           {/* key = value: the field resets to the saved value after each refresh or undo */}
           <textarea
             key={`title:${card.title}`}
@@ -273,11 +315,11 @@ export function CardPanel({
             onBlur={(e) => e.currentTarget.value !== card.description && update({ description: e.currentTarget.value })}
             className="field-sizing-content min-h-20 w-full resize-y rounded-xl border border-transparent bg-muted/50 px-4 py-3 text-sm leading-relaxed outline-none hover:border-border focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/30"
           />
-        </div>
+        </ReadOnly>
 
         {/* Properties: right column on wide screens, right under the title on phones */}
         <aside aria-label="Card properties" className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <div className="flex flex-col gap-1 rounded-2xl border bg-card p-3 shadow-panel">
+          <ReadOnly when={readOnly} className="flex flex-col gap-1 rounded-2xl border bg-card p-3 shadow-panel">
             {card.boardId === null ? (
               // An inbox card picks a BOARD; it lands in that board's first column.
               <Property icon={CircleDot} label="Board" htmlFor="card-column">
@@ -286,11 +328,19 @@ export function CardPanel({
                   defaultValue={INBOX}
                   options={[
                     { value: INBOX, label: "Inbox" },
-                    ...boards.map((option) => ({ value: option.id, label: option.name })),
+                    ...boards.map((option) => ({
+                      value: option.id,
+                      label: option.name,
+                    })),
                   ]}
                   onValueChange={(boardId) => {
                     const target = boards.find((b) => b.id === boardId);
-                    if (target) run(() => moveCardToBoardAction(card.id, target.id), `"${card.title}" moved to ${target.name}.`, close);
+                    if (target)
+                      run(
+                        () => moveCardToBoardAction(card.id, target.id),
+                        `"${card.title}" moved to ${target.name}.`,
+                        close,
+                      );
                   }}
                 />
               </Property>
@@ -301,13 +351,20 @@ export function CardPanel({
                   key={`column:${card.columnId}`}
                   defaultValue={card.columnId ?? ""}
                   options={[
-                    ...columns.map((option) => ({ value: option.id, label: option.name })),
+                    ...columns.map((option) => ({
+                      value: option.id,
+                      label: option.name,
+                    })),
                     { value: INBOX, label: "Inbox" },
                   ]}
                   onValueChange={(columnId) =>
                     columnId === INBOX
                       ? // Leaving the board is a bigger change: a toast with Undo (tags are removed too).
-                        run(() => moveCardAction(card.id, null, null, 1000), `"${card.title}" moved to the inbox.`, close)
+                        run(
+                          () => moveCardAction(card.id, null, null, 1000),
+                          `"${card.title}" moved to the inbox.`,
+                          close,
+                        )
                       : save(() => moveCardAction(card.id, card.boardId, columnId, 1000))
                   }
                 />
@@ -349,7 +406,11 @@ export function CardPanel({
             </Property>
 
             <Property icon={Clock} label="Estimate" htmlFor="card-estimate">
-              <EstimateInput id="card-estimate" minutes={card.estimateMinutes} onChange={(estimateMinutes) => update({ estimateMinutes })} />
+              <EstimateInput
+                id="card-estimate"
+                minutes={card.estimateMinutes}
+                onChange={(estimateMinutes) => update({ estimateMinutes })}
+              />
             </Property>
 
             <Property icon={Tag} label="Tags">
@@ -385,7 +446,13 @@ export function CardPanel({
                 </div>
               )}
             </Property>
-          </div>
+
+            {card.boardId !== null && assignable.length > 0 && (
+              <Property icon={Users} label="Assignees">
+                <Assignees cardId={card.id} assigneeIds={card.assigneeIds} people={assignable} />
+              </Property>
+            )}
+          </ReadOnly>
 
           <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2.5 rounded-2xl border bg-card p-4 text-sm shadow-panel">
             <dt className="flex items-center gap-2 text-muted-foreground">
@@ -409,7 +476,8 @@ export function CardPanel({
 
         {/* Everything else: blocked note, checklist, links, photos */}
         <div className="flex min-w-0 flex-col gap-6 lg:col-start-1">
-          <div
+          <ReadOnly
+            when={readOnly}
             className={cn(
               "flex flex-col gap-2 rounded-xl border p-4",
               card.blockedReason ? "border-red-500/25 bg-red-500/[0.06]" : "border-dashed",
@@ -417,7 +485,10 @@ export function CardPanel({
           >
             <label
               htmlFor="card-blocked"
-              className={cn("flex items-center gap-2 text-sm font-medium", card.blockedReason ? "text-red-700 dark:text-red-300" : "text-muted-foreground")}
+              className={cn(
+                "flex items-center gap-2 text-sm font-medium",
+                card.blockedReason ? "text-red-700 dark:text-red-300" : "text-muted-foreground",
+              )}
             >
               <AlertTriangle className="size-4" aria-hidden="true" />
               {card.blockedReason ? "Blocked" : "Not blocked"}
@@ -434,7 +505,7 @@ export function CardPanel({
               }}
               className={FIELD}
             />
-          </div>
+          </ReadOnly>
 
           <SectionTabs
             tabs={[
@@ -446,14 +517,22 @@ export function CardPanel({
                   card.checklist.length > 0
                     ? `${card.checklist.filter((item) => item.done).length}/${card.checklist.length}`
                     : undefined,
-                content: <Checklist card={card} />,
+                content: (
+                  <ReadOnly when={readOnly}>
+                    <Checklist card={card} />
+                  </ReadOnly>
+                ),
               },
               {
                 id: "comments",
                 icon: MessageSquare,
                 label: "Comments",
                 count: card.comments.length > 0 ? String(card.comments.length) : undefined,
-                content: <CardComments cardId={card.id} comments={card.comments} viewerId={viewerId} people={people} />,
+                content: (
+                  <ReadOnly when={readOnly}>
+                    <CardComments cardId={card.id} comments={card.comments} viewerId={viewerId} people={people} />
+                  </ReadOnly>
+                ),
               },
               {
                 id: "activity",
@@ -464,8 +543,12 @@ export function CardPanel({
             ]}
           />
 
-          <Links card={card} />
-          <CardAttachments cardId={card.id} photos={card.photos} files={card.files} />
+          <ReadOnly when={readOnly}>
+            <Links card={card} />
+          </ReadOnly>
+          <ReadOnly when={readOnly}>
+            <CardAttachments cardId={card.id} photos={card.photos} files={card.files} />
+          </ReadOnly>
         </div>
       </div>
     </PanelShell>
@@ -481,7 +564,12 @@ function Breadcrumb({ board, columnName }: { board: PanelBoard | null; columnNam
   const color = asPaletteColor(board?.color);
   return (
     <nav aria-label="Where this card is" className="flex min-w-0 items-center gap-2 text-sm">
-      <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", color ? ICON_TILE[color] : "bg-muted")}>
+      <span
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-lg",
+          color ? ICON_TILE[color] : "bg-muted",
+        )}
+      >
         {board ? (
           <BoardIcon icon={board.icon} color={board.color} className="size-4 text-current" />
         ) : (
@@ -578,7 +666,11 @@ export function SectionTabs({ tabs }: { tabs: SectionTab[] }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label="Card sections" className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
+      <div
+        role="tablist"
+        aria-label="Card sections"
+        className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none]"
+      >
         {tabs.map((tab, index) => {
           const selected = tab.id === current?.id;
           return (
@@ -665,7 +757,9 @@ export function PanelShell({
           )}
         >
           <header className="flex items-center gap-2 border-b px-4 py-2.5 md:px-6">
-            <Dialog.Title className={cn("flex-1 truncate text-sm font-medium text-muted-foreground", toolbar && "sr-only")}>
+            <Dialog.Title
+              className={cn("flex-1 truncate text-sm font-medium text-muted-foreground", toolbar && "sr-only")}
+            >
               {title}
             </Dialog.Title>
             {toolbar}
@@ -678,7 +772,9 @@ export function PanelShell({
               <X className="size-5" aria-hidden="true" />
             </Dialog.Close>
           </header>
-          <div className={cn("flex flex-1 flex-col gap-6 overflow-y-auto px-4 py-5", wide && "md:px-8 md:py-6")}>{children}</div>
+          <div className={cn("flex flex-1 flex-col gap-6 overflow-y-auto px-4 py-5", wide && "md:px-8 md:py-6")}>
+            {children}
+          </div>
           {footer && <footer className="flex flex-wrap items-center gap-2 border-t px-4 py-3">{footer}</footer>}
         </Dialog.Popup>
       </Dialog.Portal>
@@ -714,7 +810,11 @@ function Checklist({ card }: { card: CardDetail }) {
     const input = form.elements.namedItem("text");
     const text = input instanceof HTMLInputElement ? input.value.trim() : "";
     if (!text) return;
-    run(() => addChecklistItemAction(card.id, text), "Checklist item added.", () => form.reset());
+    run(
+      () => addChecklistItemAction(card.id, text),
+      "Checklist item added.",
+      () => form.reset(),
+    );
   }
 
   return (
@@ -729,7 +829,13 @@ function Checklist({ card }: { card: CardDetail }) {
               type="checkbox"
               checked={item.done}
               aria-label={`Done: ${item.text}`}
-              onChange={(e) => save(() => updateChecklistItemAction(item.id, { done: e.currentTarget.checked }))}
+              onChange={(e) =>
+                save(() =>
+                  updateChecklistItemAction(item.id, {
+                    done: e.currentTarget.checked,
+                  }),
+                )
+              }
               className="size-4 shrink-0 accent-primary"
             />
             <input
@@ -761,7 +867,13 @@ function Checklist({ card }: { card: CardDetail }) {
         ))}
       </ul>
       <form onSubmit={add} className="flex gap-2">
-        <input name="text" maxLength={300} placeholder="Add an item" aria-label="New checklist item" className={FIELD} />
+        <input
+          name="text"
+          maxLength={300}
+          placeholder="Add an item"
+          aria-label="New checklist item"
+          className={FIELD}
+        />
         <Button type="submit" variant="outline" size="icon" aria-label="Add checklist item" disabled={pending}>
           <Plus aria-hidden="true" />
         </Button>
@@ -782,7 +894,11 @@ function Links({ card }: { card: CardDetail }) {
     const url = String(data.get("url") ?? "").trim();
     const label = String(data.get("label") ?? "").trim();
     if (!url) return;
-    run(() => addLinkAction(card.id, url, label), "Link added.", () => form.reset());
+    run(
+      () => addLinkAction(card.id, url, label),
+      "Link added.",
+      () => form.reset(),
+    );
   }
 
   return (
@@ -816,12 +932,76 @@ function Links({ card }: { card: CardDetail }) {
         ))}
       </ul>
       <form onSubmit={add} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_10rem_auto]">
-        <input name="url" type="url" inputMode="url" placeholder="https://…" aria-label="Link address" className={FIELD} />
+        <input
+          name="url"
+          type="url"
+          inputMode="url"
+          placeholder="https://…"
+          aria-label="Link address"
+          className={FIELD}
+        />
         <input name="label" maxLength={100} placeholder="Label (optional)" aria-label="Link label" className={FIELD} />
         <Button type="submit" variant="outline" disabled={pending}>
           <Plus aria-hidden="true" /> Add
         </Button>
       </form>
     </section>
+  );
+}
+
+/**
+ * Read-only wrapper: a <fieldset disabled> switches off every field and button
+ * inside it at once (the browser does it), for viewers of a shared board.
+ * The database refuses their changes anyway; this only makes it visible.
+ */
+function ReadOnly({ when, className, children }: { when: boolean; className?: string; children: ReactNode }) {
+  return (
+    <fieldset disabled={when} className={cn("m-0 min-w-0 border-0 p-0", className)}>
+      {children}
+    </fieldset>
+  );
+}
+
+/** Who works on the card: people on the board, toggled like tags (Undo in the toast). */
+function Assignees({
+  cardId,
+  assigneeIds,
+  people,
+}: {
+  cardId: string;
+  assigneeIds: string[];
+  people: { id: string; name: string; avatarUrl: string | null }[];
+}) {
+  const { run, pending } = useQuickAction();
+  return (
+    <div className="flex flex-wrap gap-1.5 py-1" role="group" aria-label="Assignees">
+      {people.map((person) => {
+        const on = assigneeIds.includes(person.id);
+        return (
+          <button
+            key={person.id}
+            type="button"
+            aria-pressed={on}
+            disabled={pending}
+            title={on ? `Unassign ${person.name}` : `Assign ${person.name}`}
+            onClick={() =>
+              run(
+                () => setAssigneeAction(cardId, person.id, !on),
+                on ? `${person.name} unassigned.` : `${person.name} assigned.`,
+              )
+            }
+            className={cn(
+              "flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs focus-visible:outline-2 focus-visible:outline-ring",
+              on
+                ? "border-primary/40 bg-primary/10 font-medium text-primary"
+                : "text-muted-foreground opacity-70 hover:opacity-100",
+            )}
+          >
+            <Avatar name={person.name} src={person.avatarUrl} size="sm" className="ring-0" />
+            <span className="max-w-24 truncate">{person.name}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

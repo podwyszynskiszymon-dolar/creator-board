@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const db = await createSupabaseServerClient();
 
   const [boards, inbox, profile] = await Promise.all([
-    listBoards(db),
+    listBoards(db, user.id),
     db.from("cards").select("id", { count: "exact", head: true }).is("board_id", null).is("archived_at", null),
     getProfile(db),
   ]);
@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <ToastProvider>
       <div className="flex min-h-svh flex-col bg-background md:flex-row">
         <Sidebar
-          boards={boards.ok ? boards.data : []}
+          boards={(boards.ok ? boards.data : []).map((board) => ({ ...board, shared: board.ownerId !== user.id }))}
           inboxCount={inbox.count ?? 0}
           user={{
             name: shownName(displayName, user.email),

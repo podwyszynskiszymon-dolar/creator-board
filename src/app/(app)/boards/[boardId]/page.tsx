@@ -11,16 +11,19 @@ import { idSchema } from "@/lib/schemas/boards";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { getBoard } from "@/server/services/boards";
-import { shownName } from "@/lib/schemas/profile";
 import { listActivity } from "@/server/services/activity";
-import { getProfile } from "@/server/services/profile";
+import { listInvites } from "@/server/services/invites";
+import { getBoardPeople } from "@/server/services/members";
 import { getCard, listBoardCards, searchBoardCardIds } from "@/server/services/cards";
 
 import { BoardColumns } from "./board-columns";
+import { BoardProvider } from "./board-context";
 import { BoardList } from "./board-list";
 import { BoardTimeline } from "./board-timeline";
 import { CardPanel } from "./card-panel";
+import { MemberStack } from "./member-stack";
 import { NewCardPanel } from "./new-card-panel";
+import { ShareDialog } from "./share-dialog";
 import { ViewSwitch } from "./view-switch";
 
 /** How many of a card's latest changes its Activity tab shows. */
@@ -44,15 +47,32 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
   // Text search runs in the database (descriptions and checklists are not loaded for tiles);
   // the other filters run in the browser on the loaded cards.
   const { q } = parseBoardFilters(toSearchParams(query));
-  const [cards, textMatches] = await Promise.all([
+  const [cards, textMatches, team] = await Promise.all([
     listBoardCards(db, board.id),
     q ? searchBoardCardIds(db, board.id, q) : null,
+    getBoardPeople(db, { id: board.id, ownerId: board.ownerId }, { id: user.id, email: user.email }),
   ]);
+  // Everyone on the board, and what the signed-in person may do here.
+  const boardPeople = team.ok ? team.data.people : [];
+  const role = (team.ok ? team.data.viewerRole : null) ?? (board.ownerId === user.id ? "owner" : "viewer");
+  const canEdit = role !== "viewer";
+  const invites = role === "owner" ? await listInvites(db, board.id) : null;
+  const boardPeopleById = Object.fromEntries(
+    boardPeople.map((person) => [person.id, { id: person.id, name: person.name, avatarUrl: person.avatarUrl }]),
+  );
+  // Names and photos by id (comments, assignees, tiles).
+  const people: Record<string, { name: string; avatarUrl: string | null }> = Object.fromEntries(
+    boardPeople.map((person) => [person.id, { name: person.name, avatarUrl: person.avatarUrl }]),
+  );
   // A failed search shows no matches rather than every card.
   const textMatchIds = textMatches ? (textMatches.ok ? textMatches.data : []) : null;
   const cardCount = cards.ok ? cards.data.length : 0;
   const boardColor = asPaletteColor(board.color);
-  const columnList = board.columns.map(({ id, name, color }) => ({ id, name, color }));
+  const columnList = board.columns.map(({ id, name, color }) => ({
+    id,
+    name,
+    color,
+  }));
 
   // ?view=list / table / timeline; anything else is the Board.
   const view = parseBoardView(query.view);
@@ -64,22 +84,24 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
   const [openCard, cardActivity] = cardId.success
     ? await Promise.all([
         getCard(db, cardId.data),
-        listActivity(db, { beforeId: null, actor: "all", cardId: cardId.data, limit: CARD_ACTIVITY }),
+        listActivity(db, {
+          beforeId: null,
+          actor: "all",
+          cardId: cardId.data,
+          limit: CARD_ACTIVITY,
+        }),
       ])
     : [null, null];
-  // Who may appear next to a comment (only needed with a panel open): for now only you.
-  const profile = cardId.success ? await getProfile(db) : null;
-  const people = {
-    [user.id]: {
-      name: shownName(profile?.ok ? profile.data.displayName : null, user.email),
-      avatarUrl: profile?.ok ? profile.data.avatarUrl : null,
-    },
-  };
   const panelCard = openCard?.ok && openCard.data?.boardId === board.id ? openCard.data : null;
   // Previous / next in the panel follow the board: column by column, top to bottom.
-  const order = cards.ok ? board.columns.flatMap((column) => cards.data.filter((c) => c.columnId === column.id).map((c) => c.id)) : [];
+  const order = cards.ok
+    ? board.columns.flatMap((column) => cards.data.filter((c) => c.columnId === column.id).map((c) => c.id))
+    : [];
   const at = panelCard ? order.indexOf(panelCard.id) : -1;
-  const neighbours = { previous: at > 0 ? (order[at - 1] ?? null) : null, next: at >= 0 ? (order[at + 1] ?? null) : null };
+  const neighbours = {
+    previous: at > 0 ? (order[at - 1] ?? null) : null,
+    next: at >= 0 ? (order[at + 1] ?? null) : null,
+  };
 
   // ?new=<columnId> opens the new-card panel, but only for a column of this board.
   const newColumnId = typeof newParam === "string" ? newParam : null;
@@ -92,39 +114,59 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
           iconNode={<BoardIcon icon={board.icon} color={board.color} className="size-6 text-current" />}
           tile={boardColor ? ICON_TILE[boardColor] : "bg-muted"}
           title={board.name}
-          subtitle={`${cardCount} ${cardCount === 1 ? "card" : "cards"} · ${board.columns.length} columns`}
+          subtitle={`${cardCount} ${cardCount === 1 ? "card" : "cards"} · ${board.columns.length} columns${role === "owner" ? "" : role === "editor" ? " · shared with you (can edit)" : " · shared with you (view only)"}`}
           actions={
-            <Link
-              href={`/boards/${board.id}/settings`}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-medium shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <Settings2 className="size-4" aria-hidden="true" />
-              Board settings
-            </Link>
+            <>
+              {boardPeople.length > 1 && <MemberStack people={boardPeople} />}
+              <ShareDialog
+                boardId={board.id}
+                boardName={board.name}
+                people={boardPeople}
+                invites={invites?.ok ? invites.data : []}
+                viewerId={user.id}
+                viewerRole={role}
+              />
+              {role === "owner" && (
+                <Link
+                  href={`/boards/${board.id}/settings`}
+                  className="inline-flex h-10 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-medium shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <Settings2 className="size-4" aria-hidden="true" />
+                  Board settings
+                </Link>
+              )}
+            </>
           }
         />
         <ViewSwitch />
       </div>
 
-      {view === "list" || view === "table" ? (
-        <BoardList
-          layout={view}
-          columns={columnList}
-          cards={cards.ok ? cards.data : []}
-          tags={board.tags}
-          textMatchIds={textMatchIds}
-        />
-      ) : view === "timeline" ? (
-        <BoardTimeline columns={columnList} cards={cards.ok ? cards.data : []} tags={board.tags} textMatchIds={textMatchIds} />
-      ) : (
-        <BoardColumns
-          boardId={board.id}
-          columns={columnList}
-          cards={cards.ok ? cards.data : []}
-          tags={board.tags}
-          textMatchIds={textMatchIds}
-        />
-      )}
+      <BoardProvider value={{ people: boardPeopleById, readOnly: !canEdit }}>
+        {view === "list" || view === "table" ? (
+          <BoardList
+            layout={view}
+            columns={columnList}
+            cards={cards.ok ? cards.data : []}
+            tags={board.tags}
+            textMatchIds={textMatchIds}
+          />
+        ) : view === "timeline" ? (
+          <BoardTimeline
+            columns={columnList}
+            cards={cards.ok ? cards.data : []}
+            tags={board.tags}
+            textMatchIds={textMatchIds}
+          />
+        ) : (
+          <BoardColumns
+            boardId={board.id}
+            columns={columnList}
+            cards={cards.ok ? cards.data : []}
+            tags={board.tags}
+            textMatchIds={textMatchIds}
+          />
+        )}
+      </BoardProvider>
 
       {panelCard && (
         <CardPanel
@@ -135,12 +177,24 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
           card={panelCard}
           columns={board.columns.map(({ id, name }) => ({ id, name }))}
           tags={board.tags}
-          board={{ id: board.id, name: board.name, icon: board.icon, color: board.color, key: board.key }}
+          board={{
+            id: board.id,
+            name: board.name,
+            icon: board.icon,
+            color: board.color,
+            key: board.key,
+          }}
           neighbours={neighbours}
+          assignable={boardPeople.map(({ id, name, avatarUrl }) => ({
+            id,
+            name,
+            avatarUrl,
+          }))}
+          readOnly={!canEdit}
         />
       )}
 
-      {newCardColumn && (
+      {canEdit && newCardColumn && (
         <NewCardPanel
           key={newCardColumn.id}
           boardId={board.id}

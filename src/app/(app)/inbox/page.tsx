@@ -33,9 +33,12 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const user = await requireUser();
   const { card: cardParam } = await searchParams;
   const db = await createSupabaseServerClient();
-  const [cards, boards] = await Promise.all([listInboxCards(db), listBoards(db)]);
+  const [cards, boards] = await Promise.all([listInboxCards(db), listBoards(db, user.id)]);
   const inbox = cards.ok ? cards.data : [];
-  const boardOptions = boards.ok ? boards.data.map(({ id, name, color }) => ({ id, name, color })) : [];
+  // Only your own boards: a card cannot move from your inbox to a board someone else owns.
+  const boardOptions = boards.ok
+    ? boards.data.filter((board) => board.ownerId === user.id).map(({ id, name, color }) => ({ id, name, color }))
+    : [];
 
   // ?card=<id> opens the panel, but only for a card that is in the inbox.
   const cardId = idSchema.safeParse(cardParam);

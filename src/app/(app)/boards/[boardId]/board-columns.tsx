@@ -33,6 +33,7 @@ import type { CardSummary } from "@/server/services/cards";
 import { moveCardAction } from "../../cards/actions";
 import { reorderColumnAction } from "../actions";
 
+import { useBoard } from "./board-context";
 import { CardTile, type TagInfo } from "./card-tile";
 import { ColumnView, type Column } from "./column-view";
 import { useBoardFilter } from "./use-board-filter";
@@ -110,6 +111,7 @@ export function BoardColumns({
 
   // Search and filters come from the address (see filter-bar.tsx).
   const { filters, filtering, visibleIds } = useBoardFilter(cards, textMatchIds);
+  const { readOnly } = useBoard();
 
   // Saved state from the server, shown "optimistically" (already moved) while a save runs;
   // React goes back to the server's version by itself when the save ends or fails.
@@ -282,7 +284,7 @@ export function BoardColumns({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <FilterBar filters={filters} tags={tags} matchCount={visibleIds.size} totalCount={cards.length} dragNote addCardColumnId={columns[0]?.id} />
+      <FilterBar filters={filters} tags={tags} matchCount={visibleIds.size} totalCount={cards.length} dragNote addCardColumnId={readOnly ? undefined : columns[0]?.id} />
       <DndContext
         id={`board-${boardId}`}
         sensors={sensors}
@@ -313,7 +315,7 @@ export function BoardColumns({
         <SortableContext
           items={orderedColumns.map((c) => c.id)}
           strategy={horizontalListSortingStrategy}
-          disabled={filtering}
+          disabled={filtering || readOnly}
         >
           {/*
             Outer box scrolls sideways; the inner row is as wide as its columns
@@ -337,7 +339,7 @@ export function BoardColumns({
                   otherColumns={orderedColumns.filter((c) => c.id !== column.id).map(({ id, name }) => ({ id, name }))}
                 />
               ))}
-              {orderedColumns.length < 12 && <AddColumnTile boardId={boardId} />}
+              {!readOnly && orderedColumns.length < 12 && <AddColumnTile boardId={boardId} />}
             </div>
           </div>
         </SortableContext>
