@@ -1039,8 +1039,8 @@ describe("activity_stats", () => {
     // A Claude change from 8 days ago: outside this week.
     await asAdmin((db) =>
       db.query(
-        `insert into public.activity_log (user_id, tx_id, entity_type, entity_id, actor, action, after, created_at)
-         values ($1, 1, 'card', gen_random_uuid(), 'claude', 'insert', '{"title": "Old"}', now() - interval '8 days')`,
+        `insert into public.activity_log (user_id, actor_id, tx_id, entity_type, entity_id, actor, action, after, created_at)
+         values ($1, $1, 1, 'card', gen_random_uuid(), 'claude', 'insert', '{"title": "Old"}', now() - interval '8 days')`,
         [user],
       ),
     );

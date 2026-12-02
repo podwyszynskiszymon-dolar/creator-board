@@ -57,6 +57,11 @@ export async function asAdmin<T>(fn: (db: Db) => Promise<T>): Promise<T> {
   }
 }
 
+/** The email address of a user made by createUser(). */
+export function testEmail(userId: string): string {
+  return `test-${userId}@example.test`;
+}
+
 /** Creates a confirmed test user; the sign-up trigger gives them starter boards. */
 export async function createUser(): Promise<string> {
   const id = randomUUID();
@@ -67,7 +72,7 @@ export async function createUser(): Promise<string> {
           email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
        values ($1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
                $2, '', now(), now(), now(), '{}', '{}')`,
-      [id, `test-${id}@example.test`],
+      [id, testEmail(id)],
     ),
   );
   return id;
@@ -121,7 +126,13 @@ export async function asUser<T>(
   const db = await pool.connect();
   try {
     await db.query("begin");
-    const claims: Record<string, string> = { sub: userId, role: "authenticated", aud: "authenticated" };
+    // email: the address createUser() gives every test user (invitations are matched on it).
+    const claims: Record<string, string> = {
+      sub: userId,
+      role: "authenticated",
+      aud: "authenticated",
+      email: testEmail(userId),
+    };
     if (actor === "claude") claims.client_id = "test-claude-client";
     await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
     await db.query("set local role authenticated");
