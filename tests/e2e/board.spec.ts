@@ -36,6 +36,15 @@ async function dragTo(page: Page, from: ReturnType<typeof tile>, to: ReturnType<
 
 test("create, drag, undo, archive and restore a card", async ({ page }) => {
   await logIn(page);
+
+  // A brand-new account lands on the dashboard, and every panel has a calm empty state.
+  await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+  const panel = (name: string) => page.getByRole("region", { name, exact: true });
+  await expect(panel("Deadlines")).toContainText("Nothing overdue and nothing due in the next 2 days.");
+  await expect(panel("Boards")).toContainText("Game");
+  await expect(panel("Claude")).toContainText("Claude has not changed anything yet.");
+  await expect(panel("Blocked")).toContainText("Nothing is blocked.");
+
   await page.getByRole("link", { name: "Game" }).first().click();
   await expect(page.getByRole("heading", { name: "Game", level: 1 })).toBeVisible();
 

@@ -1,6 +1,6 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,8 @@ export function Panel({
   className?: string;
   children: ReactNode;
 }) {
-  const id = `panel-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`;
+  // Unique per render: a panel can appear twice on the page (side column and phone layout).
+  const id = useId();
   return (
     <section
       aria-labelledby={id}

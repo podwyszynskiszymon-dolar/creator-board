@@ -378,6 +378,39 @@ export async function cardsDueBy(db: Db, daysAhead: number, limit: number): Prom
   };
 }
 
+/** A blocked card, for the dashboard's Blocked panel. */
+export type BlockedCard = {
+  id: string;
+  title: string;
+  reason: string;
+  board: Named | null;
+};
+
+/**
+ * Active blocked cards on active boards and in the inbox, most recently
+ * updated first (`limit` of them), plus how many there are in total.
+ */
+export async function blockedCards(db: Db, limit: number): Promise<Result<{ cards: BlockedCard[]; total: number }>> {
+  const scope = await activeBoardsOrInbox(db);
+  if (!scope.ok) return scope;
+  let query = db
+    .from("cards")
+    // count: the total of all matching rows, not just the `limit` returned.
+    .select("id, title, blocked_reason, boards(id, name)", { count: "exact" })
+    .is("archived_at", null)
+    .not("blocked_reason", "is", null);
+  query = scope.data === null ? query.is("board_id", null) : query.or(scope.data);
+  const { data, count, error } = await query.order("updated_at", { ascending: false }).limit(limit);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+
+  const cards = data.flatMap((card) =>
+    card.blocked_reason !== null
+      ? [{ id: card.id, title: card.title, reason: card.blocked_reason, board: card.boards }]
+      : [],
+  );
+  return { ok: true, data: { cards, total: count ?? cards.length } };
+}
+
 /** "2026-12-01" + 2 days = "2026-12-03" (calendar dates, no time zone involved). */
 function addDays(isoDate: string, days: number): string {
   return new Date(Date.parse(`${isoDate}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
@@ -527,7 +560,11 @@ async function otherPositions(db: Db, cardId: string, columnId: string | null): 
 }
 
 /** Moves a card to the bottom of a board's first column (e.g. from the inbox). */
-export async function moveCardToBoard(db: Db, cardId: string, boardId: string): Promise<Result<{ columnName: string }>> {
+export async function moveCardToBoard(
+  db: Db,
+  cardId: string,
+  boardId: string,
+): Promise<Result<{ columnName: string }>> {
   const { data: column, error } = await db
     .from("board_columns")
     .select("id, name")
@@ -643,7 +680,8 @@ export async function addTagsToCard(db: Db, cardId: string, tagIds: string[]): P
     .maybeSingle();
   if (cardError) return { ok: false, error: friendlyDbError(cardError) };
   if (!card) return { ok: false, error: friendlyDbError(NOT_FOUND) };
-  if (!card.board_id) return { ok: false, error: "Cards in the inbox cannot have tags. Move the card to a board first." };
+  if (!card.board_id)
+    return { ok: false, error: "Cards in the inbox cannot have tags. Move the card to a board first." };
 
   const has = new Set(card.card_tags.map((link) => link.tag_id));
   const rows = [...new Set(tagIds)]
@@ -796,7 +834,8 @@ export async function addTagToCard(db: Db, input: z.output<typeof cardTagSchema>
     .eq("id", input.cardId)
     .maybeSingle();
   if (cardError) return { ok: false, error: friendlyDbError(cardError) };
-  if (!card?.board_id) return { ok: false, error: "Cards in the inbox cannot have tags yet. Move it to a board first." };
+  if (!card?.board_id)
+    return { ok: false, error: "Cards in the inbox cannot have tags yet. Move it to a board first." };
 
   const { data, error } = await db
     .from("card_tags")
@@ -807,7 +846,10 @@ export async function addTagToCard(db: Db, input: z.output<typeof cardTagSchema>
   return { ok: true, data };
 }
 
-export async function removeTagFromCard(db: Db, input: z.output<typeof cardTagSchema>): Promise<Result<{ id: string }>> {
+export async function removeTagFromCard(
+  db: Db,
+  input: z.output<typeof cardTagSchema>,
+): Promise<Result<{ id: string }>> {
   const { data, error } = await db
     .from("card_tags")
     .delete()

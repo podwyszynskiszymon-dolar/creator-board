@@ -7,8 +7,9 @@ import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { getActivityStats, listActivity } from "@/server/services/activity";
 import { listBoardOverview } from "@/server/services/boards";
-import { cardsDueBy } from "@/server/services/cards";
+import { blockedCards, cardsDueBy } from "@/server/services/cards";
 
+import { BlockedPanel } from "./_dashboard/blocked-panel";
 import { BoardsPanel } from "./_dashboard/boards-panel";
 import { ClaudePanel } from "./_dashboard/claude-panel";
 import { DeadlinesPanel } from "./_dashboard/deadlines-panel";
@@ -21,31 +22,40 @@ export const metadata = { title: "Dashboard · Creator Board" };
 const DUE_LIMIT = 50;
 /** How many of Claude's latest changes the dashboard lists. */
 const CLAUDE_LATEST = 5;
+/** How many blocked cards the dashboard lists (the rest are a count). */
+const BLOCKED_SHOWN = 5;
 
 /**
  * The dashboard: the page after login. Everything comes from the same services
  * as the rest of the app (row-level security applies). Layout: on wide screens a
- * main column (Deadlines, Boards) and a side column (capture, Claude's activity, and later
- * blocked cards); on phones one column, most urgent first.
+ * main column (Deadlines, Boards) and a side column (capture, blocked
+ * cards, Claude's activity); on phones one column, most urgent first.
  */
 export default async function Dashboard({ searchParams }: PageProps<"/">) {
   await requireUser();
   const { password } = await searchParams;
   const db = await createSupabaseServerClient();
 
-  const [overview, due, week, latest] = await Promise.all([
+  const [overview, due, week, latest, blocked] = await Promise.all([
     listBoardOverview(db),
     // A few days past the server's (UTC) date, so the viewer's own "today" never misses a card.
     cardsDueBy(db, DEADLINE_FETCH_DAYS, DUE_LIMIT),
     getActivityStats(db, 7),
     listActivity(db, { beforeId: null, actor: "claude", limit: CLAUDE_LATEST }),
+    blockedCards(db, BLOCKED_SHOWN),
   ]);
 
-  // Claude's panel is a bonus: if its data fails, the rest of the dashboard still shows.
-  const claude =
-    week.ok && latest.ok ? (
-      <ClaudePanel week={week.data.claude} latest={latest.data.entries} connectorUrl={MCP_SERVER_URL.href} />
-    ) : null;
+  // Blocked and Claude are extras: if one's data fails, the rest of the dashboard still shows.
+  // A function, not one shared element: each of the two spots below needs its own copy,
+  // so every panel gets its own heading id (React renders one shared element only once).
+  const extras = () => (
+    <>
+      {blocked.ok && <BlockedPanel cards={blocked.data.cards} total={blocked.data.total} />}
+      {week.ok && latest.ok && (
+        <ClaudePanel week={week.data.claude} latest={latest.data.entries} connectorUrl={MCP_SERVER_URL.href} />
+      )}
+    </>
+  );
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-8">
@@ -74,14 +84,14 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
             >
               <QuickCapture placeholder="New idea…" />
             </Panel>
-            {/* Wide screens: Claude in the side column. */}
-            <div className="hidden lg:block">{claude}</div>
+            {/* Wide screens: Blocked and Claude in the side column. */}
+            <div className="hidden flex-col gap-6 lg:flex">{extras()}</div>
           </div>
           <div className="flex flex-col gap-6 lg:order-1 lg:col-span-2">
             <DeadlinesPanel cards={due.data} />
             <BoardsPanel boards={overview.data.boards} />
-            {/* Phones and tablets: Claude after the boards (most urgent first). */}
-            <div className="lg:hidden">{claude}</div>
+            {/* Phones and tablets: Blocked and Claude after the boards (most urgent first). */}
+            <div className="flex flex-col gap-6 lg:hidden">{extras()}</div>
           </div>
         </div>
       )}
