@@ -39,17 +39,21 @@ const SORT_LABEL: Record<SortKey, string> = {
 };
 
 /**
- * The List view (?view=list): the board's cards as a table, with the same
- * search and filters as the Board view. Click a header to sort (kept in the
- * address); click a card to open its panel. Wide screens get a table, phones
- * and tablets a compact list with a "Sort by" dropdown.
+ * Two views of the board's cards, with the same search and filters as the
+ * Board view; click a card to open its panel.
+ * - List (?view=list): compact rows grouped by column, in board order.
+ * - Table (?view=table): sortable by clicking a header (kept in the address).
+ *   Wide screens get a table, phones and tablets compact rows with a
+ *   "Sort by" dropdown.
  */
 export function BoardList({
+  layout,
   columns,
   cards,
   tags,
   textMatchIds,
 }: {
+  layout: "list" | "table";
   columns: Column[];
   cards: CardSummary[];
   tags: TagInfo[];
@@ -100,6 +104,44 @@ export function BoardList({
           >
             <Columns3 className="size-4" aria-hidden="true" /> Go to Board to add cards
           </Link>
+        </div>
+      ) : layout === "list" ? (
+        <div className="flex flex-col gap-5">
+          {columns.map((column) => {
+            const inColumn = cards.filter((card) => card.columnId === column.id && visibleIds.has(card.id));
+            if (inColumn.length === 0) return null;
+            return (
+              <section key={column.id} aria-labelledby={`list-${column.id}`} className="flex flex-col gap-2">
+                <h3 id={`list-${column.id}`} className="flex items-center gap-2 text-sm font-semibold">
+                  <ColumnName column={column} />
+                  <span className="rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground tabular-nums">
+                    {inColumn.length}
+                  </span>
+                </h3>
+                <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card shadow-panel">
+                  {inColumn.map((card) => (
+                    <li key={card.id} data-card-id={card.id}>
+                      <Link
+                        href={cardHref(card.id)}
+                        scroll={false}
+                        className="flex flex-col gap-1.5 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:flex-row md:items-center md:gap-4"
+                      >
+                        <span className="text-sm font-medium break-words md:flex-1">{card.title}</span>
+                        <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                          <Tags ids={card.tagIds} tags={tagMap} />
+                          <PriorityPill priority={card.priority} />
+                          {card.dueDate && <DueDateChip dueDate={card.dueDate} />}
+                          {card.estimateMinutes !== null && <EstimateChip minutes={card.estimateMinutes} />}
+                          {card.blocked && <BlockedBadge />}
+                          <Checklist card={card} />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       ) : (
         <>

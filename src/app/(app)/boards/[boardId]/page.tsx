@@ -6,6 +6,7 @@ import { BoardIcon } from "@/components/board-icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
 import { parseBoardFilters, toSearchParams } from "@/lib/board-filters";
+import { parseBoardView } from "@/lib/board-view";
 import { idSchema } from "@/lib/schemas/boards";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
@@ -15,6 +16,7 @@ import { getCard, listBoardCards, searchBoardCardIds } from "@/server/services/c
 
 import { BoardColumns } from "./board-columns";
 import { BoardList } from "./board-list";
+import { BoardTimeline } from "./board-timeline";
 import { CardPanel } from "./card-panel";
 import { NewCardPanel } from "./new-card-panel";
 import { ViewSwitch } from "./view-switch";
@@ -50,8 +52,8 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
   const boardColor = asPaletteColor(board.color);
   const columnList = board.columns.map(({ id, name, color }) => ({ id, name, color }));
 
-  // ?view=list shows the List view; anything else is the Board.
-  const view = query.view === "list" ? "list" : "board";
+  // ?view=list / table / timeline; anything else is the Board.
+  const view = parseBoardView(query.view);
 
   // ?card=<id> opens the details panel. Only cards of THIS board are shown;
   // anything else (bad id, archived, other board) simply shows no panel.
@@ -94,8 +96,16 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
         <ViewSwitch />
       </div>
 
-      {view === "list" ? (
-        <BoardList columns={columnList} cards={cards.ok ? cards.data : []} tags={board.tags} textMatchIds={textMatchIds} />
+      {view === "list" || view === "table" ? (
+        <BoardList
+          layout={view}
+          columns={columnList}
+          cards={cards.ok ? cards.data : []}
+          tags={board.tags}
+          textMatchIds={textMatchIds}
+        />
+      ) : view === "timeline" ? (
+        <BoardTimeline columns={columnList} cards={cards.ok ? cards.data : []} tags={board.tags} textMatchIds={textMatchIds} />
       ) : (
         <BoardColumns
           boardId={board.id}

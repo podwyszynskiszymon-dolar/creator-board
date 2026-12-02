@@ -34,7 +34,7 @@ test("demo video", async ({ browser, baseURL }) => {
   if (!userId || !email || !password) throw new Error("global-setup did not create the test user");
   const { boardId } = await seedDemo(userId);
   const board = `/boards/${boardId}`;
-  const list = `${board}?view=list&sort=due&dir=asc`;
+  const list = `${board}?view=table&sort=due&dir=asc`;
 
   // 1. Log in and visit every page once in a browser that is NOT recorded, so the
   //    video has no login screen and no first-visit compile pauses.
