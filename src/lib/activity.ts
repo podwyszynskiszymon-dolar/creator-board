@@ -120,7 +120,8 @@ function tagSentence(entry: SummaryInput): string {
   const name = quoted(text(entry.after, "name") ?? text(entry.before, "name"), "a tag");
   if (entry.action === "insert") return `Created tag ${name}`;
   if (entry.action === "delete") return `Deleted tag ${name}`;
-  if (entry.changedFields.includes("name")) return `Renamed tag ${quoted(text(entry.before, "name"), "a tag")} to ${name}`;
+  if (entry.changedFields.includes("name"))
+    return `Renamed tag ${quoted(text(entry.before, "name"), "a tag")} to ${name}`;
   if (onlyChanged(entry.changedFields, ["color"])) return `Changed the colour of tag ${name}`;
   return `Edited tag ${name}`;
 }
@@ -137,7 +138,8 @@ function cardSentence(entry: SummaryInput): string {
   const archive = archiveChange(entry);
   if (archive) return `${archive === "archived" ? "Archived" : "Restored"} card ${title}`;
   if (fields.includes("board_id")) {
-    if (text(entry.before, "board_id") === null) return `Moved card ${title} from the Inbox to ${entry.toBoard ?? "a board"}`;
+    if (text(entry.before, "board_id") === null)
+      return `Moved card ${title} from the Inbox to ${entry.toBoard ?? "a board"}`;
     if (text(entry.after, "board_id") === null) return `Moved card ${title} to the Inbox`;
     return `Moved card ${title} to ${entry.toBoard ?? "another board"}`;
   }
@@ -212,4 +214,36 @@ export function dayLabel(day: string, today: string): string {
     year: day.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
     timeZone: "UTC",
   });
+}
+
+// --- Weekly numbers (dashboard) ----------------------------------------------
+
+/** One actor's counts from public.activity_stats (migration 17). */
+export type ActivityStats = {
+  changes: number;
+  cardsCreated: number;
+  cardsChanged: number;
+  cardsMoved: number;
+  checklistItemsAdded: number;
+};
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/**
+ * "4 cards created, 3 changed, 2 moved, 6 checklist items added": only the
+ * kinds that happened, in a fixed order. Empty text when nothing did.
+ */
+export function describeStats(stats: ActivityStats): string {
+  const parts = [
+    stats.cardsCreated > 0 && plural(stats.cardsCreated, "card created", "cards created"),
+    stats.cardsChanged > 0 && `${stats.cardsChanged} changed`,
+    stats.cardsMoved > 0 && `${stats.cardsMoved} moved`,
+    stats.checklistItemsAdded > 0 && plural(stats.checklistItemsAdded, "checklist item added", "checklist items added"),
+  ].filter((part): part is string => typeof part === "string");
+  return parts.join(", ");
+}
+
+/** "12 changes" / "1 change". */
+export function changesLabel(count: number): string {
+  return plural(count, "change", "changes");
 }

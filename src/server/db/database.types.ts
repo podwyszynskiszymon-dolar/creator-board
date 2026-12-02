@@ -517,6 +517,17 @@ export type Database = {
           undone: boolean
         }[]
       }
+      activity_stats: {
+        Args: { p_days?: number }
+        Returns: {
+          actor: Database["public"]["Enums"]["actor"]
+          cards_changed: number
+          cards_created: number
+          cards_moved: number
+          changes: number
+          checklist_items_added: number
+        }[]
+      }
       create_board: {
         Args: { p_color: unknown; p_icon: string; p_name: string }
         Returns: {

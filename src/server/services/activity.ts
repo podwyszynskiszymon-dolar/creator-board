@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import type { ActivityEntry, ActorFilter } from "@/lib/activity";
+import type { ActivityEntry, ActivityStats, ActorFilter } from "@/lib/activity";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
@@ -48,11 +48,11 @@ export type ActivityPage = {
 /** One page of the user's history, newest first, one entry per change. */
 export async function listActivity(
   db: Db,
-  options: { beforeId: number | null; actor: ActorFilter },
+  options: { beforeId: number | null; actor: ActorFilter; limit?: number },
 ): Promise<Result<ActivityPage>> {
   const { data, error } = await db.rpc("activity_feed", {
     // Ask for one extra row: if it comes back, there is an older page.
-    p_limit: ACTIVITY_PAGE_SIZE + 1,
+    p_limit: (options.limit ?? ACTIVITY_PAGE_SIZE) + 1,
     ...(options.beforeId !== null && { p_before_id: options.beforeId }),
     ...(options.actor !== "all" && { p_actor: options.actor }),
   });
@@ -66,7 +66,8 @@ export async function listActivity(
     return { ok: false, error: friendlyDbError(null) };
   }
 
-  const page = rows.data.slice(0, ACTIVITY_PAGE_SIZE);
+  const size = options.limit ?? ACTIVITY_PAGE_SIZE;
+  const page = rows.data.slice(0, size);
   const last = page.at(-1);
   return {
     ok: true,
@@ -93,7 +94,7 @@ export async function listActivity(
         fromBoard: row.from_board,
         toBoard: row.to_board,
       })),
-      nextBeforeId: rows.data.length > ACTIVITY_PAGE_SIZE && last ? last.last_id : null,
+      nextBeforeId: rows.data.length > size && last ? last.last_id : null,
     },
   };
 }
@@ -121,4 +122,44 @@ export async function undoChange(db: Db, txId: string): Promise<Result<null>> {
   const { error } = await db.rpc("undo_operation", { p_tx_id: Number(txId) });
   if (error) return { ok: false, error: friendlyDbError(error) };
   return { ok: true, data: null };
+}
+
+const statsRowSchema = z.object({
+  actor: z.enum(["user", "claude"]),
+  changes: z.number(),
+  cards_created: z.number(),
+  cards_changed: z.number(),
+  cards_moved: z.number(),
+  checklist_items_added: z.number(),
+});
+
+const NO_ACTIVITY: ActivityStats = {
+  changes: 0,
+  cardsCreated: 0,
+  cardsChanged: 0,
+  cardsMoved: 0,
+  checklistItemsAdded: 0,
+};
+
+/** Counts of the last `days` days of changes, for you and for Claude (zeros when there were none). */
+export async function getActivityStats(
+  db: Db,
+  days: number,
+): Promise<Result<{ user: ActivityStats; claude: ActivityStats }>> {
+  const { data, error } = await db.rpc("activity_stats", { p_days: days });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  const rows = z.array(statsRowSchema).safeParse(data);
+  if (!rows.success) return { ok: false, error: friendlyDbError(null) };
+
+  const result = { user: NO_ACTIVITY, claude: NO_ACTIVITY };
+  for (const row of rows.data) {
+    result[row.actor] = {
+      changes: row.changes,
+      cardsCreated: row.cards_created,
+      cardsChanged: row.cards_changed,
+      cardsMoved: row.cards_moved,
+      checklistItemsAdded: row.checklist_items_added,
+    };
+  }
+  return { ok: true, data: result };
 }
