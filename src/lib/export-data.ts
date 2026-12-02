@@ -42,7 +42,7 @@ export type CardRow = {
   card_tags: { tag_id: string }[];
   checklist_items: { text: string; done: boolean; position: number }[];
   card_links: { url: string; label: string | null; position: number }[];
-  card_photos: { path: string; size_bytes: number; width: number; height: number; created_at: string; position: number }[];
+  card_attachments: { path: string; size_bytes: number; width: number | null; height: number | null; created_at: string; position: number }[];
 };
 
 export type ActivityRow = {
@@ -93,7 +93,7 @@ function exportCard(card: CardRow, columnNames: Map<string, string>, tagNames: M
     checklist: byPosition(card.checklist_items).map(({ text, done }) => ({ text, done })),
     links: byPosition(card.card_links).map(({ url, label }) => ({ url, label })),
     // Listed, not included (decided 2026-12-01): name, size and when it was added.
-    photos: byPosition(card.card_photos).map((photo) => ({
+    photos: byPosition(card.card_attachments).map((photo) => ({
       fileName: photo.path.split("/").at(-1) ?? photo.path,
       sizeBytes: photo.size_bytes,
       width: photo.width,

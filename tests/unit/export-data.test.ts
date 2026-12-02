@@ -21,7 +21,7 @@ function card(overrides: Partial<CardRow>): CardRow {
     card_tags: [],
     checklist_items: [],
     card_links: [],
-    card_photos: [],
+    card_attachments: [],
     ...overrides,
   };
 }
@@ -58,7 +58,7 @@ const input: ExportInput = {
         { text: "second", done: false, position: 2 },
         { text: "first", done: true, position: 1 },
       ],
-      card_photos: [{ path: "user/c1/p1.webp", size_bytes: 1234, width: 800, height: 600, created_at: "2026-11-30T11:00:00Z", position: 1 }],
+      card_attachments: [{ path: "user/c1/p1.webp", size_bytes: 1234, width: 800, height: 600, created_at: "2026-11-30T11:00:00Z", position: 1 }],
     }),
     card({ id: "c3", board_id: null, column_id: null, title: "Inbox idea" }),
   ],
