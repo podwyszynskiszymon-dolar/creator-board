@@ -504,22 +504,51 @@ describe("deleting a column that has cards", () => {
   });
 });
 
-describe("card photos", () => {
-  async function addPhoto(user: string, cardId: string, n: number) {
-    return asUser(user, (db) =>
+describe("card attachments", () => {
+  /** Pretends a file was uploaded: Supabase Storage keeps one row per file in storage.objects. */
+  async function fakeUpload(owner: string, path: string, size: number) {
+    await asAdmin((db) =>
       db.query(
-        `insert into public.card_photos (card_id, path, thumb_path, width, height, size_bytes)
-         values ($1, $2, $3, 800, 600, 1000)`,
-        [cardId, `${user}/${cardId}/p${n}.webp`, `${user}/${cardId}/p${n}_thumb.webp`],
+        "insert into storage.objects (bucket_id, name, owner, metadata) values ('card-photos', $1, $2, $3)",
+        [path, owner, JSON.stringify({ size, mimetype: path.endsWith(".pdf") ? "application/pdf" : "image/webp" })],
       ),
     );
   }
 
-  it("allows 3 photos per card and refuses the 4th", async () => {
+  async function addPhoto(user: string, cardId: string, n: number, upload = true) {
+    const path = `${user}/${cardId}/p${n}.webp`;
+    const thumb = `${user}/${cardId}/p${n}_thumb.webp`;
+    if (upload) {
+      await fakeUpload(user, path, 1000);
+      await fakeUpload(user, thumb, 100);
+    }
+    return asUser(user, (db) =>
+      db.query(
+        `insert into public.card_attachments (card_id, path, thumb_path, width, height, size_bytes)
+         values ($1, $2, $3, 800, 600, 1) returning size_bytes`,
+        [cardId, path, thumb],
+      ),
+    );
+  }
+
+  it("allows 5 attachments per card and refuses the 6th", async () => {
     const user = await newUser();
     const card = await addCard(user, null, null);
-    for (const n of [1, 2, 3]) await addPhoto(user, card.id, n);
-    await expect(addPhoto(user, card.id, 4)).rejects.toThrow(/CB_LIMIT_PHOTOS/);
+    for (const n of [1, 2, 3, 4, 5]) await addPhoto(user, card.id, n);
+    await expect(addPhoto(user, card.id, 6)).rejects.toThrow(/CB_LIMIT_ATTACHMENTS/);
+  });
+
+  it("records the real stored size, not the one sent", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null);
+    const result = await addPhoto(user, card.id, 1);
+    expect(result.rows[0].size_bytes).toBe(1100);
+  });
+
+  it("refuses a row whose file was never uploaded", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null);
+    await expect(addPhoto(user, card.id, 1, false)).rejects.toThrow(/CB_UPLOAD_MISSING/);
   });
 
   it("refuses file paths outside the owner's own card folder", async () => {
@@ -528,27 +557,45 @@ describe("card photos", () => {
     await expect(
       asUser(user, (db) =>
         db.query(
-          `insert into public.card_photos (card_id, path, thumb_path, width, height, size_bytes)
+          `insert into public.card_attachments (card_id, path, thumb_path, width, height, size_bytes)
            values ($1, 'someone-else/x.webp', 'someone-else/x_thumb.webp', 10, 10, 10)`,
           [card.id],
         ),
       ),
-    ).rejects.toThrow(/card_photos_path_owner/);
+    ).rejects.toThrow(/CB_UPLOAD_MISSING|card_attachments_path_owner/);
   });
 
-  it("hides photos from other users and removes them with the card", async () => {
+  it("accepts a PDF and refuses going over 500 MB", async () => {
+    const user = await newUser();
+    const card = await addCard(user, null, null);
+    const small = `${user}/${card.id}/a.pdf`;
+    const huge = `${user}/${card.id}/b.pdf`;
+    await fakeUpload(user, small, 2000);
+    await fakeUpload(user, huge, 600 * 1024 * 1024);
+    const insertPdf = (path: string) =>
+      asUser(user, (db) =>
+        db.query(
+          "insert into public.card_attachments (card_id, kind, path, file_name, size_bytes) values ($1, 'pdf', $2, 'notes.pdf', 1)",
+          [card.id, path],
+        ),
+      );
+    await insertPdf(small);
+    await expect(insertPdf(huge)).rejects.toThrow(/CB_LIMIT_STORAGE/);
+  });
+
+  it("hides attachments from other users and removes them with the card", async () => {
     const owner = await newUser();
     const other = await newUser();
     const card = await addCard(owner, null, null);
     await addPhoto(owner, card.id, 1);
 
     const seen = await asUser(other, (db) =>
-      db.query("select 1 from public.card_photos where card_id = $1", [card.id]),
+      db.query("select 1 from public.card_attachments where card_id = $1", [card.id]),
     );
     expect(seen.rowCount).toBe(0);
 
     await asUser(owner, (db) => db.query("select public.delete_permanently('card', $1)", [card.id]));
-    const left = await asAdmin((db) => db.query("select 1 from public.card_photos where card_id = $1", [card.id]));
+    const left = await asAdmin((db) => db.query("select 1 from public.card_attachments where card_id = $1", [card.id]));
     expect(left.rowCount).toBe(0);
   });
 });

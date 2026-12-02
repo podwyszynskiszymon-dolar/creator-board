@@ -43,10 +43,10 @@ export async function listArchived(db: Db, query = ""): Promise<Result<ArchiveCo
     .order("archived_at", { ascending: false });
   let cardsQuery = db
     .from("cards")
-    .select("id, title, archived_at, boards(id, name, color, icon, archived_at), board_columns(name), card_photos(thumb_path, position)")
+    .select("id, title, archived_at, boards(id, name, color, icon, archived_at), board_columns(name), card_attachments(thumb_path, position)")
     .not("archived_at", "is", null)
     .order("archived_at", { ascending: false })
-    .order("position", { referencedTable: "card_photos", ascending: true });
+    .order("position", { referencedTable: "card_attachments", ascending: true });
   if (query) {
     // containsPattern escapes % and _, so they are searched for literally.
     boardsQuery = boardsQuery.ilike("name", containsPattern(query));
@@ -58,7 +58,7 @@ export async function listArchived(db: Db, query = ""): Promise<Result<ArchiveCo
 
   const covers = await signedUrls(
     db,
-    cards.data.flatMap((card) => card.card_photos.slice(0, 1).map((photo) => photo.thumb_path)),
+    cards.data.flatMap((card) => card.card_attachments.slice(0, 1).flatMap((photo) => (photo.thumb_path ? [photo.thumb_path] : []))),
   );
 
   return {
@@ -89,7 +89,7 @@ export async function listArchived(db: Db, query = ""): Promise<Result<ArchiveCo
                   ? { id: card.boards.id, name: card.boards.name, color: card.boards.color, icon: card.boards.icon }
                   : null,
                 columnName: card.board_columns?.name ?? null,
-                coverUrl: covers.get(card.card_photos[0]?.thumb_path ?? "") ?? null,
+                coverUrl: covers.get(card.card_attachments[0]?.thumb_path ?? "") ?? null,
               },
             ]
           : [],

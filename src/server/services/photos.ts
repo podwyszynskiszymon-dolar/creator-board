@@ -38,7 +38,7 @@ export async function prepareUpload(db: Db, userId: string, cardId: string): Pro
   if (!card) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
 
   const { count, error: countError } = await db
-    .from("card_photos")
+    .from("card_attachments")
     .select("id", { count: "exact", head: true })
     .eq("card_id", cardId);
   if (countError) return { ok: false, error: friendlyDbError(countError) };
@@ -75,14 +75,14 @@ export async function finishUpload(
   }
 
   const { data: last } = await db
-    .from("card_photos")
+    .from("card_attachments")
     .select("position")
     .eq("card_id", cardId)
     .order("position", { ascending: false })
     .limit(1);
 
   const { data, error } = await db
-    .from("card_photos")
+    .from("card_attachments")
     .insert({
       id: photoId,
       card_id: cardId,
@@ -117,17 +117,17 @@ export async function signedUrls(db: Db, paths: string[]): Promise<Map<string, s
 /** Removes one photo: the files first, then the record. Cannot be undone. */
 export async function deletePhoto(db: Db, photoId: string): Promise<Result<null>> {
   const { data: photo, error } = await db
-    .from("card_photos")
+    .from("card_attachments")
     .select("id, path, thumb_path")
     .eq("id", photoId)
     .maybeSingle();
   if (error) return { ok: false, error: friendlyDbError(error) };
   if (!photo) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
 
-  const { error: storageError } = await db.storage.from(PHOTO_BUCKET).remove([photo.path, photo.thumb_path]);
+  const { error: storageError } = await db.storage.from(PHOTO_BUCKET).remove(photo.thumb_path ? [photo.path, photo.thumb_path] : [photo.path]);
   if (storageError) return { ok: false, error: "Could not remove the photo. Try again." };
 
-  const { error: deleteError } = await db.from("card_photos").delete().eq("id", photoId);
+  const { error: deleteError } = await db.from("card_attachments").delete().eq("id", photoId);
   if (deleteError) return { ok: false, error: friendlyDbError(deleteError) };
   return { ok: true, data: null };
 }
@@ -139,17 +139,18 @@ export async function deletePhoto(db: Db, photoId: string): Promise<Result<null>
  * delete never leaves a card pointing at missing files.
  */
 
-type PhotoRow = { path: string; thumb_path: string };
-const toPaths = (rows: PhotoRow[] | null) => (rows ?? []).flatMap((photo) => [photo.path, photo.thumb_path]);
+type PhotoRow = { path: string; thumb_path: string | null };
+const toPaths = (rows: PhotoRow[] | null) =>
+  (rows ?? []).flatMap((photo) => (photo.thumb_path ? [photo.path, photo.thumb_path] : [photo.path]));
 
 export async function photoFilesOfCard(db: Db, cardId: string): Promise<string[]> {
-  const { data } = await db.from("card_photos").select("path, thumb_path").eq("card_id", cardId);
+  const { data } = await db.from("card_attachments").select("path, thumb_path").eq("card_id", cardId);
   return toPaths(data);
 }
 
 /** All photo files of a board's cards (archived cards included). */
 export async function photoFilesOfBoard(db: Db, boardId: string): Promise<string[]> {
-  const { data } = await db.from("card_photos").select("path, thumb_path, cards!inner(board_id)").eq("cards.board_id", boardId);
+  const { data } = await db.from("card_attachments").select("path, thumb_path, cards!inner(board_id)").eq("cards.board_id", boardId);
   return toPaths(data);
 }
 

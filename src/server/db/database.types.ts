@@ -140,6 +140,7 @@ export type Database = {
           created_at: string
           icon: string
           id: string
+          key: string
           name: string
           position: number
           updated_at: string
@@ -152,6 +153,7 @@ export type Database = {
           created_at?: string
           icon?: string
           id?: string
+          key: string
           name: string
           position?: number
           updated_at?: string
@@ -163,12 +165,112 @@ export type Database = {
           created_at?: string
           icon?: string
           id?: string
+          key?: string
           name?: string
           position?: number
           updated_at?: string
           user_id?: string
         }
         Relationships: []
+      }
+      card_attachments: {
+        Row: {
+          card_id: string
+          created_at: string
+          file_name: string | null
+          height: number | null
+          id: string
+          kind: string
+          path: string
+          position: number
+          size_bytes: number
+          thumb_path: string | null
+          user_id: string
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          created_at?: string
+          file_name?: string | null
+          height?: number | null
+          id?: string
+          kind?: string
+          path: string
+          position?: number
+          size_bytes: number
+          thumb_path?: string | null
+          user_id?: string
+          width?: number | null
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          file_name?: string | null
+          height?: number | null
+          id?: string
+          kind?: string
+          path?: string
+          position?: number
+          size_bytes?: number
+          thumb_path?: string | null
+          user_id?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_photos_card_id_user_id_fkey"
+            columns: ["card_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      card_comments: {
+        Row: {
+          actor: Database["public"]["Enums"]["actor"]
+          author_id: string | null
+          body: string
+          card_id: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: Database["public"]["Enums"]["actor"]
+          author_id?: string | null
+          body: string
+          card_id: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          actor?: Database["public"]["Enums"]["actor"]
+          author_id?: string | null
+          body?: string
+          card_id?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_comments_card_id_user_id_fkey"
+            columns: ["card_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       card_links: {
         Row: {
@@ -205,54 +307,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "card_links_card_id_user_id_fkey"
-            columns: ["card_id", "user_id"]
-            isOneToOne: false
-            referencedRelation: "cards"
-            referencedColumns: ["id", "user_id"]
-          },
-        ]
-      }
-      card_photos: {
-        Row: {
-          card_id: string
-          created_at: string
-          height: number
-          id: string
-          path: string
-          position: number
-          size_bytes: number
-          thumb_path: string
-          user_id: string
-          width: number
-        }
-        ComputedFields: never
-        Insert: {
-          card_id: string
-          created_at?: string
-          height: number
-          id?: string
-          path: string
-          position?: number
-          size_bytes: number
-          thumb_path: string
-          user_id?: string
-          width: number
-        }
-        Update: {
-          card_id?: string
-          created_at?: string
-          height?: number
-          id?: string
-          path?: string
-          position?: number
-          size_bytes?: number
-          thumb_path?: string
-          user_id?: string
-          width?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "card_photos_card_id_user_id_fkey"
             columns: ["card_id", "user_id"]
             isOneToOne: false
             referencedRelation: "cards"
@@ -321,6 +375,7 @@ export type Database = {
           due_date: string | null
           estimate_minutes: number | null
           id: string
+          number: number | null
           position: number
           priority: Database["public"]["Enums"]["priority"]
           title: string
@@ -338,6 +393,7 @@ export type Database = {
           due_date?: string | null
           estimate_minutes?: number | null
           id?: string
+          number?: number | null
           position?: number
           priority?: Database["public"]["Enums"]["priority"]
           title: string
@@ -354,6 +410,7 @@ export type Database = {
           due_date?: string | null
           estimate_minutes?: number | null
           id?: string
+          number?: number | null
           position?: number
           priority?: Database["public"]["Enums"]["priority"]
           title?: string
@@ -422,7 +479,9 @@ export type Database = {
       profiles: {
         Row: {
           accent_color: string
+          avatar_path: string | null
           created_at: string
+          display_name: string | null
           id: string
           theme_mode: Database["public"]["Enums"]["theme_mode"]
           updated_at: string
@@ -430,14 +489,18 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accent_color?: string
+          avatar_path?: string | null
           created_at?: string
+          display_name?: string | null
           id: string
           theme_mode?: Database["public"]["Enums"]["theme_mode"]
           updated_at?: string
         }
         Update: {
           accent_color?: string
+          avatar_path?: string | null
           created_at?: string
+          display_name?: string | null
           id?: string
           theme_mode?: Database["public"]["Enums"]["theme_mode"]
           updated_at?: string
@@ -492,6 +555,7 @@ export type Database = {
         Args: {
           p_actor?: Database["public"]["Enums"]["actor"]
           p_before_id?: number
+          p_card_id?: string
           p_limit?: number
         }
         Returns: {
@@ -536,6 +600,7 @@ export type Database = {
           created_at: string
           icon: string
           id: string
+          key: string
           name: string
           position: number
           updated_at: string
@@ -573,6 +638,7 @@ export type Database = {
           due_date: string | null
           estimate_minutes: number | null
           id: string
+          number: number | null
           position: number
           priority: Database["public"]["Enums"]["priority"]
           title: string
@@ -587,6 +653,7 @@ export type Database = {
         }
       }
       renumber_cards: { Args: { p_column_id: string }; Returns: undefined }
+      storage_used: { Args: Record<PropertyKey, never>; Returns: number }
       undo_operation: { Args: { p_tx_id: number }; Returns: undefined }
     }
     Enums: {

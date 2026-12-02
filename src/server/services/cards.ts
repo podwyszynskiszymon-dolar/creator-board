@@ -130,21 +130,21 @@ async function listCards(db: Db, boardId: string | null): Promise<Result<CardSum
   let query = db
     .from("cards")
     .select(
-      "id, column_id, title, priority, due_date, estimate_minutes, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id), card_photos(thumb_path)",
+      "id, column_id, title, priority, due_date, estimate_minutes, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id), card_attachments(thumb_path)",
     )
     .is("archived_at", null);
   query = boardId === null ? query.is("board_id", null) : query.eq("board_id", boardId);
   const { data, error } = await query
     .order("position")
     // Only the first photo of each card is needed (the cover).
-    .order("position", { referencedTable: "card_photos" })
-    .limit(1, { referencedTable: "card_photos" });
+    .order("position", { referencedTable: "card_attachments" })
+    .limit(1, { referencedTable: "card_attachments" });
   if (error) return { ok: false, error: friendlyDbError(error) };
 
   // One request signs all cover links at once.
   const covers = await signedUrls(
     db,
-    data.flatMap((card) => card.card_photos.map((photo) => photo.thumb_path)),
+    data.flatMap((card) => card.card_attachments.flatMap((photo) => (photo.thumb_path ? [photo.thumb_path] : []))),
   );
 
   return {
@@ -161,7 +161,7 @@ async function listCards(db: Db, boardId: string | null): Promise<Result<CardSum
       checklistDone: card.checklist_items.filter((item) => item.done).length,
       checklistTotal: card.checklist_items.length,
       linkCount: card.card_links.length,
-      coverUrl: covers.get(card.card_photos[0]?.thumb_path ?? "") ?? null,
+      coverUrl: covers.get(card.card_attachments[0]?.thumb_path ?? "") ?? null,
     })),
   };
 }
@@ -171,26 +171,29 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
   const { data, error } = await db
     .from("cards")
     .select(
-      "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, created_at, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_photos(id, path, thumb_path, width, height, position)",
+      "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, created_at, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_attachments(id, path, thumb_path, width, height, position)",
     )
     .eq("id", id)
     .is("archived_at", null)
     .order("position", { referencedTable: "checklist_items" })
     .order("position", { referencedTable: "card_links" })
-    .order("position", { referencedTable: "card_photos" })
+    .order("position", { referencedTable: "card_attachments" })
     .maybeSingle();
   if (error) return { ok: false, error: friendlyDbError(error) };
   if (!data) return { ok: true, data: null };
 
   const links = await signedUrls(
     db,
-    data.card_photos.flatMap((photo) => [photo.path, photo.thumb_path]),
+    data.card_attachments.flatMap((photo) => (photo.thumb_path ? [photo.path, photo.thumb_path] : [])),
   );
   // A photo whose link could not be made is left out rather than shown broken.
-  const photos = data.card_photos.flatMap((photo) => {
+  // Only pictures (PDFs have no thumbnail or size); a photo whose link could not be made is left out.
+  const photos = data.card_attachments.flatMap((photo) => {
     const url = links.get(photo.path);
-    const thumbUrl = links.get(photo.thumb_path);
-    return url && thumbUrl ? [{ id: photo.id, url, thumbUrl, width: photo.width, height: photo.height }] : [];
+    const thumbUrl = photo.thumb_path ? links.get(photo.thumb_path) : undefined;
+    return url && thumbUrl && photo.width && photo.height
+      ? [{ id: photo.id, url, thumbUrl, width: photo.width, height: photo.height }]
+      : [];
   });
 
   return {
@@ -441,7 +444,7 @@ export async function getCardForClaude(db: Db, id: string): Promise<Result<CardF
   const { data, error } = await db
     .from("cards")
     .select(
-      "id, title, description, priority, due_date, estimate_minutes, blocked_reason, created_at, updated_at, boards(id, name), board_columns(id, name), card_tags!card_tags_card_id_board_id_fkey(tags(id, name)), checklist_items(id, text, done, position), card_links(id, url, label, position), card_photos(count)",
+      "id, title, description, priority, due_date, estimate_minutes, blocked_reason, created_at, updated_at, boards(id, name), board_columns(id, name), card_tags!card_tags_card_id_board_id_fkey(tags(id, name)), checklist_items(id, text, done, position), card_links(id, url, label, position), card_attachments(count)",
     )
     .eq("id", id)
     .is("archived_at", null)
@@ -466,7 +469,7 @@ export async function getCardForClaude(db: Db, id: string): Promise<Result<CardF
       tags: data.card_tags.flatMap((link) => (link.tags ? [link.tags] : [])),
       checklist: data.checklist_items.map(({ id: itemId, text, done }) => ({ id: itemId, text, done })),
       links: data.card_links.map(({ id: linkId, url, label }) => ({ id: linkId, url, label })),
-      photoCount: data.card_photos[0]?.count ?? 0,
+      photoCount: data.card_attachments[0]?.count ?? 0,
       createdAt: data.created_at,
       updatedAt: data.updated_at,
     },

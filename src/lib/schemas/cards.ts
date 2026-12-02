@@ -129,7 +129,7 @@ export const updateLinkSchema = z.object({
 export const cardTagSchema = z.object({ cardId: idSchema, tagId: idSchema });
 
 // --- Photos -------------------------------------------------------------------
-// The same limits are checked by the database (card_photos) and the storage bucket.
+// The same limits are checked by the database (card_attachments) and the storage bucket.
 
 export const PHOTO_BUCKET = "card-photos";
 export const MAX_PHOTOS_PER_CARD = 3;
