@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BoardIcon } from "@/components/board-icon";
+import { ExportMenu } from "@/components/export-menu";
 import { PageHeader } from "@/components/ui/page-header";
 import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
 import { parseBoardFilters, toSearchParams } from "@/lib/board-filters";
@@ -118,6 +119,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
           actions={
             <>
               {boardPeople.length > 1 && <MemberStack people={boardPeople} />}
+              <ExportMenu href={`/boards/${board.id}/export`} />
               <ShareDialog
                 boardId={board.id}
                 boardName={board.name}

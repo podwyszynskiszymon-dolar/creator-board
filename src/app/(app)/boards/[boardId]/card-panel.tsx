@@ -32,6 +32,7 @@ import { useId, useState, useTransition, type FormEvent, type ReactNode } from "
 
 import { AppSelect } from "@/components/app-select";
 import { BoardIcon } from "@/components/board-icon";
+import { ExportItems, startDownload } from "@/components/export-menu";
 import { TagChip } from "@/components/card-badges";
 import { useToast } from "@/components/toast";
 import { Avatar } from "@/components/ui/avatar";
@@ -229,51 +230,64 @@ export function CardPanel({
         <button type="button" onClick={copyLink} aria-label="Copy link to this card" className={TOOL_BUTTON}>
           <Link2 className="size-5" aria-hidden="true" />
         </button>
-        {!readOnly && (
+        {/* Everyone can export; archiving and deleting need edit rights. */}
+        {
           <Menu.Root onOpenChange={(open) => !open && setConfirmDelete(false)}>
-            <Menu.Trigger aria-label="More card actions" className={cn(TOOL_BUTTON, "data-popup-open:bg-muted")}>
+            <Menu.Trigger
+              aria-label="More card actions: export, archive, delete"
+              className={cn(TOOL_BUTTON, "data-popup-open:bg-muted")}
+            >
               <MoreHorizontal className="size-5" aria-hidden="true" />
             </Menu.Trigger>
             <Menu.Portal>
               {/* Above the panel (z-50), or the menu would open behind it. */}
               <Menu.Positioner sideOffset={4} align="end" className="z-[60] outline-none">
-                <Menu.Popup className="w-60 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
-                  <Menu.Item
-                    className={MENU_ITEM}
-                    disabled={pending}
-                    onClick={() => run(() => archiveCardAction(card.id), `Card "${card.title}" archived.`, close)}
-                  >
-                    <Archive className="size-4" aria-hidden="true" /> Archive
-                  </Menu.Item>
-                  <Menu.Separator className="my-1 h-px bg-border" />
-                  {confirmDelete ? (
-                    <Menu.Item
-                      className={cn(MENU_ITEM, "font-medium text-destructive")}
-                      disabled={pending}
-                      onClick={() =>
-                        run(
-                          () => deleteCardPermanentlyAction(card.id),
-                          `Card "${card.title}" deleted permanently.`,
-                          close,
-                        )
-                      }
-                    >
-                      <Trash2 className="size-4" aria-hidden="true" /> Yes, delete forever
-                    </Menu.Item>
-                  ) : (
-                    <Menu.Item
-                      className={cn(MENU_ITEM, "text-destructive")}
-                      closeOnClick={false}
-                      onClick={() => setConfirmDelete(true)}
-                    >
-                      <Trash2 className="size-4" aria-hidden="true" /> Delete permanently…
-                    </Menu.Item>
+                <Menu.Popup className="w-64 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                  <ExportItems
+                    what="card"
+                    onPick={(format) => startDownload(`/cards/${card.id}/export?format=${format}`)}
+                  />
+                  {!readOnly && (
+                    <>
+                      <Menu.Separator className="my-1 h-px bg-border" />
+                      <Menu.Item
+                        className={MENU_ITEM}
+                        disabled={pending}
+                        onClick={() => run(() => archiveCardAction(card.id), `Card "${card.title}" archived.`, close)}
+                      >
+                        <Archive className="size-4" aria-hidden="true" /> Archive
+                      </Menu.Item>
+                      <Menu.Separator className="my-1 h-px bg-border" />
+                      {confirmDelete ? (
+                        <Menu.Item
+                          className={cn(MENU_ITEM, "font-medium text-destructive")}
+                          disabled={pending}
+                          onClick={() =>
+                            run(
+                              () => deleteCardPermanentlyAction(card.id),
+                              `Card "${card.title}" deleted permanently.`,
+                              close,
+                            )
+                          }
+                        >
+                          <Trash2 className="size-4" aria-hidden="true" /> Yes, delete forever
+                        </Menu.Item>
+                      ) : (
+                        <Menu.Item
+                          className={cn(MENU_ITEM, "text-destructive")}
+                          closeOnClick={false}
+                          onClick={() => setConfirmDelete(true)}
+                        >
+                          <Trash2 className="size-4" aria-hidden="true" /> Delete permanently…
+                        </Menu.Item>
+                      )}
+                    </>
                   )}
                 </Menu.Popup>
               </Menu.Positioner>
             </Menu.Portal>
           </Menu.Root>
-        )}
+        }
       </div>
     </>
   );
