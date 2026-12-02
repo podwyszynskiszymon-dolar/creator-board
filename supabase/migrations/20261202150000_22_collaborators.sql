@@ -369,7 +369,7 @@ create function private.only_role_changes()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if (new.board_id, new.owner_id, new.user_id, new.email, new.created_at)
      is distinct from (old.board_id, old.owner_id, old.user_id, old.email, old.created_at) then
@@ -377,7 +377,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create trigger only_role_changes before update on public.board_members
   for each row execute function private.only_role_changes();
