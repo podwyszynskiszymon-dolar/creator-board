@@ -35,6 +35,8 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const cardId = idSchema.safeParse(cardParam);
   const openCard = cardId.success ? await getCard(db, cardId.data) : null;
   const panelCard = openCard?.ok && openCard.data?.boardId === null ? openCard.data : null;
+  const at = panelCard ? inbox.findIndex((c) => c.id === panelCard.id) : -1;
+  const neighbours = { previous: at > 0 ? (inbox[at - 1]?.id ?? null) : null, next: at >= 0 ? (inbox[at + 1]?.id ?? null) : null };
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-8">
@@ -72,6 +74,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           columns={[]}
           tags={[]}
           boards={boardOptions.map(({ id, name }) => ({ id, name }))}
+          neighbours={neighbours}
         />
       )}
     </main>

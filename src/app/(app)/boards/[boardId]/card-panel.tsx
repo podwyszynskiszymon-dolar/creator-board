@@ -1,15 +1,39 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { Archive, ExternalLink, Plus, Trash2, X } from "lucide-react";
+import { Menu } from "@base-ui/react/menu";
+import {
+  AlertTriangle,
+  Archive,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  CircleDot,
+  Clock,
+  ExternalLink,
+  Flag,
+  History,
+  Inbox,
+  Link2,
+  ListChecks,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Tag,
+  Trash2,
+  X,
+} from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useId, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { AppSelect } from "@/components/app-select";
+import { BoardIcon } from "@/components/board-icon";
 import { TagChip } from "@/components/card-badges";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { useQuickAction } from "@/components/use-quick-action";
+import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
 import { PRIORITIES, type Priority } from "@/lib/schemas/cards";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
@@ -36,6 +60,8 @@ import { EstimateInput } from "./estimate-input";
 import type { TagInfo } from "./card-tile";
 
 type ColumnOption = { id: string; name: string };
+/** The board a card is on, for the breadcrumb (null for an inbox card). */
+export type PanelBoard = { id: string; name: string; icon: string; color: string };
 
 /** Select value meaning "the inbox" (not a real id, so it can never clash with one). */
 const INBOX = "inbox";
@@ -52,11 +78,11 @@ const PRIORITY_DOT: Record<Priority, string> = {
 export const PRIORITY_OPTIONS = PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p], dot: PRIORITY_DOT[p] }));
 
 export const FIELD =
-  "w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "w-full rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
 const LABEL = "text-xs font-medium text-muted-foreground";
 /** Same height and look as the dropdowns (AppSelect). */
 export const DATE_INPUT =
-  "h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9";
+  "h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /**
  * Silent save for edits in the panel: shows "Saving…" / "Saved" at the top
@@ -81,16 +107,27 @@ function useSilentSave() {
   return { save, status };
 }
 
+/** "1 Dec 2026, 21:29" in the viewer's time zone (the server renders its own zone first, hence suppressHydrationWarning). */
+function formatMoment(iso: string): string {
+  return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
 /**
  * The card details panel. It is open while the address has ?card=<id>; the
  * server page loads that card and renders this panel. Every change goes
  * through a Server Action, after which the page (and this panel) refresh.
+ *
+ * Layout: a wide sheet from the right. The main area holds the title,
+ * description, blocked note and the checklist; the side area holds the
+ * card's properties. On phones the properties sit right under the title.
  */
 export function CardPanel({
   card,
   columns,
   tags,
   boards = [],
+  board = null,
+  neighbours = { previous: null, next: null },
 }: {
   card: CardDetail;
   /** The board's columns (empty for an inbox card). */
@@ -98,165 +135,215 @@ export function CardPanel({
   tags: TagInfo[];
   /** Boards an inbox card can be moved to (only used in the inbox). */
   boards?: { id: string; name: string }[];
+  board?: PanelBoard | null;
+  /** The cards before and after this one (board order), for the arrows at the top. */
+  neighbours?: { previous: string | null; next: string | null };
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const toast = useToast();
   const { save, status } = useSilentSave();
   const { run, pending } = useQuickAction();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const searchParams = useSearchParams();
   // Closing keeps the rest of the address (e.g. the board's search and filters).
   const close = () => router.replace(hrefWith(pathname, searchParams, { card: null }), { scroll: false });
+  const cardHref = (id: string) => hrefWith(pathname, searchParams, { card: id });
   const update = (changes: Parameters<typeof updateCardAction>[1]) => save(() => updateCardAction(card.id, changes));
+  const column = columns.find((c) => c.id === card.columnId);
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(new URL(cardHref(card.id), window.location.origin).href);
+      toast({ message: "Link to this card copied.", tone: "default" });
+    } catch {
+      toast({ message: "Could not copy the link. Copy it from the address bar instead.", tone: "error" });
+    }
+  }
+
+  const toolbar = (
+    <>
+      <Breadcrumb board={board} columnName={column?.name ?? null} />
+      <div className="ml-auto flex shrink-0 items-center gap-0.5">
+        <span className="mr-2 text-xs text-muted-foreground max-sm:sr-only" aria-live="polite">
+          {status}
+        </span>
+        <NeighbourLink href={neighbours.previous && cardHref(neighbours.previous)} label="Previous card">
+          <ChevronLeft className="size-5" aria-hidden="true" />
+        </NeighbourLink>
+        <NeighbourLink href={neighbours.next && cardHref(neighbours.next)} label="Next card">
+          <ChevronRight className="size-5" aria-hidden="true" />
+        </NeighbourLink>
+        <button type="button" onClick={copyLink} aria-label="Copy link to this card" className={TOOL_BUTTON}>
+          <Link2 className="size-5" aria-hidden="true" />
+        </button>
+        <Menu.Root onOpenChange={(open) => !open && setConfirmDelete(false)}>
+          <Menu.Trigger aria-label="More card actions" className={cn(TOOL_BUTTON, "data-popup-open:bg-muted")}>
+            <MoreHorizontal className="size-5" aria-hidden="true" />
+          </Menu.Trigger>
+          <Menu.Portal>
+            {/* Above the panel (z-50), or the menu would open behind it. */}
+            <Menu.Positioner sideOffset={4} align="end" className="z-[60] outline-none">
+              <Menu.Popup className="w-60 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                <Menu.Item
+                  className={MENU_ITEM}
+                  disabled={pending}
+                  onClick={() => run(() => archiveCardAction(card.id), `Card "${card.title}" archived.`, close)}
+                >
+                  <Archive className="size-4" aria-hidden="true" /> Archive
+                </Menu.Item>
+                <Menu.Separator className="my-1 h-px bg-border" />
+                {confirmDelete ? (
+                  <Menu.Item
+                    className={cn(MENU_ITEM, "font-medium text-destructive")}
+                    disabled={pending}
+                    onClick={() =>
+                      run(() => deleteCardPermanentlyAction(card.id), `Card "${card.title}" deleted permanently.`, close)
+                    }
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" /> Yes, delete forever
+                  </Menu.Item>
+                ) : (
+                  <Menu.Item
+                    className={cn(MENU_ITEM, "text-destructive")}
+                    closeOnClick={false}
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" /> Delete permanently…
+                  </Menu.Item>
+                )}
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
+      </div>
+    </>
+  );
 
   return (
     <PanelShell
       title="Card details"
-      status={status}
+      toolbar={toolbar}
+      wide
       onClose={close}
       // Return focus to the card that was opened, so keyboard users keep their place.
       returnFocusTo={`[data-card-id="${card.id}"] a`}
-      footer={
-        <>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={pending}
-            onClick={() => run(() => archiveCardAction(card.id), `Card "${card.title}" archived.`, close)}
-          >
-            <Archive aria-hidden="true" /> Archive
-          </Button>
-          {confirmDelete ? (
-            <>
-              <Button
-                variant="destructive"
-                size="sm"
-                disabled={pending}
-                onClick={() =>
-                  run(() => deleteCardPermanentlyAction(card.id), `Card "${card.title}" deleted permanently.`, close)
-                }
-              >
-                Yes, delete forever
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
-                Cancel
-              </Button>
-            </>
-          ) : (
-            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setConfirmDelete(true)}>
-              <Trash2 aria-hidden="true" /> Delete permanently…
-            </Button>
-          )}
-        </>
-      }
     >
-            {/* key = value: the field resets to the saved value after each refresh or undo */}
-            <textarea
-              key={`title:${card.title}`}
-              defaultValue={card.title}
-              aria-label="Title"
-              maxLength={200}
-              rows={2}
-              onBlur={(e) => {
-                const title = e.currentTarget.value.trim();
-                if (title && title !== card.title) update({ title });
-                else e.currentTarget.value = card.title;
-              }}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())}
-              className="w-full resize-none rounded-md bg-transparent px-1 text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            />
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        {/* Title and description (first on every screen size) */}
+        <div className="flex min-w-0 flex-col gap-2 lg:col-start-1">
+          {/* key = value: the field resets to the saved value after each refresh or undo */}
+          <textarea
+            key={`title:${card.title}`}
+            defaultValue={card.title}
+            aria-label="Title"
+            maxLength={200}
+            rows={2}
+            onBlur={(e) => {
+              const title = e.currentTarget.value.trim();
+              if (title && title !== card.title) update({ title });
+              else e.currentTarget.value = card.title;
+            }}
+            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())}
+            className="field-sizing-content w-full resize-none overflow-hidden rounded-lg bg-transparent px-1 text-2xl font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring/50 md:text-3xl"
+          />
+          <textarea
+            key={`desc:${card.updatedAt}`}
+            defaultValue={card.description}
+            aria-label="Description"
+            rows={3}
+            maxLength={10_000}
+            placeholder="Add a description: notes, ideas, details…"
+            onBlur={(e) => e.currentTarget.value !== card.description && update({ description: e.currentTarget.value })}
+            className="field-sizing-content min-h-20 w-full resize-y rounded-xl border border-transparent bg-muted/50 px-4 py-3 text-sm leading-relaxed outline-none hover:border-border focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/30"
+          />
+        </div>
 
-            {/* Two rows of two equal fields from tablet width up; stacked on phones. */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {card.boardId === null ? (
-                // An inbox card picks a BOARD; it lands in that board's first column.
-                <Field label="Board" htmlFor="card-column">
-                  <AppSelect
-                    id="card-column"
-                    defaultValue={INBOX}
-                    options={[
-                      { value: INBOX, label: "Inbox" },
-                      ...boards.map((board) => ({ value: board.id, label: board.name })),
-                    ]}
-                    onValueChange={(boardId) => {
-                      const board = boards.find((b) => b.id === boardId);
-                      if (board) run(() => moveCardToBoardAction(card.id, board.id), `"${card.title}" moved to ${board.name}.`, close);
-                    }}
-                  />
-                </Field>
-              ) : (
-                <Field label="Column" htmlFor="card-column">
-                  <AppSelect
-                    id="card-column"
-                    key={`column:${card.columnId}`}
-                    defaultValue={card.columnId ?? ""}
-                    options={[
-                      ...columns.map((column) => ({ value: column.id, label: column.name })),
-                      { value: INBOX, label: "Inbox" },
-                    ]}
-                    onValueChange={(columnId) =>
-                      columnId === INBOX
-                        ? // Leaving the board is a bigger change: a toast with Undo (tags are removed too).
-                          run(() => moveCardAction(card.id, null, null, 1000), `"${card.title}" moved to the inbox.`, close)
-                        : save(() => moveCardAction(card.id, card.boardId, columnId, 1000))
-                    }
-                  />
-                </Field>
-              )}
-
-              <Field label="Priority" htmlFor="card-priority">
+        {/* Properties: right column on wide screens, right under the title on phones */}
+        <aside aria-label="Card properties" className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className="flex flex-col gap-1 rounded-2xl border bg-card p-3 shadow-panel">
+            {card.boardId === null ? (
+              // An inbox card picks a BOARD; it lands in that board's first column.
+              <Property icon={CircleDot} label="Board" htmlFor="card-column">
                 <AppSelect
-                  id="card-priority"
-                  key={`priority:${card.priority}`}
-                  defaultValue={card.priority}
-                  options={PRIORITY_OPTIONS}
-                  onValueChange={(priority) => update({ priority: priority as Priority })}
+                  id="card-column"
+                  defaultValue={INBOX}
+                  options={[
+                    { value: INBOX, label: "Inbox" },
+                    ...boards.map((option) => ({ value: option.id, label: option.name })),
+                  ]}
+                  onValueChange={(boardId) => {
+                    const target = boards.find((b) => b.id === boardId);
+                    if (target) run(() => moveCardToBoardAction(card.id, target.id), `"${card.title}" moved to ${target.name}.`, close);
+                  }}
                 />
-              </Field>
-
-              <Field label="Due date" htmlFor="card-due">
-                {/* Same height and width as the dropdowns; the clear button sits inside the field. */}
-                <div className="relative">
-                  <input
-                    id="card-due"
-                    type="date"
-                    key={`due:${card.dueDate}`}
-                    defaultValue={card.dueDate ?? ""}
-                    onChange={(e) => update({ dueDate: e.currentTarget.value || null })}
-                    className={cn(DATE_INPUT, card.dueDate && "pr-8")}
-                  />
-                  {card.dueDate && (
-                    <button
-                      type="button"
-                      aria-label="Clear due date"
-                      onClick={() => update({ dueDate: null })}
-                      className="absolute top-1/2 right-1.5 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      <X className="size-3.5" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              </Field>
-
-              <Field label="Estimate" htmlFor="card-estimate">
-                <EstimateInput
-                  id="card-estimate"
-                  minutes={card.estimateMinutes}
-                  onChange={(estimateMinutes) => update({ estimateMinutes })}
+              </Property>
+            ) : (
+              <Property icon={CircleDot} label="Status" htmlFor="card-column">
+                <AppSelect
+                  id="card-column"
+                  key={`column:${card.columnId}`}
+                  defaultValue={card.columnId ?? ""}
+                  options={[
+                    ...columns.map((option) => ({ value: option.id, label: option.name })),
+                    { value: INBOX, label: "Inbox" },
+                  ]}
+                  onValueChange={(columnId) =>
+                    columnId === INBOX
+                      ? // Leaving the board is a bigger change: a toast with Undo (tags are removed too).
+                        run(() => moveCardAction(card.id, null, null, 1000), `"${card.title}" moved to the inbox.`, close)
+                      : save(() => moveCardAction(card.id, card.boardId, columnId, 1000))
+                  }
                 />
-              </Field>
-            </div>
+              </Property>
+            )}
 
-            <Field label="Tags">
+            <Property icon={Flag} label="Priority" htmlFor="card-priority">
+              <AppSelect
+                id="card-priority"
+                key={`priority:${card.priority}`}
+                defaultValue={card.priority}
+                options={PRIORITY_OPTIONS}
+                onValueChange={(priority) => update({ priority: priority as Priority })}
+              />
+            </Property>
+
+            <Property icon={CalendarDays} label="Due date" htmlFor="card-due">
+              {/* The clear button sits inside the field. */}
+              <div className="relative">
+                <input
+                  id="card-due"
+                  type="date"
+                  key={`due:${card.dueDate}`}
+                  defaultValue={card.dueDate ?? ""}
+                  onChange={(e) => update({ dueDate: e.currentTarget.value || null })}
+                  className={cn(DATE_INPUT, card.dueDate && "pr-9")}
+                />
+                {card.dueDate && (
+                  <button
+                    type="button"
+                    aria-label="Clear due date"
+                    onClick={() => update({ dueDate: null })}
+                    className="absolute top-1/2 right-1 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </Property>
+
+            <Property icon={Clock} label="Estimate" htmlFor="card-estimate">
+              <EstimateInput id="card-estimate" minutes={card.estimateMinutes} onChange={(estimateMinutes) => update({ estimateMinutes })} />
+            </Property>
+
+            <Property icon={Tag} label="Tags">
               {tags.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  {card.boardId === null
-                    ? "Tags belong to a board: move the card to a board to tag it."
-                    : "This board has no tags yet (Board settings → Tags)."}
+                <p className="py-2 text-sm text-muted-foreground">
+                  {card.boardId === null ? "Move the card to a board to tag it." : "No tags yet (Board settings)."}
                 </p>
               ) : (
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Tags">
+                <div className="flex flex-wrap gap-1.5 py-1.5" role="group" aria-label="Tags">
                   {tags.map((tag) => {
                     const on = card.tagIds.includes(tag.id);
                     return (
@@ -272,8 +359,8 @@ export function CardPanel({
                           )
                         }
                         className={cn(
-                          "rounded focus-visible:outline-2 focus-visible:outline-ring",
-                          !on && "opacity-50 grayscale hover:opacity-80",
+                          "rounded-md focus-visible:outline-2 focus-visible:outline-ring",
+                          !on && "opacity-45 grayscale hover:opacity-80",
                         )}
                       >
                         <TagChip name={tag.name} color={tag.color} className="text-sm" />
@@ -282,40 +369,215 @@ export function CardPanel({
                   })}
                 </div>
               )}
-            </Field>
+            </Property>
+          </div>
 
-            <Field label="Description" htmlFor="card-description">
-              <textarea
-                id="card-description"
-                key={`desc:${card.updatedAt}`}
-                defaultValue={card.description}
-                rows={6}
-                maxLength={10_000}
-                placeholder="Notes, ideas, details…"
-                onBlur={(e) => e.currentTarget.value !== card.description && update({ description: e.currentTarget.value })}
-                className={cn(FIELD, "min-h-32 resize-y")}
-              />
-            </Field>
+          <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2.5 rounded-2xl border bg-card p-4 text-sm shadow-panel">
+            <dt className="flex items-center gap-2 text-muted-foreground">
+              <History className="size-4" aria-hidden="true" /> Created
+            </dt>
+            <dd suppressHydrationWarning>{formatMoment(card.createdAt)}</dd>
+            <dt className="flex items-center gap-2 text-muted-foreground">
+              <Pencil className="size-4" aria-hidden="true" /> Updated
+            </dt>
+            <dd suppressHydrationWarning>{formatMoment(card.updatedAt)}</dd>
+          </dl>
+        </aside>
 
-            <Field label="Blocked by (leave empty if not blocked)" htmlFor="card-blocked">
-              <input
-                id="card-blocked"
-                key={`blocked:${card.blockedReason}`}
-                defaultValue={card.blockedReason ?? ""}
-                maxLength={500}
-                placeholder="e.g. waiting for character art"
-                onBlur={(e) => {
-                  const value = e.currentTarget.value.trim();
-                  if (value !== (card.blockedReason ?? "")) update({ blockedReason: value });
-                }}
-                className={FIELD}
-              />
-            </Field>
+        {/* Everything else: blocked note, checklist, links, photos */}
+        <div className="flex min-w-0 flex-col gap-6 lg:col-start-1">
+          <div
+            className={cn(
+              "flex flex-col gap-2 rounded-xl border p-4",
+              card.blockedReason ? "border-red-500/25 bg-red-500/[0.06]" : "border-dashed",
+            )}
+          >
+            <label
+              htmlFor="card-blocked"
+              className={cn("flex items-center gap-2 text-sm font-medium", card.blockedReason ? "text-red-700 dark:text-red-300" : "text-muted-foreground")}
+            >
+              <AlertTriangle className="size-4" aria-hidden="true" />
+              {card.blockedReason ? "Blocked" : "Not blocked"}
+            </label>
+            <input
+              id="card-blocked"
+              key={`blocked:${card.blockedReason}`}
+              defaultValue={card.blockedReason ?? ""}
+              maxLength={500}
+              placeholder="What is it waiting for? (leave empty if not blocked)"
+              onBlur={(e) => {
+                const value = e.currentTarget.value.trim();
+                if (value !== (card.blockedReason ?? "")) update({ blockedReason: value });
+              }}
+              className={FIELD}
+            />
+          </div>
 
-            <CardPhotos cardId={card.id} photos={card.photos} />
-            <Checklist card={card} />
-            <Links card={card} />
+          <SectionTabs
+            tabs={[
+              {
+                id: "checklist",
+                icon: ListChecks,
+                label: "Checklist",
+                count:
+                  card.checklist.length > 0
+                    ? `${card.checklist.filter((item) => item.done).length}/${card.checklist.length}`
+                    : undefined,
+                content: <Checklist card={card} />,
+              },
+            ]}
+          />
+
+          <Links card={card} />
+          <CardPhotos cardId={card.id} photos={card.photos} />
+        </div>
+      </div>
     </PanelShell>
+  );
+}
+
+const TOOL_BUTTON =
+  "flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40";
+const MENU_ITEM = "flex min-h-10 items-center gap-2 rounded-md px-2 text-sm outline-none data-highlighted:bg-muted";
+
+/** "Game / ● In progress" (or "Inbox") at the top of the panel. */
+function Breadcrumb({ board, columnName }: { board: PanelBoard | null; columnName: string | null }) {
+  const color = asPaletteColor(board?.color);
+  return (
+    <nav aria-label="Where this card is" className="flex min-w-0 items-center gap-2 text-sm">
+      <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", color ? ICON_TILE[color] : "bg-muted")}>
+        {board ? (
+          <BoardIcon icon={board.icon} color={board.color} className="size-4 text-current" />
+        ) : (
+          <Inbox className="size-4" aria-hidden="true" />
+        )}
+      </span>
+      <span className="truncate font-medium max-sm:sr-only">{board?.name ?? "Inbox"}</span>
+      {columnName && (
+        <>
+          <span aria-hidden="true" className="text-muted-foreground">
+            /
+          </span>
+          <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
+            <span className="truncate">{columnName}</span>
+          </span>
+        </>
+      )}
+    </nav>
+  );
+}
+
+/** A previous / next arrow; greyed out at the ends. */
+function NeighbourLink({ href, label, children }: { href: string | null; label: string; children: ReactNode }) {
+  if (!href) {
+    return (
+      <span aria-hidden="true" className={cn(TOOL_BUTTON, "pointer-events-none opacity-30")}>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <Link href={href} scroll={false} replace aria-label={label} className={TOOL_BUTTON}>
+      {children}
+    </Link>
+  );
+}
+
+/** One row of the properties box: icon and label on the left, the control on the right. */
+function Property({
+  icon: Icon,
+  label,
+  htmlFor,
+  children,
+}: {
+  icon: typeof Flag;
+  label: string;
+  htmlFor?: string;
+  children: ReactNode;
+}) {
+  const labelClass = "flex min-h-10 items-center gap-2 text-sm text-muted-foreground";
+  return (
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-2">
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className={labelClass}>
+          <Icon className="size-4 shrink-0" aria-hidden="true" /> {label}
+        </label>
+      ) : (
+        <span className={labelClass}>
+          <Icon className="size-4 shrink-0" aria-hidden="true" /> {label}
+        </span>
+      )}
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+export type SectionTab = {
+  id: string;
+  icon: typeof Flag;
+  label: string;
+  /** Shown in a small pill next to the label, e.g. "2/5" or "3". */
+  count?: string | undefined;
+  content: ReactNode;
+};
+
+/**
+ * Tabs inside the panel (Checklist, Comments, Activity). Arrow keys move
+ * between tabs, as screen-reader users expect from a tab list.
+ */
+export function SectionTabs({ tabs }: { tabs: SectionTab[] }) {
+  const base = useId();
+  const [active, setActive] = useState(tabs[0]?.id ?? "");
+  const current = tabs.find((tab) => tab.id === active) ?? tabs[0];
+
+  function onKeyDown(event: React.KeyboardEvent, index: number) {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const next = tabs[(index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+    if (!next) return;
+    setActive(next.id);
+    document.getElementById(`${base}-tab-${next.id}`)?.focus();
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div role="tablist" aria-label="Card sections" className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
+        {tabs.map((tab, index) => {
+          const selected = tab.id === current?.id;
+          return (
+            <button
+              key={tab.id}
+              id={`${base}-tab-${tab.id}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={`${base}-panel-${tab.id}`}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => setActive(tab.id)}
+              onKeyDown={(event) => onKeyDown(event, index)}
+              className={cn(
+                "-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                selected && "border-primary font-medium text-primary",
+              )}
+            >
+              <tab.icon className="size-4" aria-hidden="true" />
+              {tab.label}
+              {tab.count && (
+                <span className={cn("rounded-md px-1.5 text-xs tabular-nums", selected ? "bg-primary/10" : "bg-muted")}>
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {current && (
+        <div role="tabpanel" id={`${base}-panel-${current.id}`} aria-labelledby={`${base}-tab-${current.id}`}>
+          {current.content}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -331,11 +593,14 @@ function firstVisible(selector: string): HTMLElement | null {
 
 /**
  * The slide-in frame shared by the card panel and the new-card panel:
- * backdrop, header with title / save status / close, scrolling body, footer.
+ * backdrop, a top bar (a title, or a custom toolbar), scrolling body and an
+ * optional footer. `wide` is the card panel's large sheet.
  */
 export function PanelShell({
   title,
   status,
+  toolbar,
+  wide = false,
   onClose,
   returnFocusTo,
   footer,
@@ -343,10 +608,13 @@ export function PanelShell({
 }: {
   title: string;
   status?: string;
+  /** Replaces the visible title in the top bar (the title is still read by screen readers). */
+  toolbar?: ReactNode;
+  wide?: boolean;
   onClose: () => void;
   /** CSS selector of the element that gets focus back when the panel closes. */
   returnFocusTo: string;
-  footer: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -355,22 +623,27 @@ export function PanelShell({
         <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/30 transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <Dialog.Popup
           finalFocus={() => firstVisible(returnFocusTo) ?? true}
-          className="fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-2xl outline-none transition-transform duration-200 data-ending-style:translate-x-full data-starting-style:translate-x-full sm:max-w-lg sm:border-l"
+          className={cn(
+            "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-2xl outline-none transition-transform duration-200 data-ending-style:translate-x-full data-starting-style:translate-x-full sm:border-l",
+            wide ? "sm:max-w-3xl md:inset-y-2 md:right-2 md:rounded-2xl md:border lg:max-w-5xl" : "sm:max-w-lg",
+          )}
         >
-          <header className="flex items-center gap-2 border-b px-4 py-3">
-            <Dialog.Title className="flex-1 truncate text-sm font-medium text-muted-foreground">{title}</Dialog.Title>
-            <span className="text-xs text-muted-foreground" aria-live="polite">
-              {status}
-            </span>
-            <Dialog.Close
-              aria-label={`Close ${title.toLowerCase()}`}
-              className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            >
+          <header className="flex items-center gap-2 border-b px-4 py-2.5 md:px-6">
+            <Dialog.Title className={cn("flex-1 truncate text-sm font-medium text-muted-foreground", toolbar && "sr-only")}>
+              {title}
+            </Dialog.Title>
+            {toolbar}
+            {!toolbar && (
+              <span className="text-xs text-muted-foreground" aria-live="polite">
+                {status}
+              </span>
+            )}
+            <Dialog.Close aria-label={`Close ${title.toLowerCase()}`} className={TOOL_BUTTON}>
               <X className="size-5" aria-hidden="true" />
             </Dialog.Close>
           </header>
-          <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 py-5">{children}</div>
-          <footer className="flex flex-wrap items-center gap-2 border-t px-4 py-3">{footer}</footer>
+          <div className={cn("flex flex-1 flex-col gap-6 overflow-y-auto px-4 py-5", wide && "md:px-8 md:py-6")}>{children}</div>
+          {footer && <footer className="flex flex-wrap items-center gap-2 border-t px-4 py-3">{footer}</footer>}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
@@ -410,7 +683,7 @@ function Checklist({ card }: { card: CardDetail }) {
 
   return (
     <section className="flex flex-col gap-2" aria-labelledby="checklist-heading">
-      <h3 id="checklist-heading" className={LABEL}>
+      <h3 id="checklist-heading" className="sr-only">
         Checklist {card.checklist.length > 0 && `(${done}/${card.checklist.length})`}
       </h3>
       <ul className="flex flex-col gap-1">
@@ -478,7 +751,7 @@ function Links({ card }: { card: CardDetail }) {
 
   return (
     <section className="flex flex-col gap-2" aria-labelledby="links-heading">
-      <h3 id="links-heading" className={LABEL}>
+      <h3 id="links-heading" className="flex items-center gap-2 text-sm font-semibold">
         Links
       </h3>
       <ul className="flex flex-col gap-1">

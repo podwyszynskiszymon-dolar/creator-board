@@ -54,6 +54,10 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
   const cardId = idSchema.safeParse(cardParam);
   const openCard = cardId.success ? await getCard(db, cardId.data) : null;
   const panelCard = openCard?.ok && openCard.data?.boardId === board.id ? openCard.data : null;
+  // Previous / next in the panel follow the board: column by column, top to bottom.
+  const order = cards.ok ? board.columns.flatMap((column) => cards.data.filter((c) => c.columnId === column.id).map((c) => c.id)) : [];
+  const at = panelCard ? order.indexOf(panelCard.id) : -1;
+  const neighbours = { previous: at > 0 ? (order[at - 1] ?? null) : null, next: at >= 0 ? (order[at + 1] ?? null) : null };
 
   // ?new=<columnId> opens the new-card panel, but only for a column of this board.
   const newColumnId = typeof newParam === "string" ? newParam : null;
@@ -98,6 +102,8 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
           card={panelCard}
           columns={board.columns.map(({ id, name }) => ({ id, name }))}
           tags={board.tags}
+          board={{ id: board.id, name: board.name, icon: board.icon, color: board.color }}
+          neighbours={neighbours}
         />
       )}
 

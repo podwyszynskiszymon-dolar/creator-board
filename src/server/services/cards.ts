@@ -66,6 +66,7 @@ export type CardDetail = {
   checklist: { id: string; text: string; done: boolean }[];
   links: { id: string; url: string; label: string | null }[];
   photos: CardPhoto[];
+  createdAt: string;
   updatedAt: string;
 };
 
@@ -170,7 +171,7 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
   const { data, error } = await db
     .from("cards")
     .select(
-      "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_photos(id, path, thumb_path, width, height, position)",
+      "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, created_at, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_photos(id, path, thumb_path, width, height, position)",
     )
     .eq("id", id)
     .is("archived_at", null)
@@ -208,6 +209,7 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
       checklist: data.checklist_items.map(({ id: itemId, text, done }) => ({ id: itemId, text, done })),
       links: data.card_links.map(({ id: linkId, url, label }) => ({ id: linkId, url, label })),
       photos,
+      createdAt: data.created_at,
       updatedAt: data.updated_at,
     },
   };
