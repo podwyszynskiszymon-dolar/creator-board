@@ -16,8 +16,16 @@ export default async function globalSetup() {
   process.env.E2E_PASSWORD = password;
   process.env.E2E_USER_ID = userId;
 
+  // A second made-up person, for the sharing test (sharing.spec.ts).
+  const friendEmail = `e2e-friend-${randomUUID()}@example.test`;
+  const friendPassword = `e2e-${randomUUID()}`;
+  const friendId = await createPasswordUser(friendEmail, friendPassword);
+  process.env.E2E_FRIEND_EMAIL = friendEmail;
+  process.env.E2E_FRIEND_PASSWORD = friendPassword;
+
   return async () => {
     await deleteUser(userId);
+    await deleteUser(friendId);
     await pool.end();
   };
 }

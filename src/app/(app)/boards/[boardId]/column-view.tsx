@@ -43,7 +43,7 @@ function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) 
           href={href}
           scroll={false}
           data-add-card={columnId}
-          className="flex items-center gap-1.5 rounded-lg bg-background/80 px-3 py-1.5 text-sm font-medium text-foreground shadow-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
+          className="flex min-h-10 items-center gap-1.5 rounded-lg bg-background/80 px-3 py-1.5 text-sm font-medium text-foreground shadow-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Plus className="size-4" aria-hidden="true" /> Add card
         </Link>
@@ -56,7 +56,7 @@ function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) 
       href={href}
       scroll={false}
       data-add-card={columnId}
-      className="flex items-center gap-1.5 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="flex min-h-10 items-center gap-1.5 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
       <Plus className="size-4" aria-hidden="true" /> Add card
     </Link>
@@ -163,7 +163,7 @@ export function ColumnView({
             onClick={() => setEditing(true)}
             title="Click to rename"
             aria-label={`${column.name}, click to rename`}
-            className="min-w-0 flex-1 truncate rounded px-1 py-0.5 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            className="min-h-10 min-w-0 flex-1 truncate rounded px-1 py-0.5 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring md:min-h-0"
           >
             {column.name}
           </button>
@@ -287,7 +287,7 @@ function ColumnMenu({
       <Menu.Trigger
         disabled={disabled}
         aria-label={`Options for column ${columnName}`}
-        className="flex size-8 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-popup-open:bg-muted md:size-6"
+        className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-popup-open:bg-muted md:size-7"
       >
         <MoreHorizontal className="size-4" aria-hidden="true" />
       </Menu.Trigger>

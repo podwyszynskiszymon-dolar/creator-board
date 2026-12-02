@@ -128,7 +128,7 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
     <>
       {/* Phones: top bar with a menu button */}
       <div className="sticky top-0 z-20 flex items-center justify-between border-b bg-sidebar px-3 py-2 md:hidden">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
+        <Link href="/" className="flex min-h-10 items-center gap-2 font-semibold">
           <Logo small />
           Creator Board
         </Link>

@@ -45,6 +45,14 @@ export async function createInvite(db: Db, input: z.output<typeof createInviteSc
   return { ok: true, data };
 }
 
+/** The address of an invitation, read as the signed-in owner (row-level security: only they can). */
+export async function inviteEmail(db: Db, id: string): Promise<Result<string>> {
+  const { data, error } = await db.from("board_invites").select("email").eq("id", id).maybeSingle();
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (!data) return { ok: false, error: "Not found. It may have been accepted or withdrawn already." };
+  return { ok: true, data: data.email };
+}
+
 export async function revokeInvite(db: Db, id: string): Promise<Result<null>> {
   const { data, error } = await db.from("board_invites").delete().eq("id", id).select("id");
   if (error) return { ok: false, error: friendlyDbError(error) };
@@ -59,11 +67,18 @@ export async function revokeInvite(db: Db, id: string): Promise<Result<null>> {
  *
  * Uses the admin client (secret key): only an admin may create an account
  * while public sign-up is off. Decided exception (Szymon, 2026-12-02), like
- * account deletion; called only right after the owner's own invitation was
- * accepted by the database, so the owner check has already happened.
+ * account deletion; called only after the owner's own invitation was read
+ * with the owner's login (inviteEmail), so the owner check has already happened.
  */
 export async function signUpLink(email: string): Promise<Result<string | null>> {
-  const { data, error } = await createAdminClient().auth.admin.generateLink({ type: "invite", email });
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch {
+    // The secret key is not set up here (for example in the browser tests).
+    return { ok: false, error: "Sign-up links are not available here. Ask them to sign up another way." };
+  }
+  const { data, error } = await admin.auth.admin.generateLink({ type: "invite", email });
   if (error) {
     if (error.code === "email_exists" || error.status === 422) return { ok: true, data: null };
     console.error("invite link failed", { status: error.status, code: error.code });

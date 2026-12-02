@@ -129,7 +129,7 @@ export function DragHandle({
       className={cn(
         "flex shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing",
         // Bigger touch target on phones.
-        "size-8 md:size-6",
+        "size-10 md:size-7",
         className,
       )}
     >

@@ -19,6 +19,7 @@ import {
   inviteAction,
   removeMemberAction,
   revokeInviteAction,
+  signUpLinkAction,
 } from "../sharing-actions";
 
 const ROLE_OPTIONS = ROLES.map((role) => ({ value: role, label: ROLE_LABEL[role] }));
@@ -49,7 +50,8 @@ export function ShareDialog({
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<MemberRole>("editor");
-  const [link, setLink] = useState<{ email: string; url: string | null } | null>(null);
+  // The last invitation sent from this dialog; url is filled in when the owner asks for a sign-up link.
+  const [link, setLink] = useState<{ inviteId: string; email: string; url: string | null; existing: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
   const isOwner = viewerRole === "owner";
 
@@ -74,9 +76,21 @@ export function ShareDialog({
         toast({ message: result.error, tone: "error" });
         return;
       }
-      setLink({ email: address, url: result.signUpLink ?? null });
+      setLink(result.inviteId ? { inviteId: result.inviteId, email: address, url: null, existing: false } : null);
       setCopied(false);
       setEmail("");
+    });
+  }
+
+  function makeLink() {
+    if (!link) return;
+    startTransition(async () => {
+      const result = await signUpLinkAction(link.inviteId);
+      if (result.error) {
+        toast({ message: result.error, tone: "error" });
+        return;
+      }
+      setLink({ ...link, url: result.link ?? null, existing: result.link === null });
     });
   }
 
@@ -152,25 +166,33 @@ export function ShareDialog({
 
           {link && (
             <div role="status" className="flex flex-col gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
+              <p>
+                Invitation saved. If <span className="font-medium">{link.email}</span> already has an account, they will
+                find it on their Dashboard when they log in.
+              </p>
               {link.url ? (
                 <>
-                  <p>
-                    <span className="font-medium">{link.email}</span> has no account yet. Send them this one-time link (it
-                    lets them choose a password). They will find the invitation on their Dashboard.
-                  </p>
+                  <p>Send them this one-time link to create their account (they choose a password):</p>
                   <div className="flex gap-2">
-                    <Input readOnly value={link.url} aria-label="Sign-up link" className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
+                    <Input
+                      readOnly
+                      value={link.url}
+                      aria-label="Sign-up link"
+                      className="font-mono text-xs"
+                      onFocus={(e) => e.currentTarget.select()}
+                    />
                     <Button type="button" variant="outline" onClick={() => copy(link.url ?? "")} aria-label="Copy sign-up link">
                       {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">Anyone with this link can sign in as them, so send it only to them.</p>
                 </>
+              ) : link.existing ? (
+                <p className="text-muted-foreground">They already have an account: no link needed.</p>
               ) : (
-                <p>
-                  Invitation saved. <span className="font-medium">{link.email}</span> already has an account: they will see it
-                  on their Dashboard when they log in.
-                </p>
+                <Button type="button" variant="outline" size="sm" className="self-start" disabled={pending} onClick={makeLink}>
+                  No account yet? Make a sign-up link
+                </Button>
               )}
             </div>
           )}

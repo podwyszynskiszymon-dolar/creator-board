@@ -80,13 +80,13 @@ export function CardTile({
           />
         )}
         {cardTags.length > 0 && (
-          <div className="flex flex-wrap gap-1 pr-6">
+          <div className="flex flex-wrap gap-1 pr-9 md:pr-6">
             {cardTags.map((tag) => (
               <TagChip key={tag.id} name={tag.name} color={tag.color} />
             ))}
           </div>
         )}
-        <h3 className="pr-6 text-sm leading-snug font-medium break-words">{card.title}</h3>
+        <h3 className="pr-9 text-sm md:pr-6 leading-snug font-medium break-words">{card.title}</h3>
         {hasFooter && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <PriorityPill priority={card.priority} />
@@ -149,7 +149,7 @@ function CardMenu({ cardId, title, overPhoto }: { cardId: string; title: string;
         disabled={pending}
         aria-label={`Options for card ${title}`}
         className={cn(
-          "absolute top-2 right-2 flex size-8 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring data-popup-open:bg-muted data-popup-open:opacity-100 md:size-6 md:opacity-0 md:group-hover:opacity-100",
+          "absolute top-1.5 right-1.5 flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring data-popup-open:bg-muted data-popup-open:opacity-100 md:size-7 md:opacity-0 md:group-hover:opacity-100",
           // On a cover photo the button gets its own background so it stays readable.
           overPhoto && "bg-card/80 text-foreground backdrop-blur-sm",
         )}

@@ -8,7 +8,14 @@ import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { lastChangeOf } from "@/server/services/activity";
 import { addAssignee, removeAssignee } from "@/server/services/assignees";
-import { acceptInvitation, createInvite, declineInvitation, revokeInvite, signUpLink } from "@/server/services/invites";
+import {
+  acceptInvitation,
+  createInvite,
+  declineInvitation,
+  inviteEmail,
+  revokeInvite,
+  signUpLink,
+} from "@/server/services/invites";
 import { changeRole, removeMember } from "@/server/services/members";
 
 import type { QuickActionResult } from "./actions";
@@ -23,24 +30,36 @@ function refresh() {
   revalidatePath("/", "layout");
 }
 
-export type InviteResult = {
-  error: string | null;
-  /** A one-time sign-up link for someone without an account (shown once, for the owner to send). */
-  signUpLink?: string | null;
-};
-
-export async function inviteAction(boardId: string, email: string, role: string): Promise<InviteResult> {
+export async function inviteAction(
+  boardId: string,
+  email: string,
+  role: string,
+): Promise<{ error: string | null; inviteId?: string }> {
   await requireUser();
   const parsed = createInviteSchema.safeParse({ boardId, email, role });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the address." };
   const db = await createSupabaseServerClient();
-  // The database refuses anyone but the owner (and Claude), so the admin step below only runs for them.
   const created = await createInvite(db, parsed.data);
   if (!created.ok) return { error: created.error };
-  const link = await signUpLink(parsed.data.email);
   refresh();
+  return { error: null, inviteId: created.data.id };
+}
+
+/**
+ * For someone without an account: a one-time sign-up link, shown once for the
+ * owner to send. The invitation is read with the owner's own login first (only
+ * the owner can see it), so the admin step only ever runs for the board owner.
+ */
+export async function signUpLinkAction(inviteId: string): Promise<{ error: string | null; link?: string | null }> {
+  await requireUser();
+  const parsed = idSchema.safeParse(inviteId);
+  if (!parsed.success) return { error: "Invalid request." };
+  const db = await createSupabaseServerClient();
+  const invite = await inviteEmail(db, parsed.data);
+  if (!invite.ok) return { error: invite.error };
+  const link = await signUpLink(invite.data);
   if (!link.ok) return { error: link.error };
-  return { error: null, signUpLink: link.data };
+  return { error: null, link: link.data };
 }
 
 export async function revokeInviteAction(id: string): Promise<QuickActionResult> {
