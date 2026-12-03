@@ -3,6 +3,7 @@
 import {
   closestCenter,
   closestCorners,
+  defaultDropAnimationSideEffects,
   DndContext,
   DragOverlay,
   KeyboardSensor,
@@ -16,6 +17,7 @@ import {
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
+  type DropAnimation,
   type KeyboardCoordinateGetter,
   type Over,
 } from "@dnd-kit/core";
@@ -41,6 +43,22 @@ import { ColumnView, type Column } from "./column-view";
 import { useBoardFilter } from "./use-board-filter";
 import { FilterBar } from "./filter-bar";
 import { createColumnAction } from "./settings/structure-actions";
+
+/**
+ * How the dragged card settles into its new place when it is let go: a short
+ * ease-out glide (dnd-kit runs it with the Web Animations API, which needs a
+ * plain easing string). While it glides, `is-dropping` lets globals.css shrink
+ * the lifted card back to its normal size, and the real card under it stays
+ * hidden (opacity 0) so there are never two copies on screen.
+ */
+const DROP_ANIMATION: DropAnimation = {
+  duration: 220,
+  easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+  sideEffects: defaultDropAnimationSideEffects({
+    className: { dragOverlay: "is-dropping" },
+    styles: { active: { opacity: "0" } },
+  }),
+};
 
 /** What a draggable or drop zone is, stored in dnd-kit's `data`. */
 export type DragData = { type: "column" } | { type: "card" } | { type: "column-drop"; columnId: string };
@@ -352,9 +370,10 @@ export function BoardColumns({
         </SortableContext>
   
         {/* The card that follows the pointer; it floats above the scroll area so it is never cut off. */}
-        <DragOverlay>
+        <DragOverlay dropAnimation={reducedMotion() ? null : DROP_ANIMATION}>
           {activeCard ? (
-            <div className="w-[85vw] max-w-72 rotate-2 cursor-grabbing shadow-xl sm:w-[16.5rem]">
+            // drag-lift (globals.css): the card grows a little and tilts as it is picked up.
+            <div className="drag-lift w-[85vw] max-w-72 cursor-grabbing rounded-xl sm:w-[16.5rem]">
               <CardTile
                 card={activeCard}
                 tags={tagMap}
@@ -366,6 +385,11 @@ export function BoardColumns({
       </DndContext>
     </div>
   );
+}
+
+/** True when the user asked the system for less motion; drags then drop without a glide. */
+function reducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** "+ Add column" at the end of the row; turns into a small name field. */

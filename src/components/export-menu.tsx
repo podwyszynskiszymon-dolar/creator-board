@@ -4,6 +4,8 @@ import { Menu } from "@base-ui/react/menu";
 import { ChevronDown, Download, FileJson, FileText } from "lucide-react";
 
 import { useI18n } from "@/i18n/client";
+import { POPUP } from "@/components/ui/menu-styles";
+import { cn } from "@/lib/utils";
 
 /**
  * "Export": download a board as Markdown (readable) or JSON (complete). The
@@ -14,14 +16,14 @@ export function ExportMenu({ href, label }: { href: string; label?: string }) {
   const download = (format: "md" | "json") => startDownload(`${href}?format=${format}`);
   return (
     <Menu.Root>
-      <Menu.Trigger className="inline-flex h-10 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-medium shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted">
+      <Menu.Trigger className="inline-flex h-10 items-center gap-2 rounded-full bg-card dark:border px-4 text-sm font-medium shadow-panel hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted">
         <Download className="size-4" aria-hidden="true" />
         {label ?? t.export.export}
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={6} align="end" className="z-50 outline-none">
-          <Menu.Popup className="w-64 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+          <Menu.Popup className={cn(POPUP, "w-64")}>
             <ExportItems onPick={download} />
           </Menu.Popup>
         </Menu.Positioner>
@@ -30,7 +32,7 @@ export function ExportMenu({ href, label }: { href: string; label?: string }) {
   );
 }
 
-const ITEM = "flex min-h-10 items-start gap-2 rounded-md px-2 py-2 text-sm outline-none data-highlighted:bg-muted";
+const ITEM = "flex min-h-10 items-start gap-2 rounded-xl px-2 py-2 text-sm outline-none data-highlighted:bg-muted";
 
 /** The two choices, also used inside the card panel's "…" menu. */
 export function ExportItems({ onPick, what = "board" }: { onPick: (format: "md" | "json") => void; what?: "board" | "card" }) {

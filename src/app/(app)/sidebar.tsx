@@ -2,7 +2,7 @@
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { arrayMove } from "@dnd-kit/sortable";
-import { Archive, ChevronsUpDown, History, Home, Inbox, LogOut, Menu, Plus, Settings, Users, X } from "lucide-react";
+import { Archive, ChevronsUpDown, History, Home, Inbox, LogOut, Plus, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
@@ -14,11 +14,12 @@ import { Logo as AppLogo } from "@/components/logo";
 import { RunningTimerBar } from "@/components/timer";
 import { Avatar } from "@/components/ui/avatar";
 import { useI18n } from "@/i18n/client";
-import { Button } from "@/components/ui/button";
-import { asPaletteColor, ICON_TILE, NAV_ACTIVE } from "@/lib/palette-styles";
 import { cn } from "@/lib/utils";
+import { POPUP } from "@/components/ui/menu-styles";
+import { ActivePill } from "@/components/ui/active-pill";
 
 import { logout } from "./actions";
+import { BottomNav } from "./bottom-nav";
 import { reorderBoardAction } from "./boards/actions";
 
 export type SidebarBoard = {
@@ -44,7 +45,7 @@ type SidebarProps = {
 
 /**
  * The app's left-hand navigation. On wide screens it is always visible; on
- * phones it is hidden behind a menu button at the top.
+ * phones it is a drawer, opened from the bottom bar (bottom-nav.tsx).
  */
 export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
   const pathname = usePathname();
@@ -64,14 +65,14 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
 
       <div className="flex flex-col gap-1">
         <NavLink href="/" active={pathname === "/"} onNavigate={() => setOpen(false)}>
-          <Home className="size-5" aria-hidden="true" />
+          <Home className="size-[18px]" aria-hidden="true" />
           {t.nav.dashboard}
         </NavLink>
         <NavLink href="/inbox" active={pathname === "/inbox"} onNavigate={() => setOpen(false)}>
-          <Inbox className="size-5" aria-hidden="true" />
+          <Inbox className="size-[18px]" aria-hidden="true" />
           <span className="flex-1">{t.nav.inbox}</span>
           {inboxCount > 0 && (
-            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+            <span className="rounded-full bg-current/10 px-2 py-0.5 text-xs font-medium tabular-nums">
               {inboxCount}
             </span>
           )}
@@ -103,22 +104,22 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
         )}
         {boards.length === 0 && <p className="px-3 text-sm text-muted-foreground">{t.nav.noBoards}</p>}
         <NavLink href="/boards/new" active={pathname === "/boards/new"} onNavigate={() => setOpen(false)}>
-          <Plus className="size-5 text-muted-foreground" aria-hidden="true" />
+          <Plus className="size-[18px] text-muted-foreground" aria-hidden="true" />
           <span className="text-muted-foreground">{t.nav.newBoard}</span>
         </NavLink>
       </div>
 
       <div className="mt-auto flex flex-col gap-1">
         <NavLink href="/activity" active={pathname === "/activity"} onNavigate={() => setOpen(false)}>
-          <History className="size-5" aria-hidden="true" />
+          <History className="size-[18px]" aria-hidden="true" />
           {t.nav.activity}
         </NavLink>
         <NavLink href="/archive" active={pathname === "/archive"} onNavigate={() => setOpen(false)}>
-          <Archive className="size-5" aria-hidden="true" />
+          <Archive className="size-[18px]" aria-hidden="true" />
           {t.nav.archive}
         </NavLink>
         <NavLink href="/settings" active={pathname.startsWith("/settings")} onNavigate={() => setOpen(false)}>
-          <Settings className="size-5" aria-hidden="true" />
+          <Settings className="size-[18px]" aria-hidden="true" />
           {t.nav.settings}
         </NavLink>
         <div className="mt-3 flex flex-col gap-3 border-t pt-3">
@@ -131,33 +132,22 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
 
   return (
     <>
-      {/* Phones: top bar with a menu button */}
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b bg-sidebar px-3 py-2 md:hidden">
+      {/* Phones: a slim top bar (logo, and the running timer so it stays in sight). Navigation is
+          the floating bar at the bottom (BottomNav); its "Boards" button opens this drawer. */}
+      <div className="sticky top-0 z-20 flex items-center justify-between bg-background/95 px-4 py-2 md:hidden">
         <Link href="/" className="flex min-h-10 items-center gap-2 font-semibold">
           <Logo small />
           kanbanOS
         </Link>
-        {/* Phones: the running timer stays in sight; the card name is in the menu. */}
-        <div className="ml-auto mr-1">
-          <RunningTimerBar compact />
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
-          aria-expanded={open}
-          aria-controls="sidebar"
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
-        </Button>
+        <RunningTimerBar compact />
       </div>
 
       <aside
         id="sidebar"
         className={cn(
-          "w-72 shrink-0 border-r bg-sidebar md:w-64 xl:w-72",
-          "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-lg max-md:transition-transform",
+          "w-72 shrink-0 bg-sidebar md:w-64 xl:w-72",
+          "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:rounded-r-3xl max-md:shadow-lift",
+          "max-md:transition-transform max-md:duration-(--duration-slow) max-md:ease-(--ease-spring) motion-reduce:transition-none",
           open ? "max-md:translate-x-0" : "max-md:-translate-x-full",
           "md:sticky md:top-0 md:h-svh",
         )}
@@ -168,10 +158,16 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
         <button
           type="button"
           aria-label={t.nav.closeMenu}
-          className="fixed inset-0 z-30 bg-black/30 md:hidden"
+          className="fixed inset-0 z-30 bg-black/25 md:hidden"
           onClick={() => setOpen(false)}
         />
       )}
+      <BottomNav
+        pathname={pathname}
+        inboxCount={inboxCount}
+        boardsOpen={open}
+        onToggleBoards={() => setOpen((value) => !value)}
+      />
     </>
   );
 }
@@ -248,7 +244,7 @@ function SortableBoardItem({
     <li
       ref={ref}
       style={style}
-      className={cn("group relative flex items-center", isDragging && "z-10 rounded-lg bg-card shadow-md")}
+      className={cn("group relative flex items-center", isDragging && "z-10 rounded-full bg-card shadow-lift")}
     >
       <div className="min-w-0 flex-1">
         <BoardNavLink board={board} active={active} onNavigate={onNavigate} />
@@ -267,14 +263,11 @@ function NavLink({
   href,
   active,
   onNavigate,
-  activeClassName,
   children,
 }: {
   href: string;
   active: boolean;
   onNavigate: () => void;
-  /** Background when active (defaults to neutral). */
-  activeClassName?: string | undefined;
   children: ReactNode;
 }) {
   return (
@@ -283,10 +276,12 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-h-10 items-center gap-3 rounded-xl px-3 py-1.5 text-[0.95rem] text-foreground/80 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-        active && cn("font-medium text-foreground", activeClassName ?? "bg-sidebar-accent"),
+        "relative isolate flex min-h-10 items-center gap-3 rounded-full px-3.5 py-1.5 text-[0.95rem] text-foreground/75 transition-colors duration-150 hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+        // The current page is an ink pill (the same "selected" look as tabs and switches).
+        active && "font-medium text-ink-foreground hover:bg-transparent hover:text-ink-foreground",
       )}
     >
+      {active && <ActivePill name="side-pill" />}
       {children}
     </Link>
   );
@@ -298,7 +293,7 @@ function Logo({ small = false }: { small?: boolean }) {
 }
 
 const MENU_ITEM =
-  "flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-sm outline-none data-highlighted:bg-muted";
+  "flex min-h-10 w-full items-center gap-2 rounded-xl px-2 text-sm outline-none data-highlighted:bg-muted";
 
 /** The signed-in person (photo or letter, name, email); opens Settings and Log out. */
 function UserMenu({ user, onNavigate }: { user: SidebarUser; onNavigate: () => void }) {
@@ -320,7 +315,7 @@ function UserMenu({ user, onNavigate }: { user: SidebarUser; onNavigate: () => v
       </MenuPrimitive.Trigger>
       <MenuPrimitive.Portal>
         <MenuPrimitive.Positioner side="top" sideOffset={6} align="start" className="z-50 outline-none">
-          <MenuPrimitive.Popup className="w-60 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+          <MenuPrimitive.Popup className={cn(POPUP, "w-60")}>
             <MenuPrimitive.Item
               className={MENU_ITEM}
               onClick={() => {
@@ -347,25 +342,12 @@ function UserMenu({ user, onNavigate }: { user: SidebarUser; onNavigate: () => v
   );
 }
 
-/** A board in the sidebar: its icon tile and name (a small mark when someone else owns it). */
+/** A board in the sidebar: its icon in the board's colour and its name (a small mark when someone else owns it). */
 function BoardNavLink({ board, active, onNavigate }: { board: SidebarBoard; active: boolean; onNavigate: () => void }) {
-  const color = asPaletteColor(board.color);
   const { t } = useI18n();
   return (
-    <NavLink
-      href={`/boards/${board.id}`}
-      active={active}
-      onNavigate={onNavigate}
-      activeClassName={color ? NAV_ACTIVE[color] : undefined}
-    >
-      <span
-        className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-lg",
-          color ? ICON_TILE[color] : "bg-muted",
-        )}
-      >
-        <BoardIcon icon={board.icon} color={board.color} className="size-4 text-current" />
-      </span>
+    <NavLink href={`/boards/${board.id}`} active={active} onNavigate={onNavigate}>
+      <BoardIcon icon={board.icon} color={board.color} onInk={active} className="size-[18px] shrink-0" />
       <span className="flex-1 truncate">{board.name}</span>
       {board.shared && <Users className="size-3.5 shrink-0 text-muted-foreground" aria-label={t.nav.sharedWithYou} />}
     </NavLink>

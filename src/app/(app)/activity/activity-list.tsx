@@ -73,7 +73,7 @@ function ActivityItem({ entry, local }: { entry: ActivityEntry; local: boolean }
   });
 
   return (
-    <li className="relative flex flex-col gap-2 rounded-2xl border bg-card px-4 py-3 shadow-panel sm:flex-row sm:items-center sm:gap-3">
+    <li className="relative flex flex-col gap-2 rounded-2xl bg-card px-4 py-3 shadow-panel sm:flex-row sm:items-center sm:gap-3 dark:border">
       <span
         aria-hidden="true"
         className="absolute top-1/2 -left-[25px] hidden size-2 -translate-y-1/2 rounded-full bg-muted-foreground/40 ring-4 ring-background sm:block"

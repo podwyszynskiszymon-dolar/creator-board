@@ -2,7 +2,7 @@ import { LayoutGrid } from "lucide-react";
 import Link from "next/link";
 
 import { BoardIcon } from "@/components/board-icon";
-import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
+import { asPaletteColor } from "@/lib/palette-styles";
 import type { PaletteColor } from "@/lib/schemas/boards";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { getI18n } from "@/i18n/server";
@@ -46,7 +46,6 @@ export async function BoardsPanel({ boards, className }: { boards: BoardOverview
 }
 
 function BoardRow({ board, t }: { board: BoardOverview; t: Dictionary }) {
-  const color = asPaletteColor(board.color);
   const total = board.columns.reduce((sum, column) => sum + column.cardCount, 0);
   const done = board.columns.at(-1)?.cardCount ?? 0;
   // Read out by screen readers instead of the coloured bar.
@@ -55,17 +54,10 @@ function BoardRow({ board, t }: { board: BoardOverview; t: Dictionary }) {
   return (
     <Link
       href={`/boards/${board.id}`}
-      className="flex h-full flex-col gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+      className="flex h-full flex-col gap-3 rounded-2xl bg-muted/70 p-4 transition-[background-color,translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0"
     >
       <span className="flex items-center gap-3">
-        <span
-          className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-lg",
-            color ? ICON_TILE[color] : "bg-muted",
-          )}
-        >
-          <BoardIcon icon={board.icon} color={board.color} className="size-4 text-current" />
-        </span>
+        <BoardIcon icon={board.icon} color={board.color} className="size-5 shrink-0" />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-semibold">{board.name}</span>
           <span className="text-xs text-muted-foreground tabular-nums">

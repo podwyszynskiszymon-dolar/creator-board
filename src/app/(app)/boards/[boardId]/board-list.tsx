@@ -94,7 +94,7 @@ export function BoardList({
           <p>{t.board.noCardsOnBoard}</p>
           <Link
             href={hrefWith(pathname, searchParams, { view: null, card: null, new: null })}
-            className="flex h-10 items-center gap-1.5 rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring md:h-9"
+            className="flex h-10 items-center gap-1.5 rounded-full bg-card shadow-panel dark:border px-3 text-sm font-medium text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring md:h-9"
           >
             <Columns3 className="size-4" aria-hidden="true" /> {t.board.goToBoard}
           </Link>
@@ -113,7 +113,7 @@ export function BoardList({
                     {inColumn.length}
                   </span>
                 </h3>
-                <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card shadow-panel">
+                <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card dark:border shadow-panel">
                   {inColumn.map((card) => (
                     <li key={card.id} data-card-id={card.id}>
                       <Link
@@ -146,7 +146,7 @@ export function BoardList({
           {/* Phones and tablets: compact rows + a sort dropdown. */}
           <div className="flex flex-col gap-3 lg:hidden">
             <SortPicker sort={sort} onChange={setSort} />
-            <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
+            <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card shadow-panel dark:border">
               {rows.map((card) => (
                 <li key={card.id} data-card-id={card.id}>
                   <Link
@@ -171,7 +171,7 @@ export function BoardList({
           </div>
 
           {/* Wide screens: a table with sortable headers. */}
-          <div className="hidden overflow-hidden rounded-xl border bg-card lg:block">
+          <div className="hidden overflow-hidden rounded-2xl bg-card shadow-panel dark:border lg:block">
             <table className="w-full table-fixed text-sm">
               <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
                 <tr>
@@ -328,7 +328,7 @@ function SortPicker({ sort, onChange }: { sort: BoardSort; onChange: (next: Boar
           type="button"
           onClick={() => onChange({ key: sort.key, dir: sort.dir === "asc" ? "desc" : "asc" })}
           aria-label={sort.dir === "asc" ? t.board.sortedAscending : t.board.sortedDescending}
-          className="flex size-10 items-center justify-center rounded-lg border border-input bg-background hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
+          className="flex size-10 items-center justify-center rounded-full bg-card shadow-panel dark:border hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
         >
           {sort.dir === "asc" ? <ArrowUp className="size-4" aria-hidden="true" /> : <ArrowDown className="size-4" aria-hidden="true" />}
         </button>

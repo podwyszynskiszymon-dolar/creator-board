@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * A pill-shaped choice of a few links (for example All / You / Claude). The
- * chosen one is filled with the accent colour; the choice lives in the URL.
+ * chosen one is an ink pill; the choice lives in the URL.
  */
 export function Segmented({
   label,
@@ -16,7 +16,7 @@ export function Segmented({
   className?: string;
 }) {
   return (
-    <nav aria-label={label} className={cn("flex shrink-0 rounded-full border bg-card p-1", className)}>
+    <nav aria-label={label} className={cn("flex shrink-0 rounded-full bg-card p-1 shadow-panel dark:border", className)}>
       {options.map((option) => (
         <Link
           key={option.href}

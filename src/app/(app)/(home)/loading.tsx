@@ -1,7 +1,7 @@
 import { Activity, AlertTriangle, CalendarClock, LayoutGrid, Lightbulb } from "lucide-react";
 
+import { Block, Lines } from "@/components/ui/skeleton";
 import { getI18n } from "@/i18n/server";
-import { cn } from "@/lib/utils";
 
 import { Panel } from "./_dashboard/panel";
 
@@ -25,10 +25,10 @@ export default async function DashboardLoading() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="h-5" />
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{t.dashboard.title}</h1>
+          <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight md:text-4xl">{t.dashboard.title}</h1>
           <p className="text-muted-foreground">{t.dashboard.subtitle}</p>
         </div>
-        <Block className="h-11 w-44 rounded-xl" />
+        <Block className="h-10 w-44 rounded-full" />
       </div>
       {/* Screen readers hear this once instead of a page of grey boxes. */}
       <p role="status" className="sr-only">
@@ -37,8 +37,8 @@ export default async function DashboardLoading() {
 
       <div aria-hidden="true" className="grid grid-cols-1 gap-6 lg:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-6 lg:order-2">
-          <Panel title={t.dashboard.quickCapture} icon={Lightbulb}>
-            <Block className="h-12" />
+          <Panel title={t.dashboard.quickCapture} icon={Lightbulb} tone="ink">
+            <Block className="h-12 rounded-full bg-ink-foreground/10" />
           </Panel>
           <div className="hidden lg:flex lg:flex-1 lg:flex-col">{recent("flex-1")}</div>
         </div>
@@ -60,21 +60,5 @@ export default async function DashboardLoading() {
         </div>
       </div>
     </main>
-  );
-}
-
-/** One grey placeholder; it pulses unless the viewer asked for reduced motion. */
-function Block({ className }: { className: string }) {
-  return <div className={cn("rounded-lg bg-muted motion-safe:animate-pulse", className)} />;
-}
-
-/** A few text-like placeholder lines (Tailwind width classes; inline styles are blocked by the CSP). */
-function Lines({ widths }: { widths: string[] }) {
-  return (
-    <div className="flex flex-col gap-2.5">
-      {widths.map((width, index) => (
-        <Block key={index} className={cn("h-4", width)} />
-      ))}
-    </div>
   );
 }

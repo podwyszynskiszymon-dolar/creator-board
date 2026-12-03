@@ -4,6 +4,7 @@ import { CalendarRange, Columns3, List, Table2, type LucideIcon } from "lucide-r
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { ActivePill } from "@/components/ui/active-pill";
 import { useI18n } from "@/i18n/client";
 import { BOARD_VIEWS, parseBoardView, type BoardView } from "@/lib/board-view";
 import { hrefWith } from "@/lib/url-params";
@@ -31,7 +32,7 @@ export function ViewSwitch() {
 
   return (
     <nav aria-label={t.board.viewNav} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
-      <div className="flex min-w-max gap-1 border-b">
+      <div className="flex w-max gap-1 rounded-full bg-card p-1 shadow-panel dark:border">
         {BOARD_VIEWS.map((target) => {
           const Icon = VIEW_ICON[target];
           const label = t.board.views[target];
@@ -42,10 +43,11 @@ export function ViewSwitch() {
               href={href(target)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "-mb-px flex h-11 items-center gap-2 border-b-2 border-transparent px-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-                active && "border-primary font-medium text-primary",
+                "relative isolate flex h-10 items-center gap-2 rounded-full px-4 text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-9",
+                active && "font-medium text-ink-foreground hover:text-ink-foreground",
               )}
             >
+              {active && <ActivePill name="view-pill" />}
               <Icon className="size-4" aria-hidden="true" />
               {label}
             </Link>

@@ -35,7 +35,7 @@ export function CardActivity({ entries }: { entries: ActivityEntry[] }) {
           });
           const day = dayLabel(dayOf(entry.createdAt, local), today ?? new Date().toISOString().slice(0, 10), locale);
           return (
-            <li key={entry.txId} className="flex min-w-0 items-center gap-3 rounded-xl border bg-card px-3 py-2.5">
+            <li key={entry.txId} className="flex min-w-0 items-center gap-3 rounded-2xl bg-card shadow-panel dark:border px-3 py-2.5">
               <ChangeKindTile kind={changeKind(entry)} />
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className={cn("text-sm break-words", entry.undone && "text-muted-foreground line-through")}>

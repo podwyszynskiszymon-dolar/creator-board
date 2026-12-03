@@ -99,7 +99,7 @@ export const PL_MESSAGES: Record<string, string> = {
   "Enter the 6-digit code from your authenticator app.": "Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej.",
   "Tick the box to confirm.": "Zaznacz pole, aby potwierdzić.",
   "Pick what they can do.": "Wybierz, co ta osoba może robić.",
-  "Pick a theme, an accent color and a language.": "Wybierz motyw, kolor akcentu i język.",
+  "Pick a theme and a language.": "Wybierz motyw i język.",
   "Check the form.": "Sprawdź formularz.",
   "Check the name.": "Sprawdź imię.",
   "Check the address.": "Sprawdź adres.",

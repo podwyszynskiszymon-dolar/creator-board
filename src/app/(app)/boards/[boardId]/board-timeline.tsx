@@ -9,7 +9,7 @@ import { DOT_COLOR } from "@/components/board-icon";
 import { PriorityPill } from "@/components/card-badges";
 import { useI18n } from "@/i18n/client";
 import { INTL_LOCALE } from "@/i18n/locales";
-import { asPaletteColor, CHIP_ACCENT } from "@/lib/palette-styles";
+import { asPaletteColor, ROW_ACCENT } from "@/lib/palette-styles";
 import type { PaletteColor } from "@/lib/schemas/boards";
 import { isMonday, shortDate as shortDateIn, timelineDays, weekdayName as weekdayNameIn } from "@/lib/timeline";
 import { hrefWith } from "@/lib/url-params";
@@ -22,14 +22,6 @@ import type { TagInfo } from "./card-tile";
 import type { Column } from "./column-view";
 import { FilterBar } from "./filter-bar";
 import { useBoardFilter } from "./use-board-filter";
-
-/** Left border colour by priority, like the card tiles. */
-const PRIORITY_EDGE = {
-  none: "border-l-muted-foreground/30",
-  low: "border-l-pal-blue/30",
-  medium: "border-l-pal-amber/30",
-  high: "border-l-pal-red/30",
-} as const;
 
 /**
  * The Timeline view (?view=timeline): cards with a due date placed on their
@@ -104,7 +96,7 @@ export function BoardTimeline({
       ) : (
         <>
           {/* Wide screens: the grid. */}
-          <div className="hidden overflow-x-auto rounded-2xl border bg-card shadow-panel lg:block">
+          <div className="hidden overflow-x-auto rounded-2xl bg-card dark:border shadow-panel lg:block">
             <table className="border-separate border-spacing-0 text-sm">
               <caption className="sr-only">{t.board.timelineCaption}</caption>
               <thead>
@@ -135,7 +127,7 @@ export function BoardTimeline({
                       className={cn(
                         "w-28 min-w-28 border-b px-2 py-1.5 text-left text-xs font-normal text-muted-foreground",
                         isMonday(day) && "border-l",
-                        day === today && "bg-primary/10 font-semibold text-primary",
+                        day === today && "bg-caramel-soft font-semibold text-caramel-text",
                       )}
                     >
                       <span className="block">{weekdayName(day)}</span>
@@ -277,7 +269,7 @@ function TimelineCard({
   href: string;
   overdue: boolean;
   columnName?: string | undefined;
-  /** The column's color, as a soft tint. */
+  /** The column's color, as a thin bar on the left (like the card tiles). */
   accent: PaletteColor | null;
 }) {
   const { t } = useI18n();
@@ -289,9 +281,8 @@ function TimelineCard({
         scroll={false}
         title={card.title}
         className={cn(
-          "flex min-h-10 flex-col justify-center gap-0.5 rounded-lg border border-l-4 bg-card px-2 py-1.5 text-xs shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
-          accent && CHIP_ACCENT[accent],
-          PRIORITY_EDGE[card.priority],
+          "flex min-h-10 flex-col justify-center gap-0.5 rounded-xl bg-card px-2.5 py-1.5 text-xs shadow-panel transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring dark:border",
+          accent && ROW_ACCENT[accent],
           overdue && "bg-pal-red-soft",
         )}
       >

@@ -7,9 +7,7 @@ import { useTransition } from "react";
 import { BoardIcon } from "@/components/board-icon";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
-import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
 import { useI18n } from "@/i18n/client";
-import { cn } from "@/lib/utils";
 import type { MyInvitation } from "@/server/services/invites";
 
 import { acceptInvitationAction, declineInvitationAction } from "../../boards/sharing-actions";
@@ -45,12 +43,9 @@ export function InvitationsPanel({ invitations }: { invitations: MyInvitation[] 
     <Panel title={t.dashboard.invitations} icon={MailOpen} className="border-primary/30">
       <ul className="flex flex-col gap-2">
         {invitations.map((invitation) => {
-          const color = asPaletteColor(invitation.boardColor);
           return (
-            <li key={invitation.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-muted/60 px-3 py-2.5">
-              <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", color ? ICON_TILE[color] : "bg-muted")}>
-                <BoardIcon icon={invitation.boardIcon} color={invitation.boardColor} className="size-5 text-current" />
-              </span>
+            <li key={invitation.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3">
+              <BoardIcon icon={invitation.boardIcon} color={invitation.boardColor} className="size-5 shrink-0" />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-medium">{invitation.boardName}</span>
                 <span className="text-xs text-muted-foreground">

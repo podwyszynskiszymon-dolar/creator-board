@@ -16,7 +16,7 @@ export async function saveAppearance(_previous: AppearanceState, formData: FormD
   const user = await requireUser();
   const parsed = themeSchema.safeParse({ mode: formData.get("mode"), accent: formData.get("accent") });
   const language = LANGUAGE_CHOICES.find((choice) => choice === formData.get("language"));
-  if (!parsed.success || !language) return { error: "Pick a theme, an accent color and a language.", saved: false };
+  if (!parsed.success || !language) return { error: "Pick a theme and a language.", saved: false };
 
   const db = await createSupabaseServerClient();
   const result = await saveTheme(db, user.id, parsed.data);

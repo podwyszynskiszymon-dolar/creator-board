@@ -37,7 +37,7 @@ const CARD_ACTIVITY = 20;
 export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const user = await requireUser();
   const { t } = await getI18n();
-  const { card: cardParam } = await searchParams;
+  const { card: cardParam, capture } = await searchParams;
   const db = await createSupabaseServerClient();
   const [cards, boards] = await Promise.all([listInboxCards(db), listBoards(db, user.id)]);
   const inbox = cards.ok ? cards.data : [];
@@ -75,7 +75,8 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         subtitle={t.inbox.subtitle(t.plural.cards(inbox.length))}
       />
 
-      <QuickCapture />
+      {/* ?capture=1 (the phone bar's "+"): the field is ready to type in. */}
+      <QuickCapture autoFocus={capture === "1"} />
 
       {!cards.ok ? (
         <p className="text-sm text-destructive">{t.inbox.loadFailed}</p>

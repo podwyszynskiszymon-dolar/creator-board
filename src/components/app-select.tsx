@@ -4,6 +4,7 @@ import { Select } from "@base-ui/react/select";
 import { Check, ChevronsUpDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { POPUP } from "@/components/ui/menu-styles";
 
 /**
  * A styled dropdown (Base UI Select) used instead of the browser's native
@@ -48,7 +49,7 @@ export function AppSelect({ options, defaultValue, onValueChange, id, ariaLabel,
         id={id}
         aria-label={ariaLabel}
         className={cn(
-          "flex h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 text-left text-sm outline-none transition-colors select-none hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-disabled:opacity-50 data-popup-open:border-ring md:h-9",
+          "flex h-10 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-transparent bg-muted px-3.5 text-left text-sm outline-none transition-[background-color,border-color,box-shadow] duration-150 select-none hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 data-disabled:opacity-50 data-popup-open:border-ring md:h-9",
           className,
         )}
       >
@@ -69,15 +70,15 @@ export function AppSelect({ options, defaultValue, onValueChange, id, ariaLabel,
       </Select.Trigger>
       <Select.Portal>
         <Select.Positioner sideOffset={6} alignItemWithTrigger={false} className="z-50 outline-none select-none">
-          <Select.Popup className="max-h-[var(--available-height)] min-w-[var(--anchor-width)] origin-[var(--transform-origin)] overflow-y-auto rounded-xl border bg-popover p-1 text-sm text-popover-foreground shadow-xl outline-none transition-[scale,opacity] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+          <Select.Popup className={cn(POPUP, "max-h-[var(--available-height)] min-w-[var(--anchor-width)] overflow-y-auto text-sm")}>
             <Select.List>
               {options.map((option) => (
                 <Select.Item
                   key={option.value}
                   value={option.value}
-                  className="grid cursor-pointer grid-cols-[1rem_1fr] items-center gap-2 rounded-lg py-2 pr-3 pl-2 outline-none select-none data-highlighted:bg-muted data-selected:font-medium"
+                  className="grid cursor-pointer grid-cols-[1rem_1fr] items-center gap-2 rounded-xl py-2 pr-3 pl-2 outline-none select-none data-highlighted:bg-muted data-selected:font-medium"
                 >
-                  <Select.ItemIndicator className="col-start-1 text-primary">
+                  <Select.ItemIndicator className="col-start-1 text-caramel">
                     <Check className="size-4" aria-hidden="true" />
                   </Select.ItemIndicator>
                   <Select.ItemText className="col-start-2 flex items-center gap-2">

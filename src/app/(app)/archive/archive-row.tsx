@@ -8,6 +8,8 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { useToast } from "@/components/toast";
 import { useI18n } from "@/i18n/client";
 import { Button } from "@/components/ui/button";
+import { POPUP } from "@/components/ui/menu-styles";
+import { cn } from "@/lib/utils";
 
 import { deleteBoardPermanentlyAction, restoreBoardAction } from "../boards/actions";
 import { deleteCardPermanentlyAction, restoreCardAction } from "../cards/actions";
@@ -133,9 +135,9 @@ export function ArchiveRow({
                 </Menu.Trigger>
                 <Menu.Portal>
                   <Menu.Positioner sideOffset={4} align="end" className="z-50 outline-none">
-                    <Menu.Popup className="min-w-40 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                    <Menu.Popup className={cn(POPUP, "min-w-40")}>
                       <Menu.Item
-                        className="flex min-h-10 items-center rounded-md px-2 text-sm outline-none data-highlighted:bg-muted"
+                        className="flex min-h-10 items-center rounded-xl px-2 text-sm outline-none data-highlighted:bg-muted"
                         onClick={() => router.push(openHref)}
                       >
                         {openLabel ?? t.archive.open}

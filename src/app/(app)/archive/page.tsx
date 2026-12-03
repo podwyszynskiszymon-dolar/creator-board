@@ -6,7 +6,6 @@ import { INTL_LOCALE, type Locale } from "@/i18n/locales";
 import { getI18n } from "@/i18n/server";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
-import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
@@ -101,7 +100,7 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
                 maxLength={100}
                 placeholder={t.archive.search}
                 aria-label={t.archive.searchLabel}
-                className="h-10 w-full rounded-xl border bg-card pr-3 pl-9 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+                className="h-10 w-full rounded-full bg-card dark:border pr-3 pl-9 text-sm shadow-panel outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
               />
             </form>
           </div>
@@ -113,17 +112,9 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
               empty={q ? t.archive.noBoardsMatch(q) : t.archive.noBoards}
             >
               {result.data.boards.map((board) => {
-                const color = asPaletteColor(board.color);
                 return (
                   <ArchiveRow key={board.id} kind="board" id={board.id} name={board.name}>
-                    <span
-                      className={cn(
-                        "flex size-12 shrink-0 items-center justify-center rounded-xl",
-                        color ? ICON_TILE[color] : "bg-muted",
-                      )}
-                    >
-                      <BoardIcon icon={board.icon} color={board.color} className="size-5 text-current" />
-                    </span>
+                    <BoardIcon icon={board.icon} color={board.color} className="size-5 shrink-0" />
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="truncate font-medium">{board.name}</span>
                       <span className="text-sm text-muted-foreground">
@@ -198,7 +189,7 @@ function Section({
       {count === 0 ? (
         <EmptyState icon={Archive} title={empty} />
       ) : (
-        <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card shadow-panel">{children}</ul>
+        <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card dark:border shadow-panel">{children}</ul>
       )}
       {footnote && <p className="text-xs text-muted-foreground">{footnote}</p>}
     </section>
@@ -227,16 +218,14 @@ function BoardChip({
   board: { name: string; color: string; icon: string } | null;
   inboxLabel: string;
 }) {
-  const color = asPaletteColor(board?.color);
   return (
     <span
       className={cn(
-        "inline-flex max-w-40 shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
-        color ? ICON_TILE[color] : "bg-muted text-muted-foreground",
+        "inline-flex max-w-40 shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground",
       )}
     >
       {board ? (
-        <BoardIcon icon={board.icon} color={board.color} className="size-3 text-current" />
+        <BoardIcon icon={board.icon} color={board.color} className="size-3" />
       ) : (
         <Inbox className="size-3" aria-hidden="true" />
       )}

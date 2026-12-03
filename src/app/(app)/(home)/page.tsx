@@ -80,7 +80,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <TodayLine />
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{t.dashboard.title}</h1>
+          <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight md:text-4xl">{t.dashboard.title}</h1>
           <p className="text-muted-foreground">{t.dashboard.subtitle}</p>
         </div>
         <CaptureButton targetId={CAPTURE_INPUT} />
@@ -100,9 +100,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
             <Panel
               title={t.dashboard.quickCapture}
               icon={Lightbulb}
+              tone="ink"
               link={{ href: "/inbox", label: t.dashboard.inboxLink(overview.data.inboxCount) }}
             >
-              <QuickCapture placeholder={t.dashboard.newIdea} inputId={CAPTURE_INPUT} compact />
+              <QuickCapture placeholder={t.dashboard.newIdea} inputId={CAPTURE_INPUT} compact onInk />
             </Panel>
             {/* Wide screens: recent activity in the side column. */}
             <div className="hidden lg:flex lg:flex-1 lg:flex-col">{recent("flex-1")}</div>

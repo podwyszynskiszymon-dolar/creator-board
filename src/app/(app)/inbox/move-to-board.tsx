@@ -8,13 +8,14 @@ import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
 import { asPaletteColor } from "@/lib/palette-styles";
 import { cn } from "@/lib/utils";
+import { POPUP } from "@/components/ui/menu-styles";
 
 import { moveCardToBoardAction } from "../cards/actions";
 
 export type BoardOption = { id: string; name: string; color: string };
 
 const ITEM =
-  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-highlighted:bg-muted";
+  "flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-sm outline-none select-none data-highlighted:bg-muted";
 
 /** "Move to board ▾" under an inbox card: the card goes to that board's first column. */
 export function MoveToBoard({ cardId, title, boards }: { cardId: string; title: string; boards: BoardOption[] }) {
@@ -35,7 +36,7 @@ export function MoveToBoard({ cardId, title, boards }: { cardId: string; title: 
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={4} align="start" className="z-50 outline-none">
-          <Menu.Popup className="max-h-80 w-56 overflow-y-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+          <Menu.Popup className={cn(POPUP, "max-h-80 w-56 overflow-y-auto")}>
             {boards.map((board) => {
               const color = asPaletteColor(board.color);
               return (

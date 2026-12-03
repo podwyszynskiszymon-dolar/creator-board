@@ -32,20 +32,17 @@ export function SettingsCard({
       aria-labelledby={id}
       className={cn(
         "flex flex-col gap-5 rounded-2xl border p-5 shadow-panel md:p-6",
-        danger ? "border-destructive/30 bg-destructive/5" : "bg-card",
+        danger ? "border-destructive/30 bg-destructive/5" : "border-transparent bg-card dark:border-border",
         className,
       )}
     >
       <header className="flex items-start gap-3">
         {Icon && (
-          <span
-            className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-xl",
-              danger ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary",
-            )}
-          >
-            <Icon className="size-5" aria-hidden="true" />
-          </span>
+          <Icon
+            className={cn("mt-0.5 size-5 shrink-0", danger ? "text-destructive" : "text-muted-foreground")}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
         )}
         <div className="min-w-0 flex-1">
           <h2 id={id} className={cn("text-lg font-semibold", danger && "text-destructive")}>

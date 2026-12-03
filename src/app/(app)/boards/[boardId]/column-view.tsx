@@ -14,10 +14,11 @@ import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
 import { formatEstimate, totalEstimate } from "@/lib/estimate";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
-import { COLUMN_NEUTRAL, COLUMN_TINT } from "@/lib/palette-styles";
+import { COLUMN_SURFACE } from "@/lib/palette-styles";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
+import { POPUP } from "@/components/ui/menu-styles";
 
 import { useBoard } from "./board-context";
 import { CardTile, type TagInfo } from "./card-tile";
@@ -135,9 +136,9 @@ export function ColumnView({
       style={style}
       aria-label={column.name}
       className={cn(
-        "flex w-[85vw] max-w-72 shrink-0 snap-start flex-col gap-3 rounded-2xl border p-3 sm:w-72",
-        color ? COLUMN_TINT[color] : COLUMN_NEUTRAL,
-        isDragging && "z-10 shadow-lg ring-2 ring-primary/40",
+        "flex w-[85vw] max-w-72 shrink-0 snap-start flex-col gap-3 rounded-3xl p-3 sm:w-72",
+        COLUMN_SURFACE,
+        isDragging && "z-10 bg-background shadow-lift ring-2 ring-caramel/50",
       )}
     >
       <h2 className="flex items-center gap-1 text-sm font-semibold">
@@ -158,7 +159,7 @@ export function ColumnView({
             aria-label={t.board.renameColumnLabel(column.name)}
             onBlur={(event) => saveName(event.currentTarget.value)}
             onKeyDown={onKeyDown}
-            className="h-7 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="h-7 min-w-0 flex-1 rounded-full border border-ring bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
           />
         ) : (
           <button
@@ -182,7 +183,7 @@ export function ColumnView({
             {formatEstimate(totalMinutes)}
           </span>
         )}
-        <span className="rounded-full bg-background/80 px-2 text-xs font-medium text-muted-foreground tabular-nums">
+        <span className="rounded-full bg-card px-2 text-xs font-medium text-muted-foreground tabular-nums">
           <span className="sr-only">{t.board.cardsCount}</span>
           {cards.length}
         </span>
@@ -260,7 +261,7 @@ function SortableCard({
 }
 
 const ITEM =
-  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted";
+  "flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-sm outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted";
 
 /**
  * The "…" menu (Base UI Menu: keyboard navigation, focus handling and screen
@@ -311,7 +312,7 @@ function ColumnMenu({
               renaming.current = false;
               return restore;
             }}
-            className="w-52 origin-[var(--transform-origin)] rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none transition-[scale,opacity] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
+            className={cn(POPUP, "w-52")}
           >
             <Menu.Item
               className={ITEM}
@@ -380,7 +381,7 @@ function ColumnMenu({
                 </Menu.SubmenuTrigger>
                 <Menu.Portal>
                   <Menu.Positioner sideOffset={4} className="z-50 outline-none">
-                    <Menu.Popup className="w-56 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                    <Menu.Popup className={cn(POPUP, "w-56")}>
                       <Menu.Group>
                         <Menu.GroupLabel className="px-2 py-1 text-xs text-muted-foreground">
                           {t.board.moveItsCards(cardCount)}

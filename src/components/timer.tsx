@@ -1,6 +1,6 @@
 "use client";
 
-import { Square, Timer } from "lucide-react";
+import { Square } from "lucide-react";
 import Link from "next/link";
 import { createContext, useContext, useSyncExternalStore, useTransition, type ReactNode } from "react";
 
@@ -116,16 +116,17 @@ export function RunningTimerBar({ compact = false, onNavigate }: { compact?: boo
       role="status"
       aria-label={t.time.runningOn(timer.cardTitle)}
       className={cn(
-        "flex items-center gap-2 rounded-xl border border-primary/25 bg-primary/10 text-primary",
-        compact ? "py-0.5 pr-0.5 pl-2.5" : "p-1.5 pl-3",
+        "flex items-center gap-2 rounded-full bg-ink text-ink-foreground shadow-panel",
+        compact ? "py-0.5 pr-0.5 pl-3" : "p-1 pl-3.5",
       )}
     >
-      <Timer className="size-4 shrink-0 motion-safe:animate-pulse" aria-hidden="true" />
+      {/* A caramel dot that breathes while the clock runs. */}
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-caramel motion-safe:animate-pulse" />
       {!compact && (
         <Link
           href={cardHref(timer)}
           onClick={onNavigate}
-          className="min-w-0 flex-1 truncate text-sm font-medium text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          className="min-w-0 flex-1 truncate text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         >
           {timer.cardTitle}
         </Link>
@@ -137,7 +138,7 @@ export function RunningTimerBar({ compact = false, onNavigate }: { compact?: boo
         onClick={() => stop(timer.cardTitle)}
         aria-label={t.time.stopOn(timer.cardTitle)}
         title={t.time.stop}
-        className="flex size-10 shrink-0 items-center justify-center rounded-lg hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 md:size-8"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-ink-foreground/15 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 md:size-8"
       >
         <Square className="size-3.5 fill-current" aria-hidden="true" />
       </button>

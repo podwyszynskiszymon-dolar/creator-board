@@ -81,7 +81,7 @@ export function CardAttachments({ cardId, photos, files }: { cardId: string; pho
           // A label around a hidden file input: works with mouse, touch and keyboard.
           <label
             className={cn(
-              "inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border bg-card px-3 text-sm font-medium shadow-xs hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-ring",
+              "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-card dark:border px-3 text-sm font-medium shadow-panel hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-ring",
               uploading && "pointer-events-none opacity-60",
             )}
           >
@@ -99,7 +99,7 @@ export function CardAttachments({ cardId, photos, files }: { cardId: string; pho
       </div>
 
       {count > 0 && (
-        <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card">
+        <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card shadow-panel dark:border">
           {photos.map((photo, index) => (
             <AttachmentRow
               key={photo.id}

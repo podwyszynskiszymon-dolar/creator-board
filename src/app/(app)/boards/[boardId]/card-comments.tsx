@@ -75,7 +75,7 @@ export function CardComments({
           maxLength={2000}
           rows={1}
           placeholder={t.card.addCommentPlaceholder}
-          className="field-sizing-content max-h-48 min-h-11 flex-1 resize-none rounded-xl border border-input bg-card px-3 py-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+          className="field-sizing-content max-h-48 min-h-11 flex-1 resize-none rounded-2xl border border-transparent bg-muted focus-visible:bg-card px-3 py-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
         />
         <Button type="submit" size="icon" className="size-11" disabled={pending || draft.trim() === ""} aria-label={t.card.sendComment}>
           <SendHorizontal aria-hidden="true" />
@@ -125,7 +125,7 @@ function Comment({
   return (
     <li className="flex gap-3">
       {byClaude ? (
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-caramel-soft text-caramel-text">
           <Bot className="size-4" aria-hidden="true" />
         </span>
       ) : (
@@ -147,7 +147,7 @@ function Comment({
               maxLength={2000}
               aria-label={t.card.editComment}
               autoFocus
-              className="field-sizing-content min-h-20 w-full resize-y rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+              className="field-sizing-content min-h-20 w-full resize-y rounded-2xl border border-transparent bg-muted focus-visible:bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
             />
             <div className="flex gap-2">
               <Button type="submit" size="sm" disabled={pending}>

@@ -49,7 +49,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-center gap-2 p-4 sm:items-end"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-center gap-2 p-4 max-md:pb-[calc(6rem+env(safe-area-inset-bottom))] sm:items-end"
         aria-live="polite"
         role="status"
       >
@@ -91,15 +91,16 @@ function ToastItem({ toast, onDismiss, onShow }: { toast: Toast; onDismiss: (id:
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
       className={cn(
-        "pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-lg border bg-popover px-4 py-3 text-sm text-popover-foreground shadow-lg",
-        "animate-in fade-in slide-in-from-bottom-2",
-        toast.tone === "error" && "border-destructive/50 text-destructive",
+        // Dark (ink) toasts, like the hero card: they stand out from the light page without a border.
+        "pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl bg-ink py-2.5 pr-2.5 pl-4 text-sm text-ink-foreground shadow-lift",
+        "animate-in fade-in slide-in-from-bottom-4 zoom-in-95 duration-(--duration-slow) ease-(--ease-spring) motion-reduce:animate-none",
+        toast.tone === "error" && "bg-destructive text-white",
       )}
     >
       {/* Messages from the server arrive in English; msg() shows them in the app's language. */}
       <span className="flex-1">{msg(toast.message)}</span>
       {toast.undoTx && (
-        <Button size="sm" variant="outline" disabled={undoing} onClick={undo}>
+        <Button size="sm" disabled={undoing} onClick={undo} className="bg-caramel text-[#161616] shadow-none hover:bg-caramel/90">
           {undoing ? t.common.undoing : t.common.undo}
         </Button>
       )}
@@ -107,7 +108,7 @@ function ToastItem({ toast, onDismiss, onShow }: { toast: Toast; onDismiss: (id:
         type="button"
         aria-label={t.common.closeMessage}
         onClick={() => onDismiss(toast.id)}
-        className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="flex size-8 items-center justify-center rounded-full text-current/70 transition-colors hover:bg-current/10 hover:text-current"
       >
         <X className="size-4" aria-hidden="true" />
       </button>

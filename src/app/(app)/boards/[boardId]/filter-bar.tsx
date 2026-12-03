@@ -19,6 +19,7 @@ import { useI18n } from "@/i18n/client";
 import { PRIORITIES } from "@/lib/schemas/cards";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
+import { POPUP } from "@/components/ui/menu-styles";
 
 import type { TagInfo } from "./card-tile";
 
@@ -107,7 +108,7 @@ export function FilterBar({
             onKeyDown={(e) => e.key === "Enter" && search(e.currentTarget.value, 0)}
             placeholder={t.board.searchPlaceholder}
             aria-label={t.board.searchLabel}
-            className="h-10 w-full rounded-xl border bg-card pr-9 pl-9 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden"
+            className="h-10 w-full rounded-full bg-card dark:border pr-9 pl-9 text-sm shadow-panel outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden"
           />
           {searching ? (
             <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label={t.board.searching} />
@@ -208,7 +209,7 @@ export function FilterBar({
           <button
             type="button"
             onClick={clearAll}
-            className="flex h-10 items-center gap-1.5 rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring md:h-9"
+            className="flex h-10 items-center gap-1.5 rounded-full bg-card shadow-panel dark:border px-3 text-sm font-medium text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring md:h-9"
           >
             <X className="size-4" aria-hidden="true" /> {t.board.clearFilters}
           </button>
@@ -219,8 +220,8 @@ export function FilterBar({
 }
 
 const CHIP =
-  "flex h-10 items-center gap-1.5 rounded-xl border bg-card px-3.5 text-sm shadow-xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50";
-const CHIP_ON = "border-primary/50 bg-primary/10 text-primary hover:bg-primary/15";
+  "flex h-10 items-center gap-1.5 rounded-full bg-card dark:border px-3.5 text-sm shadow-panel transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50";
+const CHIP_ON = "border-transparent bg-ink text-ink-foreground hover:bg-ink/90";
 
 /** A dropdown of checkboxes; the button shows how many are picked. */
 function FilterMenu({
@@ -248,7 +249,7 @@ function FilterMenu({
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={4} align="start" className="z-50 outline-none">
-          <Menu.Popup className="max-h-80 min-w-48 overflow-y-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+          <Menu.Popup className={cn(POPUP, "max-h-80 min-w-48 overflow-y-auto")}>
             {children}
           </Menu.Popup>
         </Menu.Positioner>
@@ -264,7 +265,7 @@ function CheckItem({ checked, onChange, children }: { checked: boolean; onChange
       onCheckedChange={onChange}
       // Stay open, so several values can be picked in a row.
       closeOnClick={false}
-      className="grid cursor-pointer grid-cols-[1rem_1fr] items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-highlighted:bg-muted"
+      className="grid cursor-pointer grid-cols-[1rem_1fr] items-center gap-2 rounded-xl px-2 py-1.5 text-sm outline-none select-none data-highlighted:bg-muted"
     >
       <Menu.CheckboxItemIndicator className="col-start-1">
         <Check className="size-4" aria-hidden="true" />

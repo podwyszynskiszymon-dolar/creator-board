@@ -15,7 +15,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{title}</h1>
         {subtitle && <p className="text-muted-foreground md:text-lg">{subtitle}</p>}
       </div>
-      <div className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-panel md:p-8">{children}</div>
+      <div className="w-full max-w-md rounded-2xl bg-card dark:border p-6 shadow-panel md:p-8">{children}</div>
     </main>
   );
 }

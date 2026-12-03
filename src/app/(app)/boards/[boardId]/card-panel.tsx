@@ -44,13 +44,14 @@ import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
 import { INTL_LOCALE, type Locale } from "@/i18n/locales";
 import { cardRef } from "@/lib/card-ref";
-import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
+import { asPaletteColor } from "@/lib/palette-styles";
 import { PRIORITIES, type Priority } from "@/lib/schemas/cards";
 import { hrefWith } from "@/lib/url-params";
 import { formatTracked, totalTracked } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { ActivityEntry } from "@/lib/activity";
 import type { CardDetail } from "@/server/services/cards";
+import { POPUP } from "@/components/ui/menu-styles";
 
 import type { QuickActionResult } from "../actions";
 import {
@@ -70,6 +71,7 @@ import {
 } from "../../cards/actions";
 import { setAssigneeAction } from "../sharing-actions";
 
+import { useOpeningCard } from "./board-context";
 import { CardActivity } from "./card-activity";
 import { CardComments, type CommentPerson } from "./card-comments";
 import { CardAttachments } from "./card-attachments";
@@ -103,11 +105,11 @@ export function priorityOptions(labels: Record<Priority, string>) {
 }
 
 export const FIELD =
-  "w-full rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
+  "w-full rounded-xl border border-transparent bg-muted px-3.5 py-2 text-sm outline-none focus-visible:bg-card focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
 const LABEL = "text-xs font-medium text-muted-foreground";
 /** Same height and look as the dropdowns (AppSelect). */
 export const DATE_INPUT =
-  "h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-10 w-full min-w-0 rounded-xl border border-transparent bg-muted px-3.5 text-sm outline-none transition-[background-color,border-color,box-shadow] duration-150 hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 md:h-9";
 
 /**
  * Silent save for edits in the panel: shows "Saving…" / "Saved" at the top
@@ -187,6 +189,8 @@ export function CardPanel({
   readOnly?: boolean;
 }) {
   const { t, locale } = useI18n();
+  // Set when this card was clicked and its placeholder panel is already showing.
+  const { opening } = useOpeningCard();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -244,7 +248,7 @@ export function CardPanel({
             <Menu.Portal>
               {/* Above the panel (z-50), or the menu would open behind it. */}
               <Menu.Positioner sideOffset={4} align="end" className="z-[60] outline-none">
-                <Menu.Popup className="w-64 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                <Menu.Popup className={cn(POPUP, "w-64")}>
                   <ExportItems
                     what="card"
                     onPick={(format) => startDownload(`/cards/${card.id}/export?format=${format}`)}
@@ -313,6 +317,7 @@ export function CardPanel({
       title={t.card.details}
       toolbar={toolbar}
       wide
+      instant={opening?.id === card.id}
       onClose={close}
       // Return focus to the card that was opened, so keyboard users keep their place.
       returnFocusTo={`[data-card-id="${card.id}"] a`}
@@ -343,13 +348,13 @@ export function CardPanel({
             maxLength={10_000}
             placeholder={t.card.descriptionPlaceholder}
             onBlur={(e) => e.currentTarget.value !== card.description && update({ description: e.currentTarget.value })}
-            className="field-sizing-content min-h-20 w-full resize-y rounded-xl border border-transparent bg-muted/50 px-4 py-3 text-sm leading-relaxed outline-none hover:border-border focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/30"
+            className="field-sizing-content min-h-20 w-full resize-y rounded-2xl border border-transparent bg-card px-4 py-3 shadow-panel text-sm leading-relaxed outline-none hover:border-border focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/30"
           />
         </ReadOnly>
 
         {/* Properties: right column on wide screens, right under the title on phones */}
         <aside aria-label={t.card.properties} className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <ReadOnly when={readOnly} className="flex flex-col gap-1 rounded-2xl border bg-card p-3 shadow-panel">
+          <ReadOnly when={readOnly} className="flex flex-col gap-1 rounded-2xl bg-card p-3 shadow-panel dark:border">
             {card.boardId === null ? (
               // An inbox card picks a BOARD; it lands in that board's first column.
               <Property icon={CircleDot} label={t.card.board} htmlFor="card-column">
@@ -515,7 +520,7 @@ export function CardPanel({
             )}
           </ReadOnly>
 
-          <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2.5 rounded-2xl border bg-card p-4 text-sm shadow-panel">
+          <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2.5 rounded-2xl bg-card p-4 text-sm shadow-panel dark:border">
             <dt className="flex items-center gap-2 text-muted-foreground">
               <History className="size-4" aria-hidden="true" /> {t.card.created}
             </dt>
@@ -540,8 +545,8 @@ export function CardPanel({
           <ReadOnly
             when={readOnly}
             className={cn(
-              "flex flex-col gap-2 rounded-xl border p-4",
-              card.blockedReason ? "border-pal-red/30 bg-pal-red-soft" : "border-dashed",
+              "flex flex-col gap-2 rounded-2xl p-4",
+              card.blockedReason ? "bg-pal-red-soft" : "bg-card shadow-panel dark:border",
             )}
           >
             <label
@@ -632,28 +637,20 @@ export function CardPanel({
 }
 
 const TOOL_BUTTON =
-  "flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40";
-const MENU_ITEM = "flex min-h-10 items-center gap-2 rounded-md px-2 text-sm outline-none data-highlighted:bg-muted";
+  "flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40";
+const MENU_ITEM = "flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm outline-none data-highlighted:bg-muted";
 
 /** "Game / ● In progress" (or "Inbox") at the top of the panel. */
 function Breadcrumb({ board, column }: { board: PanelBoard | null; column: ColumnOption | null }) {
   const { t } = useI18n();
-  const color = asPaletteColor(board?.color);
   const columnColor = asPaletteColor(column?.color);
   return (
     <nav aria-label={t.card.where} className="flex min-w-0 items-center gap-2 text-sm">
-      <span
-        className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-lg",
-          color ? ICON_TILE[color] : "bg-muted",
-        )}
-      >
-        {board ? (
-          <BoardIcon icon={board.icon} color={board.color} className="size-4 text-current" />
-        ) : (
-          <Inbox className="size-4" aria-hidden="true" />
-        )}
-      </span>
+      {board ? (
+        <BoardIcon icon={board.icon} color={board.color} className="size-[18px] shrink-0" />
+      ) : (
+        <Inbox className="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
+      )}
       <span className="truncate font-medium max-sm:sr-only">{board?.name ?? t.common.inbox}</span>
       {column && (
         <>
@@ -663,13 +660,12 @@ function Breadcrumb({ board, column }: { board: PanelBoard | null; column: Colum
           {/* The column's own color (as on the board), or neutral when it has none. */}
           <span
             className={cn(
-              "inline-flex min-w-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium",
-              columnColor ? ICON_TILE[columnColor] : "bg-muted text-muted-foreground",
+              "inline-flex min-w-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium",
             )}
           >
             <span
               aria-hidden="true"
-              className={cn("size-1.5 shrink-0 rounded-full", columnColor ? DOT_COLOR[columnColor] : "bg-current")}
+              className={cn("size-2 shrink-0 rounded-full", columnColor ? DOT_COLOR[columnColor] : "bg-muted-foreground")}
             />
             <span className="truncate">{column.name}</span>
           </span>
@@ -757,7 +753,7 @@ export function SectionTabs({ tabs }: { tabs: SectionTab[] }) {
       <div
         role="tablist"
         aria-label={t.card.sections}
-        className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none]"
+        className="flex w-max max-w-full gap-1 overflow-x-auto rounded-full bg-card p-1 shadow-panel [scrollbar-width:none] dark:border"
       >
         {tabs.map((tab, index) => {
           const selected = tab.id === current?.id;
@@ -773,14 +769,14 @@ export function SectionTabs({ tabs }: { tabs: SectionTab[] }) {
               onClick={() => setActive(tab.id)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                "-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-                selected && "border-primary font-medium text-primary",
+                "flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-9",
+                selected && "bg-ink font-medium text-ink-foreground hover:text-ink-foreground",
               )}
             >
               <tab.icon className="size-4" aria-hidden="true" />
               {tab.label}
               {tab.count && (
-                <span className={cn("rounded-md px-1.5 text-xs tabular-nums", selected ? "bg-primary/10" : "bg-muted")}>
+                <span className={cn("rounded-full px-1.5 text-xs tabular-nums", selected ? "bg-ink-foreground/15" : "bg-muted")}>
                   {tab.count}
                 </span>
               )}
@@ -817,6 +813,7 @@ export function PanelShell({
   status,
   toolbar,
   wide = false,
+  instant = false,
   onClose,
   returnFocusTo,
   footer,
@@ -827,6 +824,8 @@ export function PanelShell({
   /** Replaces the visible title in the top bar (the title is still read by screen readers). */
   toolbar?: ReactNode;
   wide?: boolean;
+  /** Already on screen as a placeholder (opening-card.tsx): appear without sliding in again. */
+  instant?: boolean;
   onClose: () => void;
   /** CSS selector of the element that gets focus back when the panel closes. */
   returnFocusTo: string;
@@ -837,15 +836,22 @@ export function PanelShell({
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/30 transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        {/* Opening: the sheet glides in on a soft spring while the page dims. Closing is quicker. */}
+        <Dialog.Backdrop
+          className={cn(
+            "fixed inset-0 z-40 bg-black/25 transition-opacity duration-(--duration-slow) ease-(--ease-out) data-ending-style:opacity-0 data-ending-style:duration-(--duration-base) data-starting-style:opacity-0 motion-reduce:transition-none dark:bg-black/50",
+            instant && "data-starting-style:opacity-100",
+          )}
+        />
         <Dialog.Popup
           finalFocus={() => firstVisible(returnFocusTo) ?? true}
           className={cn(
-            "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-2xl outline-none transition-transform duration-200 data-ending-style:translate-x-full data-starting-style:translate-x-full sm:border-l",
-            wide ? "sm:max-w-3xl md:inset-y-2 md:right-2 md:rounded-2xl md:border lg:max-w-5xl" : "sm:max-w-lg",
+            "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-2xl outline-none transition-[translate,opacity] duration-(--duration-slow) ease-(--ease-spring) will-change-transform data-ending-style:translate-x-full data-ending-style:duration-(--duration-base) data-ending-style:ease-(--ease-in) data-starting-style:translate-x-full motion-reduce:transition-none motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0 dark:sm:border-l",
+            wide ? "sm:max-w-3xl md:inset-y-2 md:right-2 md:overflow-hidden md:rounded-3xl lg:max-w-5xl dark:md:border" : "sm:max-w-lg",
+            instant && "data-starting-style:translate-x-0",
           )}
         >
-          <header className="flex items-center gap-2 border-b px-4 py-2.5 md:px-6">
+          <header className="flex items-center gap-2 px-4 py-2.5 md:px-6">
             <Dialog.Title
               className={cn("flex-1 truncate text-sm font-medium text-muted-foreground", toolbar && "sr-only")}
             >
@@ -864,7 +870,7 @@ export function PanelShell({
           <div className={cn("flex flex-1 flex-col gap-6 overflow-y-auto px-4 py-5", wide && "md:px-8 md:py-6")}>
             {children}
           </div>
-          {footer && <footer className="flex flex-wrap items-center gap-2 border-t px-4 py-3">{footer}</footer>}
+          {footer && <footer className="flex flex-wrap items-center gap-2 border-t bg-card px-4 py-3">{footer}</footer>}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
@@ -1085,7 +1091,7 @@ function Assignees({
             className={cn(
               "flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs focus-visible:outline-2 focus-visible:outline-ring",
               on
-                ? "border-primary/40 bg-primary/10 font-medium text-primary"
+                ? "border-transparent bg-ink font-medium text-ink-foreground"
                 : "text-muted-foreground opacity-70 hover:opacity-100",
             )}
           >

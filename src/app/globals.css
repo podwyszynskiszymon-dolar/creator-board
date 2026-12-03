@@ -59,6 +59,11 @@
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-foreground: var(--foreground);
+  --color-ink: var(--ink-surface);
+  --color-ink-foreground: var(--ink-surface-foreground);
+  --color-caramel: var(--caramel);
+  --color-caramel-soft: var(--caramel-soft);
+  --color-caramel-text: var(--caramel-text);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
@@ -91,7 +96,8 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --shadow-panel: 0 1px 2px var(--shadow-faint), 0 6px 20px -8px var(--shadow-soft);
+  --shadow-panel: 0 1px 2px var(--shadow-faint), 0 8px 24px -10px var(--shadow-soft);
+  --shadow-lift: 0 2px 4px var(--shadow-faint), 0 18px 40px -12px var(--shadow-soft);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -108,83 +114,104 @@
  */
 :root {
   color-scheme: light dark;
-  /* Light: a faint lavender-grey page, white panels, deep navy text.
-     Dark: a near-black navy page, panels one step lighter. */
-  --background: light-dark(oklch(0.982 0.004 286), oklch(0.155 0.014 276));
-  --foreground: light-dark(oklch(0.21 0.034 272), oklch(0.965 0.006 276));
-  --card: light-dark(oklch(1 0 0), oklch(0.2 0.017 276));
+  /* Light: a warm stone page, white cards, near-black ink.
+     Dark: a deep navy-black page (#0E1A1F), cards one step lighter.
+     Caramel is the only accent (focus, running timer, small highlights). */
+  --background: light-dark(#f1eeea, #0e1a1f);
+  --foreground: light-dark(#161616, #ece6e1);
+  --card: light-dark(#ffffff, #15242a);
   --card-foreground: var(--foreground);
-  --popover: light-dark(oklch(1 0 0), oklch(0.215 0.018 276));
+  --popover: light-dark(#ffffff, #1a2b32);
   --popover-foreground: var(--foreground);
-  --primary: light-dark(oklch(0.21 0.034 272), oklch(0.93 0.008 276));
-  --primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.2 0.017 276));
-  --secondary: light-dark(oklch(0.962 0.007 286), oklch(0.255 0.02 276));
+  /* Ink: primary buttons, the selected pill and the dark "hero" card. */
+  --primary: light-dark(#161616, #ece6e1);
+  --primary-foreground: light-dark(#faf8f5, #10232a);
+  --ink-surface: light-dark(#161616, #ece6e1);
+  --ink-surface-foreground: light-dark(#faf8f5, #10232a);
+  --secondary: light-dark(#f6f3ef, #1c2e35);
   --secondary-foreground: var(--foreground);
-  --muted: light-dark(oklch(0.962 0.007 286), oklch(0.255 0.02 276));
-  --muted-foreground: light-dark(oklch(0.52 0.028 270), oklch(0.71 0.022 274));
-  --accent: light-dark(oklch(0.955 0.012 286), oklch(0.27 0.024 276));
+  --muted: light-dark(#f6f3ef, #1c2e35);
+  --muted-foreground: light-dark(#6e6662, #a79e9c);
+  --accent: light-dark(#efe9e3, #22363e);
   --accent-foreground: var(--foreground);
-  --destructive: light-dark(oklch(0.55 0.13 20), oklch(0.72 0.11 20));
-  --border: light-dark(oklch(0.925 0.008 286), oklch(1 0 0 / 9%));
-  --input: light-dark(oklch(0.91 0.01 286), oklch(1 0 0 / 13%));
-  --ring: light-dark(oklch(0.65 0.03 276), oklch(0.6 0.03 276));
+  --caramel: light-dark(#b58863, #c99a73);
+  --caramel-soft: light-dark(#f5ede6, #33352f);
+  --caramel-text: light-dark(#7d5a3c, #dcc0a6);
+  --destructive: light-dark(#a8473d, #e0968c);
+  --border: light-dark(#e7e1db, rgb(255 255 255 / 8%));
+  --input: light-dark(#e2dbd4, rgb(255 255 255 / 12%));
+  --ring: var(--caramel);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.75rem;
-  /* Soft panel shadow (light-dark() takes colours only, so the colours switch, not the shadow). */
-  --shadow-faint: light-dark(oklch(0.3 0.05 276 / 0.04), oklch(0 0 0 / 0.25));
-  --shadow-soft: light-dark(oklch(0.3 0.05 276 / 0.09), oklch(0 0 0 / 0.3));
-  --sidebar: light-dark(oklch(0.993 0.002 286), oklch(0.18 0.016 276));
+  --radius: 0.875rem;
+  /* Soft two-layer shadow (light-dark() takes colours only, so the colours switch, not the shadow). */
+  --shadow-faint: light-dark(rgb(40 30 20 / 0.04), rgb(0 0 0 / 0.25));
+  --shadow-soft: light-dark(rgb(40 30 20 / 0.08), rgb(0 0 0 / 0.35));
+  --sidebar: light-dark(#f1eeea, #0e1a1f);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: light-dark(oklch(0.955 0.01 286), oklch(0.255 0.02 276));
+  --sidebar-accent: light-dark(#e8e2dc, #1c2e35);
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
+
+  /*
+   * Motion: one set of curves for the whole app.
+   * ease-out: things that appear or answer a click (fast start, soft landing).
+   * spring: panels and lifted cards, with a tiny overshoot so they feel physical
+   * (a CSS linear() curve, so no animation library is needed).
+   */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: linear(0, 0.06 2%, 0.24 5%, 0.5 9%, 0.76 14%, 0.92 19%, 1.01 25%, 1.03 30%, 1.02 38%, 1.003 50%, 0.998 62%, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 280ms;
 }
 
 /*
- * The palette: ten muted colours with the same lightness and softness, so
+ * The palette: ten earthy colours (clay, ochre, sage, denim, plum, ...) that sit
+ * with the stone and ink neutrals. Muted on purpose, so
  * boards, tags, columns, priorities and status colours read as one family.
  * Each has three strengths: the solid colour (dots, bars, edges), a soft tint
  * (backgrounds) and a text colour that stays readable on that tint.
  * The names match public.palette_color in the database.
  */
 :root {
-  --pal-slate: light-dark(oklch(0.66 0.021 255), oklch(0.72 0.02 255));
-  --pal-slate-soft: light-dark(oklch(0.955 0.005 255), oklch(0.3 0.009 255));
-  --pal-slate-text: light-dark(oklch(0.46 0.019 255), oklch(0.86 0.014 255));
-  --pal-red: light-dark(oklch(0.66 0.085 20), oklch(0.72 0.08 20));
-  --pal-red-soft: light-dark(oklch(0.955 0.022 20), oklch(0.3 0.035 20));
-  --pal-red-text: light-dark(oklch(0.46 0.075 20), oklch(0.86 0.055 20));
-  --pal-orange: light-dark(oklch(0.66 0.081 48), oklch(0.72 0.076 48));
-  --pal-orange-soft: light-dark(oklch(0.955 0.021 48), oklch(0.3 0.033 48));
-  --pal-orange-text: light-dark(oklch(0.46 0.071 48), oklch(0.86 0.052 48));
-  --pal-amber: light-dark(oklch(0.66 0.077 82), oklch(0.72 0.072 82));
-  --pal-amber-soft: light-dark(oklch(0.955 0.02 82), oklch(0.3 0.032 82));
-  --pal-amber-text: light-dark(oklch(0.46 0.068 82), oklch(0.86 0.05 82));
-  --pal-green: light-dark(oklch(0.66 0.072 150), oklch(0.72 0.068 150));
-  --pal-green-soft: light-dark(oklch(0.955 0.019 150), oklch(0.3 0.03 150));
-  --pal-green-text: light-dark(oklch(0.46 0.064 150), oklch(0.86 0.047 150));
-  --pal-teal: light-dark(oklch(0.66 0.072 190), oklch(0.72 0.068 190));
-  --pal-teal-soft: light-dark(oklch(0.955 0.019 190), oklch(0.3 0.03 190));
-  --pal-teal-text: light-dark(oklch(0.46 0.064 190), oklch(0.86 0.047 190));
-  --pal-blue: light-dark(oklch(0.66 0.077 245), oklch(0.72 0.072 245));
-  --pal-blue-soft: light-dark(oklch(0.955 0.02 245), oklch(0.3 0.032 245));
-  --pal-blue-text: light-dark(oklch(0.46 0.068 245), oklch(0.86 0.05 245));
-  --pal-indigo: light-dark(oklch(0.66 0.085 277), oklch(0.72 0.08 277));
-  --pal-indigo-soft: light-dark(oklch(0.955 0.022 277), oklch(0.3 0.035 277));
-  --pal-indigo-text: light-dark(oklch(0.46 0.075 277), oklch(0.86 0.055 277));
-  --pal-violet: light-dark(oklch(0.66 0.081 303), oklch(0.72 0.076 303));
-  --pal-violet-soft: light-dark(oklch(0.955 0.021 303), oklch(0.3 0.033 303));
-  --pal-violet-text: light-dark(oklch(0.46 0.071 303), oklch(0.86 0.052 303));
-  --pal-pink: light-dark(oklch(0.66 0.077 355), oklch(0.72 0.072 355));
-  --pal-pink-soft: light-dark(oklch(0.955 0.02 355), oklch(0.3 0.032 355));
-  --pal-pink-text: light-dark(oklch(0.46 0.068 355), oklch(0.86 0.05 355));
+  --pal-slate: light-dark(#6F7F88, #89969D);
+  --pal-slate-soft: light-dark(#EBEDEE, #2B3A41);
+  --pal-slate-text: light-dark(#566268, #AEB3B5);
+  --pal-red: light-dark(#B5655A, #C28178);
+  --pal-red-soft: light-dark(#F5E9E8, #3B3436);
+  --pal-red-text: light-dark(#884F47, #D1A69E);
+  --pal-orange: light-dark(#C07A4F, #CB926F);
+  --pal-orange-soft: light-dark(#F6ECE6, #3E3933);
+  --pal-orange-text: light-dark(#8A5A3D, #D6B098);
+  --pal-amber: light-dark(#C29A4A, #CDAC6B);
+  --pal-amber-soft: light-dark(#F6F1E6, #3F4032);
+  --pal-amber-text: light-dark(#7D6535, #D7C096);
+  --pal-green: light-dark(#7E9273, #95A68C);
+  --pal-green-soft: light-dark(#EDF0EB, #2E3E3C);
+  --pal-green-text: light-dark(#5D6A55, #B5BCAA);
+  --pal-teal: light-dark(#5F8C86, #7CA19C);
+  --pal-teal-soft: light-dark(#E9EFEE, #273D40);
+  --pal-teal-text: light-dark(#4B6B67, #A6B9B4);
+  --pal-blue: light-dark(#5B7A99, #7992AB);
+  --pal-blue-soft: light-dark(#E8ECF1, #263945);
+  --pal-blue-text: light-dark(#485E74, #A4B0BD);
+  --pal-indigo: light-dark(#4F5D86, #6F7A9C);
+  --pal-indigo-soft: light-dark(#E6E8EE, #233240);
+  --pal-indigo-text: light-dark(#3F4967, #9EA2B4);
+  --pal-violet: light-dark(#85688F, #9B83A3);
+  --pal-violet-soft: light-dark(#EEEAEF, #303442);
+  --pal-violet-text: light-dark(#66516D, #B9A7B8);
+  --pal-pink: light-dark(#B77A8A, #C4929F);
+  --pal-pink-soft: light-dark(#F5ECEF, #3C3941);
+  --pal-pink-text: light-dark(#835A65, #D2B0B6);
   /* Status colours come from the same family. */
   --danger: var(--pal-red-text);
   --danger-soft: var(--pal-red-soft);
@@ -204,31 +231,6 @@
   color-scheme: light dark;
 }
 
-/*
- * Accent color: buttons, focus rings and highlights. "slate" keeps the
- * neutral default above. Slightly muted, from the same family as the palette.
- */
-[data-accent="blue"] {
-  --primary: light-dark(oklch(0.53 0.13 250), oklch(0.74 0.1 250));
-}
-[data-accent="indigo"] {
-  --primary: light-dark(oklch(0.5 0.16 277), oklch(0.72 0.12 277));
-}
-[data-accent="violet"] {
-  --primary: light-dark(oklch(0.52 0.15 302), oklch(0.74 0.11 302));
-}
-[data-accent="teal"] {
-  --primary: light-dark(oklch(0.52 0.08 192), oklch(0.76 0.08 192));
-}
-[data-accent="pink"] {
-  --primary: light-dark(oklch(0.54 0.14 355), oklch(0.76 0.1 355));
-}
-[data-accent]:not([data-accent="slate"]) {
-  --ring: var(--primary);
-  /* Selected tabs, active nav and soft highlights take a tint of the accent. */
-  --accent: color-mix(in oklab, var(--primary) 10%, var(--card));
-  --sidebar-accent: var(--accent);
-}
 
 @layer base {
   * {
@@ -279,5 +281,106 @@
     :focus,
     [readonly]
   ):hover {
-  background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+  background-color: color-mix(in oklab, var(--accent) 85%, transparent);
+}
+
+/* Checkboxes and radios in the ink colour (checklists, filters). */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--ink-surface);
+}
+
+/* ---------------------------------------------------------------------------
+ * Motion (redesign, 2026-12-03). Short, purposeful animations, only on
+ * transform and opacity (cheap for the browser), all switched off for people
+ * who ask their device for reduced motion.
+ * ------------------------------------------------------------------------- */
+
+/*
+ * A card that appears (added, duplicated, restored, moved to another column)
+ * rises and fades in. @starting-style gives the "before" look for the first
+ * frame, so no JavaScript is needed.
+ */
+.card-enter {
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    translate var(--duration-slow) var(--ease-spring),
+    box-shadow var(--duration-base) var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+/*
+ * The card that follows the pointer while dragging (board-columns.tsx): it
+ * lifts (slightly bigger, tilted, deeper shadow) when picked up, and settles
+ * back while dnd-kit glides it into place (`is-dropping` on its wrapper).
+ */
+.drag-lift {
+  scale: 1.03;
+  rotate: 1.5deg;
+  box-shadow: var(--shadow-lift);
+  transition:
+    scale var(--duration-base) var(--ease-spring),
+    rotate var(--duration-base) var(--ease-spring),
+    box-shadow var(--duration-base) var(--ease-out);
+  @starting-style {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+.is-dropping .drag-lift {
+  scale: 1;
+  rotate: 0deg;
+  box-shadow: none;
+}
+
+/*
+ * View transitions (React <ViewTransition>, see view-switch.tsx and page.tsx).
+ * - .pill: the selected pill (view switch, tabs, navigation) slides to its new place.
+ * - .view: switching Board / List / Table / Timeline crossfades the content.
+ */
+::view-transition {
+  /* Clicks during an animation reach the page instead of being lost. */
+  pointer-events: none;
+}
+::view-transition-group(.pill) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-spring);
+}
+::view-transition-old(.view) {
+  animation: var(--duration-fast) var(--ease-in) both vt-fade reverse;
+}
+::view-transition-new(.view) {
+  animation:
+    var(--duration-base) var(--ease-out) var(--duration-fast) both vt-fade,
+    var(--duration-slow) var(--ease-out) both vt-rise;
+}
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-rise {
+  from {
+    translate: 0 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-enter,
+  .drag-lift {
+    transition: none;
+  }
+  .drag-lift {
+    scale: 1;
+    rotate: 0deg;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
 }

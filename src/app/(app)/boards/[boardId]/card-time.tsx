@@ -49,7 +49,7 @@ export function TimeTracked({
       {timing && running && (
         <LiveClock
           startedAt={running.startedAt}
-          className="rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary"
+          className="rounded-full bg-caramel-soft px-2 py-0.5 text-xs font-semibold text-caramel-text"
         />
       )}
       {!readOnly && (
@@ -59,7 +59,8 @@ export function TimeTracked({
           variant={timing ? "default" : "outline"}
           disabled={pending}
           onClick={() => (timing ? stop(card.title) : start(card.id, card.title))}
-          className="ml-auto h-10 md:h-8"
+          // While running the button turns caramel, the one accent colour, so it is easy to find.
+          className={cn("ml-auto h-10 md:h-8", timing && "bg-caramel text-[#161616] hover:bg-caramel/90")}
         >
           {timing ? (
             <Square className="size-3.5 fill-current" aria-hidden="true" />

@@ -133,4 +133,4 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
 }
 
 const PAGER =
-  "flex h-10 items-center rounded-xl border bg-card px-4 text-sm font-medium shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
+  "flex h-10 items-center rounded-full bg-card dark:border px-4 text-sm font-medium shadow-panel hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";

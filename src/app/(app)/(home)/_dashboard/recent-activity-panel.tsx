@@ -65,7 +65,7 @@ export function RecentActivityPanel({
             const sentence = summarize(entry, locale);
             return (
               <li key={entry.txId} className="flex min-w-0 items-center gap-3 rounded-xl bg-muted/60 px-3 py-2.5">
-                <ChangeKindTile kind={changeKind(entry)} className="bg-card" />
+                <ChangeKindTile kind={changeKind(entry)} />
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span
                     title={sentence}
