@@ -667,6 +667,54 @@ export type Database = {
           },
         ]
       }
+      time_entries: {
+        Row: {
+          card_id: string
+          created_at: string
+          created_by: string | null
+          ended_at: string | null
+          id: string
+          note: string | null
+          source: string
+          started_at: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          created_at?: string
+          created_by?: string | null
+          ended_at?: string | null
+          id?: string
+          note?: string | null
+          source: string
+          started_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          created_by?: string | null
+          ended_at?: string | null
+          id?: string
+          note?: string | null
+          source?: string
+          started_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "time_entries_card_id_user_id_fkey"
+            columns: ["card_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -745,6 +793,10 @@ export type Database = {
         Args: { p_entity_type: string; p_id: string }
         Returns: undefined
       }
+      duplicate_card: {
+        Args: { p_card_id: string; p_title: string }
+        Returns: string
+      }
       move_card: {
         Args: {
           p_board_id: string
@@ -789,7 +841,9 @@ export type Database = {
         }[]
       }
       renumber_cards: { Args: { p_column_id: string }; Returns: undefined }
+      start_timer: { Args: { p_card_id: string }; Returns: string }
       storage_used: { Args: Record<PropertyKey, never>; Returns: number }
+      stop_timer: { Args: Record<PropertyKey, never>; Returns: number }
       undo_operation: { Args: { p_tx_id: number }; Returns: undefined }
     }
     Enums: {
