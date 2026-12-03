@@ -19,7 +19,7 @@ import {
   type SortKey,
 } from "@/lib/board-sort";
 import { useI18n } from "@/i18n/client";
-import { asPaletteColor } from "@/lib/palette-styles";
+import { asPaletteColor, ROW_ACCENT } from "@/lib/palette-styles";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
@@ -104,6 +104,7 @@ export function BoardList({
           {columns.map((column) => {
             const inColumn = cards.filter((card) => card.columnId === column.id && visibleIds.has(card.id));
             if (inColumn.length === 0) return null;
+            const listColor = asPaletteColor(column.color);
             return (
               <section key={column.id} aria-labelledby={`list-${column.id}`} className="flex flex-col gap-2">
                 <h3 id={`list-${column.id}`} className="flex items-center gap-2 text-sm font-semibold">
@@ -118,7 +119,10 @@ export function BoardList({
                       <Link
                         href={cardHref(card.id)}
                         scroll={false}
-                        className="flex flex-col gap-1.5 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:flex-row md:items-center md:gap-4"
+                        className={cn(
+                          "flex flex-col gap-1.5 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:flex-row md:items-center md:gap-4",
+                          listColor && ROW_ACCENT[listColor],
+                        )}
                       >
                         <span className="text-sm font-medium break-words md:flex-1">{card.title}</span>
                         <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">

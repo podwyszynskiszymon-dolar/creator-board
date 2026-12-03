@@ -9,12 +9,14 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDot,
+  Copy,
   Clock,
   ExternalLink,
   Flag,
   Hash,
   History,
   Inbox,
+  LayoutGrid,
   Link2,
   ListChecks,
   MessageSquare,
@@ -22,6 +24,7 @@ import {
   Pencil,
   Plus,
   Tag,
+  Timer,
   Trash2,
   Users,
   X,
@@ -31,7 +34,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { AppSelect } from "@/components/app-select";
-import { BoardIcon } from "@/components/board-icon";
+import { BoardIcon, DOT_COLOR } from "@/components/board-icon";
 import { ExportItems, startDownload } from "@/components/export-menu";
 import { TagChip } from "@/components/card-badges";
 import { useToast } from "@/components/toast";
@@ -44,6 +47,7 @@ import { cardRef } from "@/lib/card-ref";
 import { asPaletteColor, ICON_TILE } from "@/lib/palette-styles";
 import { PRIORITIES, type Priority } from "@/lib/schemas/cards";
 import { hrefWith } from "@/lib/url-params";
+import { formatTracked, totalTracked } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { ActivityEntry } from "@/lib/activity";
 import type { CardDetail } from "@/server/services/cards";
@@ -59,6 +63,7 @@ import {
   deleteLinkAction,
   moveCardAction,
   moveCardToBoardAction,
+  duplicateCardAction,
   removeTagFromCardAction,
   updateCardAction,
   updateChecklistItemAction,
@@ -68,10 +73,11 @@ import { setAssigneeAction } from "../sharing-actions";
 import { CardActivity } from "./card-activity";
 import { CardComments, type CommentPerson } from "./card-comments";
 import { CardAttachments } from "./card-attachments";
+import { CardTime, TimeTracked } from "./card-time";
 import { EstimateInput } from "./estimate-input";
 import type { TagInfo } from "./card-tile";
 
-type ColumnOption = { id: string; name: string };
+type ColumnOption = { id: string; name: string; color: string | null };
 /** The board a card is on, for the breadcrumb (null for an inbox card). */
 export type PanelBoard = {
   id: string;
@@ -164,8 +170,8 @@ export function CardPanel({
   /** The board's columns (empty for an inbox card). */
   columns: ColumnOption[];
   tags: TagInfo[];
-  /** Boards an inbox card can be moved to (only used in the inbox). */
-  boards?: { id: string; name: string }[];
+  /** Boards the card can be moved to (for a board card: the same owner's boards you can edit, this one included). */
+  boards?: { id: string; name: string; color?: string }[];
   board?: PanelBoard | null;
   /** The cards before and after this one (board order), for the arrows at the top. */
   neighbours?: { previous: string | null; next: string | null };
@@ -212,7 +218,7 @@ export function CardPanel({
 
   const toolbar = (
     <>
-      <Breadcrumb board={board} columnName={column?.name ?? null} />
+      <Breadcrumb board={board} column={column ?? null} />
       <div className="ml-auto flex shrink-0 items-center gap-0.5">
         <span className="mr-2 text-xs text-muted-foreground max-sm:sr-only" aria-live="polite">
           {status}
@@ -246,6 +252,20 @@ export function CardPanel({
                   {!readOnly && (
                     <>
                       <Menu.Separator className="my-1 h-px bg-border" />
+                      <Menu.Item
+                        className={MENU_ITEM}
+                        disabled={pending}
+                        onClick={() =>
+                          // The copy opens right away, so it can be renamed or changed.
+                          run(
+                            () => duplicateCardAction(card.id),
+                            t.card.duplicated(card.title),
+                            (result) => result.cardId && router.replace(cardHref(result.cardId), { scroll: false }),
+                          )
+                        }
+                      >
+                        <Copy className="size-4" aria-hidden="true" /> {t.card.duplicate}
+                      </Menu.Item>
                       <Menu.Item
                         className={MENU_ITEM}
                         disabled={pending}
@@ -355,30 +375,57 @@ export function CardPanel({
                 />
               </Property>
             ) : (
-              <Property icon={CircleDot} label={t.card.status} htmlFor="card-column">
-                <AppSelect
-                  id="card-column"
-                  key={`column:${card.columnId}`}
-                  defaultValue={card.columnId ?? ""}
-                  options={[
-                    ...columns.map((option) => ({
-                      value: option.id,
-                      label: option.name,
-                    })),
-                    { value: INBOX, label: t.common.inbox },
-                  ]}
-                  onValueChange={(columnId) =>
-                    columnId === INBOX
-                      ? // Leaving the board is a bigger change: a toast with Undo (tags are removed too).
-                        run(
-                          () => moveCardAction(card.id, null, null, 1000),
-                          t.card.movedToInbox(card.title),
-                          close,
-                        )
-                      : save(() => moveCardAction(card.id, card.boardId, columnId, 1000))
-                  }
-                />
-              </Property>
+              <>
+                {boards.length > 1 && (
+                  // Another board of the same owner: the card goes to the bottom of its first column.
+                  <Property icon={LayoutGrid} label={t.card.board} htmlFor="card-board">
+                    <AppSelect
+                      id="card-board"
+                      key={`board:${card.boardId}`}
+                      defaultValue={card.boardId}
+                      options={boards.map((option) => {
+                        const dot = asPaletteColor(option.color);
+                        return { value: option.id, label: option.name, dot: dot ? DOT_COLOR[dot] : undefined };
+                      })}
+                      onValueChange={(boardId) => {
+                        const target = boards.find((b) => b.id === boardId);
+                        if (target && target.id !== card.boardId)
+                          run(
+                            () => moveCardToBoardAction(card.id, target.id),
+                            card.tagIds.length > 0 || card.assigneeIds.length > 0
+                              ? t.card.movedToBoardCleared(card.title, target.name)
+                              : t.inbox.moved(card.title, target.name),
+                            close,
+                          );
+                      }}
+                    />
+                  </Property>
+                )}
+                <Property icon={CircleDot} label={t.card.status} htmlFor="card-column">
+                  <AppSelect
+                    id="card-column"
+                    key={`column:${card.columnId}`}
+                    defaultValue={card.columnId ?? ""}
+                    options={[
+                      ...columns.map((option) => {
+                        const dot = asPaletteColor(option.color);
+                        return { value: option.id, label: option.name, dot: dot ? DOT_COLOR[dot] : undefined };
+                      }),
+                      { value: INBOX, label: t.common.inbox },
+                    ]}
+                    onValueChange={(columnId) =>
+                      columnId === INBOX
+                        ? // Leaving the board is a bigger change: a toast with Undo (tags are removed too).
+                          run(
+                            () => moveCardAction(card.id, null, null, 1000),
+                            t.card.movedToInbox(card.title),
+                            close,
+                          )
+                        : save(() => moveCardAction(card.id, card.boardId, columnId, 1000))
+                    }
+                  />
+                </Property>
+              </>
             )}
 
             <Property icon={Flag} label={t.card.priority} htmlFor="card-priority">
@@ -421,6 +468,10 @@ export function CardPanel({
                 minutes={card.estimateMinutes}
                 onChange={(estimateMinutes) => update({ estimateMinutes })}
               />
+            </Property>
+
+            <Property icon={Timer} label={t.time.tracked}>
+              <TimeTracked card={card} readOnly={readOnly} />
             </Property>
 
             <Property icon={Tag} label={t.card.tags}>
@@ -545,6 +596,21 @@ export function CardPanel({
                 ),
               },
               {
+                id: "time",
+                icon: Timer,
+                label: t.time.tab,
+                count: totalTracked(card.timeEntries) > 0 ? formatTracked(totalTracked(card.timeEntries)) : undefined,
+                content: (
+                  <CardTime
+                    cardId={card.id}
+                    entries={card.timeEntries}
+                    viewerId={viewerId}
+                    people={people}
+                    readOnly={readOnly}
+                  />
+                ),
+              },
+              {
                 id: "activity",
                 icon: History,
                 label: t.card.activity,
@@ -570,9 +636,10 @@ const TOOL_BUTTON =
 const MENU_ITEM = "flex min-h-10 items-center gap-2 rounded-md px-2 text-sm outline-none data-highlighted:bg-muted";
 
 /** "Game / ● In progress" (or "Inbox") at the top of the panel. */
-function Breadcrumb({ board, columnName }: { board: PanelBoard | null; columnName: string | null }) {
+function Breadcrumb({ board, column }: { board: PanelBoard | null; column: ColumnOption | null }) {
   const { t } = useI18n();
   const color = asPaletteColor(board?.color);
+  const columnColor = asPaletteColor(column?.color);
   return (
     <nav aria-label={t.card.where} className="flex min-w-0 items-center gap-2 text-sm">
       <span
@@ -588,14 +655,23 @@ function Breadcrumb({ board, columnName }: { board: PanelBoard | null; columnNam
         )}
       </span>
       <span className="truncate font-medium max-sm:sr-only">{board?.name ?? t.common.inbox}</span>
-      {columnName && (
+      {column && (
         <>
           <span aria-hidden="true" className="text-muted-foreground">
             /
           </span>
-          <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
-            <span className="truncate">{columnName}</span>
+          {/* The column's own color (as on the board), or neutral when it has none. */}
+          <span
+            className={cn(
+              "inline-flex min-w-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium",
+              columnColor ? ICON_TILE[columnColor] : "bg-muted text-muted-foreground",
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className={cn("size-1.5 shrink-0 rounded-full", columnColor ? DOT_COLOR[columnColor] : "bg-current")}
+            />
+            <span className="truncate">{column.name}</span>
           </span>
         </>
       )}

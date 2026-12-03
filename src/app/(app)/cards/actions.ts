@@ -2,11 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 
+import { getI18n } from "@/i18n/server";
+import { copyTitle } from "@/lib/card-copy";
 import { idSchema } from "@/lib/schemas/boards";
 import {
   addChecklistItemSchema,
   addLinkSchema,
   cardTagSchema,
+  cardTitleSchema,
   createCardSchema,
   moveCardSchema,
   updateCardSchema,
@@ -25,6 +28,7 @@ import {
   deleteCardPermanently,
   deleteChecklistItem,
   deleteLink,
+  duplicateCard,
   moveCard,
   moveCardToBoard,
   removeTagFromCard,
@@ -69,6 +73,24 @@ export async function createCardAction(
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const db = await createSupabaseServerClient();
   const result = await createCard(db, parsed.data);
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { error: null, undoTx: await lastChangeOf(db, result.data.id), cardId: result.data.id };
+}
+
+/** Copies a card's content right under it; returns the copy's id so it can be opened. */
+export async function duplicateCardAction(id: string): Promise<QuickActionResult & { cardId?: string }> {
+  await requireUser();
+  const parsed = idSchema.safeParse(id);
+  if (!parsed.success) return { error: "Invalid card." };
+  const db = await createSupabaseServerClient();
+  // The title is read here (not sent by the browser), with the suffix in the app's language.
+  const { data: card, error } = await db.from("cards").select("title").eq("id", parsed.data).maybeSingle();
+  if (error || !card) return { error: "Not found. It may have been deleted." };
+  const { t } = await getI18n();
+  const title = cardTitleSchema.safeParse(copyTitle(card.title, t.card.copySuffix));
+  if (!title.success) return { error: firstIssue(title.error) };
+  const result = await duplicateCard(db, parsed.data, title.data);
   if (!result.ok) return { error: result.error };
   refresh();
   return { error: null, undoTx: await lastChangeOf(db, result.data.id), cardId: result.data.id };

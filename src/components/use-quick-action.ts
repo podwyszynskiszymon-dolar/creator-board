@@ -13,7 +13,12 @@ export function useQuickAction() {
   const toast = useToast();
   const [pending, startTransition] = useTransition();
 
-  function run(task: () => Promise<QuickActionResult>, successMessage: string, onSuccess?: () => void) {
+  // Generic, so onSuccess sees any extra fields an action returns (e.g. a new card's id).
+  function run<T extends QuickActionResult>(
+    task: () => Promise<T>,
+    successMessage: string,
+    onSuccess?: (result: T) => void,
+  ) {
     startTransition(async () => {
       const result = await task();
       if (result.error) {
@@ -21,7 +26,7 @@ export function useQuickAction() {
         return;
       }
       toast({ message: successMessage, tone: "default", undoTx: result.undoTx });
-      onSuccess?.();
+      onSuccess?.(result);
     });
   }
 

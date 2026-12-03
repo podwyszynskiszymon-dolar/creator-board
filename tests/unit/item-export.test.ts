@@ -20,6 +20,7 @@ function card(overrides: Partial<ExportedCard> = {}): ExportedCard {
     priority: "none",
     dueDate: null,
     estimateMinutes: null,
+    trackedMinutes: 0,
     blockedReason: null,
     tags: [],
     assignees: [],
@@ -41,6 +42,7 @@ describe("card Markdown", () => {
         priority: "high",
         dueDate: "2026-12-08",
         estimateMinutes: 150,
+        trackedMinutes: 95,
         tags: ["fight"],
         assignees: ["Alex"],
         description: "Phase one.",
@@ -56,7 +58,7 @@ describe("card Markdown", () => {
       1,
     );
     expect(md).toContain("# GAM-012 · Boss fight");
-    expect(md).toContain("Status: To do · Priority: High · Due: 8 Dec 2026 · Estimate: 2h 30m · Tags: fight · Assigned: Alex");
+    expect(md).toContain("Status: To do · Priority: High · Due: 8 Dec 2026 · Estimate: 2h 30m · Tracked: 1h 35m · Tags: fight · Assigned: Alex");
     expect(md).toContain("> **Blocked:** Waiting for art");
     expect(md).toContain("**Checklist (1/2)**");
     expect(md).toContain("- [x] Stats");

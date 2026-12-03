@@ -3,6 +3,7 @@ import "server-only";
 import { cardRef } from "@/lib/card-ref";
 import type { ExportedBoard, ExportedCard } from "@/lib/item-export";
 import { shownName } from "@/lib/schemas/profile";
+import { totalTracked } from "@/lib/time";
 import type { BoardRole } from "@/lib/schemas/sharing";
 import { friendlyDbError, type Result } from "@/server/errors";
 
@@ -20,7 +21,7 @@ const CARD_FIELDS =
   "id, board_id, column_id, number, title, description, priority, due_date, estimate_minutes, blocked_reason, archived_at, created_at, updated_at, " +
   "card_tags!card_tags_card_id_board_id_fkey(tags(name)), checklist_items(text, done, position), card_links(url, label, position), " +
   "card_comments(body, author_id, actor, created_at, edited_at), card_assignees!card_assignees_card_id_board_id_fkey(assignee_id), " +
-  "card_attachments(kind, file_name, size_bytes, position)";
+  "card_attachments(kind, file_name, size_bytes, position), time_entries(started_at, ended_at)";
 
 // The select list is built from parts, so the typed query helper cannot read it:
 // the row shape is written out here (and checked by the export tests).
@@ -44,6 +45,7 @@ type CardRow = {
   card_comments: { body: string; author_id: string | null; actor: "user" | "claude"; created_at: string; edited_at: string | null }[];
   card_assignees: { assignee_id: string }[];
   card_attachments: { kind: string; file_name: string | null; size_bytes: number; position: number }[];
+  time_entries: { started_at: string; ended_at: string | null }[];
 };
 
 const byPosition = <T extends { position: number }>(rows: T[]) => [...rows].sort((a, b) => a.position - b.position);
@@ -61,6 +63,7 @@ function toExportedCard(
     priority: row.priority,
     dueDate: row.due_date,
     estimateMinutes: row.estimate_minutes,
+    trackedMinutes: totalTracked(row.time_entries.map((e) => ({ startedAt: e.started_at, endedAt: e.ended_at }))),
     blockedReason: row.blocked_reason,
     tags: row.card_tags.flatMap((link) => (link.tags ? [link.tags.name] : [])),
     assignees: row.card_assignees.map((a) => context.nameOf(a.assignee_id)),

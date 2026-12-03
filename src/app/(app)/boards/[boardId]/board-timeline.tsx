@@ -9,7 +9,8 @@ import { DOT_COLOR } from "@/components/board-icon";
 import { PriorityPill } from "@/components/card-badges";
 import { useI18n } from "@/i18n/client";
 import { INTL_LOCALE } from "@/i18n/locales";
-import { asPaletteColor } from "@/lib/palette-styles";
+import { asPaletteColor, CHIP_ACCENT } from "@/lib/palette-styles";
+import type { PaletteColor } from "@/lib/schemas/boards";
 import { isMonday, shortDate as shortDateIn, timelineDays, weekdayName as weekdayNameIn } from "@/lib/timeline";
 import { hrefWith } from "@/lib/url-params";
 import { useToday } from "@/lib/use-today";
@@ -183,6 +184,7 @@ export function BoardTimeline({
                                   card={card}
                                   href={cardHref(card.id)}
                                   overdue={card.dueDate < today}
+                                  accent={color}
                                 />
                               ))}
                             </div>
@@ -223,6 +225,7 @@ export function BoardTimeline({
                       href={cardHref(card.id)}
                       overdue={card.dueDate < today}
                       columnName={columns.find((column) => column.id === card.columnId)?.name}
+                      accent={asPaletteColor(columns.find((column) => column.id === card.columnId)?.color)}
                     />
                   ))}
                 </div>
@@ -250,6 +253,7 @@ export function BoardTimeline({
                     href={cardHref(card.id)}
                     overdue={false}
                     columnName={columns.find((column) => column.id === card.columnId)?.name}
+                    accent={asPaletteColor(columns.find((column) => column.id === card.columnId)?.color)}
                   />
                 ))}
               </div>
@@ -267,11 +271,14 @@ function TimelineCard({
   href,
   overdue,
   columnName,
+  accent,
 }: {
   card: CardSummary;
   href: string;
   overdue: boolean;
   columnName?: string | undefined;
+  /** The column's color, as a soft tint. */
+  accent: PaletteColor | null;
 }) {
   const { t } = useI18n();
   // The wrapper carries data-card-id, so the panel can give focus back to this link when it closes.
@@ -283,6 +290,7 @@ function TimelineCard({
         title={card.title}
         className={cn(
           "flex min-h-10 flex-col justify-center gap-0.5 rounded-lg border border-l-4 bg-card px-2 py-1.5 text-xs shadow-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+          accent && CHIP_ACCENT[accent],
           PRIORITY_EDGE[card.priority],
           overdue && "bg-pal-red-soft",
         )}

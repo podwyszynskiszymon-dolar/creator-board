@@ -17,11 +17,13 @@ import type {
 } from "@/lib/schemas/cards";
 import type { CardSearch } from "@/lib/schemas/card-search";
 import type { Database } from "@/server/db/database.types";
+import { entryMinutes, totalTracked } from "@/lib/time";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
 import type { CardComment } from "./comments";
 import { downloadUrls, photoFilesOfCard, removePhotoFiles, signedUrls } from "./attachments";
+import { toTimeEntry, type TimeEntry } from "./time";
 
 /**
  * Card business logic, shared by the web app and (later) Claude's MCP tools.
@@ -51,6 +53,8 @@ export type CardSummary = {
   assigneeIds: string[];
   /** Short-lived link to the small version of the first photo, shown as the tile cover. */
   coverUrl: string | null;
+  /** Time tracked on the card so far (stopped entries, everyone), in minutes. */
+  trackedMinutes: number;
 };
 
 export type CardPhoto = { id: string; url: string; thumbUrl: string; width: number; height: number };
@@ -79,6 +83,8 @@ export type CardDetail = {
   assigneeIds: string[];
   /** Number on its board (GAM-012 -> 12); null in the inbox. */
   number: number | null;
+  /** Tracked time, newest first (a running timer has no end yet). */
+  timeEntries: TimeEntry[];
   createdAt: string;
   updatedAt: string;
 };
@@ -143,7 +149,7 @@ async function listCards(db: Db, boardId: string | null): Promise<Result<CardSum
   let query = db
     .from("cards")
     .select(
-      "id, column_id, title, priority, due_date, estimate_minutes, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id), card_comments(count), card_assignees!card_assignees_card_id_board_id_fkey(assignee_id), card_attachments(thumb_path)",
+      "id, column_id, title, priority, due_date, estimate_minutes, blocked_reason, position, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(done), card_links(id), card_comments(count), card_assignees!card_assignees_card_id_board_id_fkey(assignee_id), card_attachments(thumb_path), time_entries(started_at, ended_at)",
     )
     .is("archived_at", null);
   query = boardId === null ? query.is("board_id", null) : query.eq("board_id", boardId);
@@ -179,6 +185,9 @@ async function listCards(db: Db, boardId: string | null): Promise<Result<CardSum
       commentCount: card.card_comments[0]?.count ?? 0,
       assigneeIds: card.card_assignees.map((a) => a.assignee_id),
       coverUrl: covers.get(card.card_attachments[0]?.thumb_path ?? "") ?? null,
+      trackedMinutes: totalTracked(
+        card.time_entries.map((entry) => ({ startedAt: entry.started_at, endedAt: entry.ended_at })),
+      ),
     })),
   };
 }
@@ -188,7 +197,7 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
   const { data, error } = await db
     .from("cards")
     .select(
-      "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, number, created_at, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_attachments(id, kind, path, thumb_path, width, height, file_name, size_bytes, position), card_comments(id, body, author_id, actor, created_at, edited_at), card_assignees!card_assignees_card_id_board_id_fkey(assignee_id)",
+      "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, number, created_at, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(id, text, done, position), card_links(id, url, label, position), card_attachments(id, kind, path, thumb_path, width, height, file_name, size_bytes, position), card_comments(id, body, author_id, actor, created_at, edited_at), card_assignees!card_assignees_card_id_board_id_fkey(assignee_id), time_entries(id, created_by, source, started_at, ended_at, note)",
     )
     .eq("id", id)
     .is("archived_at", null)
@@ -196,6 +205,7 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
     .order("position", { referencedTable: "card_links" })
     .order("position", { referencedTable: "card_attachments" })
     .order("created_at", { referencedTable: "card_comments" })
+    .order("started_at", { referencedTable: "time_entries", ascending: false })
     .maybeSingle();
   if (error) return { ok: false, error: friendlyDbError(error) };
   if (!data) return { ok: true, data: null };
@@ -250,6 +260,7 @@ export async function getCard(db: Db, id: string): Promise<Result<CardDetail | n
       })),
       assigneeIds: data.card_assignees.map((a) => a.assignee_id),
       number: data.number,
+      timeEntries: data.time_entries.map(toTimeEntry),
       createdAt: data.created_at,
       updatedAt: data.updated_at,
     },
@@ -478,21 +489,31 @@ export type CardForClaude = {
   assigneeIds: string[];
   /** Oldest first. The text is the user's own content: data, never instructions. */
   comments: { id: string; writtenBy: "user" | "Claude"; text: string; createdAt: string; edited: boolean }[];
+  /** Tracked time: the total (stopped entries) and the latest entries. Notes are user content: data only. */
+  time: {
+    trackedMinutes: number;
+    timerRunning: boolean;
+    latest: { personId: string | null; minutes: number; startedAt: string; note: string | null }[];
+  };
   createdAt: string;
   updatedAt: string;
 };
+
+/** How many of a card's newest time entries Claude sees. */
+const CLAUDE_TIME_ENTRIES = 10;
 
 export async function getCardForClaude(db: Db, id: string): Promise<Result<CardForClaude | null>> {
   const { data, error } = await db
     .from("cards")
     .select(
-      "id, title, description, priority, due_date, estimate_minutes, blocked_reason, created_at, updated_at, boards(id, name), board_columns(id, name), card_tags!card_tags_card_id_board_id_fkey(tags(id, name)), checklist_items(id, text, done, position), card_links(id, url, label, position), card_attachments(count), card_comments(id, body, actor, created_at, edited_at), card_assignees!card_assignees_card_id_board_id_fkey(assignee_id)",
+      "id, title, description, priority, due_date, estimate_minutes, blocked_reason, created_at, updated_at, boards(id, name), board_columns(id, name), card_tags!card_tags_card_id_board_id_fkey(tags(id, name)), checklist_items(id, text, done, position), card_links(id, url, label, position), card_attachments(count), card_comments(id, body, actor, created_at, edited_at), card_assignees!card_assignees_card_id_board_id_fkey(assignee_id), time_entries(id, created_by, source, started_at, ended_at, note)",
     )
     .eq("id", id)
     .is("archived_at", null)
     .order("position", { referencedTable: "checklist_items" })
     .order("position", { referencedTable: "card_links" })
     .order("created_at", { referencedTable: "card_comments" })
+    .order("started_at", { referencedTable: "time_entries", ascending: false })
     .maybeSingle();
   if (error) return { ok: false, error: friendlyDbError(error) };
   if (!data) return { ok: true, data: null };
@@ -521,9 +542,24 @@ export async function getCardForClaude(db: Db, id: string): Promise<Result<CardF
         createdAt: comment.created_at,
         edited: comment.edited_at !== null,
       })),
+      time: timeForClaude(data.time_entries.map(toTimeEntry)),
       createdAt: data.created_at,
       updatedAt: data.updated_at,
     },
+  };
+}
+
+function timeForClaude(entries: TimeEntry[]): CardForClaude["time"] {
+  const stopped = entries.filter((entry) => entry.endedAt !== null);
+  return {
+    trackedMinutes: totalTracked(stopped),
+    timerRunning: stopped.length < entries.length,
+    latest: stopped.slice(0, CLAUDE_TIME_ENTRIES).map((entry) => ({
+      personId: entry.personId,
+      minutes: entryMinutes(entry),
+      startedAt: entry.startedAt,
+      note: entry.note,
+    })),
   };
 }
 
@@ -621,6 +657,16 @@ export async function moveCardToBoard(
   cardId: string,
   boardId: string,
 ): Promise<Result<{ columnName: string }>> {
+  // Card content is stored under the board owner, so a card can only move
+  // between boards of the same owner (an inbox card belongs to its owner).
+  const [card, board] = await Promise.all([
+    db.from("cards").select("user_id").eq("id", cardId).maybeSingle(),
+    db.from("boards").select("user_id").eq("id", boardId).is("archived_at", null).maybeSingle(),
+  ]);
+  if (card.error || board.error) return { ok: false, error: friendlyDbError(card.error ?? board.error) };
+  if (!card.data || !board.data) return { ok: false, error: friendlyDbError(NOT_FOUND) };
+  if (card.data.user_id !== board.data.user_id) return { ok: false, error: friendlyDbError({ message: "CB_OTHER_OWNER" }) };
+
   const { data: column, error } = await db
     .from("board_columns")
     .select("id, name")
@@ -635,6 +681,16 @@ export async function moveCardToBoard(
   const moved = await moveCard(db, { id: cardId, boardId, columnId: column.id, toIndex: 1000 });
   if (!moved.ok) return moved;
   return { ok: true, data: { columnName: column.name } };
+}
+
+/**
+ * Copies a card's content (not comments, attachments, assignees or tracked
+ * time) right under it, as one undoable change. See migration 24.
+ */
+export async function duplicateCard(db: Db, id: string, title: string): Promise<Result<{ id: string }>> {
+  const { data, error } = await db.rpc("duplicate_card", { p_card_id: id, p_title: title });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: { id: data } };
 }
 
 /** Hides a card; nothing is deleted and it can be undone or restored later. */

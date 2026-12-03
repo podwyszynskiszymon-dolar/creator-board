@@ -50,6 +50,35 @@ export async function listBoards(db: Db, viewerId: string): Promise<Result<Board
   return { ok: true, data: [...own, ...shared] };
 }
 
+/**
+ * Boards a card on `ownerId`'s boards can move to: that owner's active boards
+ * the viewer can edit (all of them for the owner; for a member, the ones they
+ * are an editor of). Sidebar order.
+ */
+export async function boardsToMoveTo(
+  db: Db,
+  ownerId: string,
+  viewerId: string,
+): Promise<Result<Pick<BoardSummary, "id" | "name" | "color">[]>> {
+  const { data, error } = await db
+    .from("boards")
+    .select("id, name, color")
+    .eq("user_id", ownerId)
+    .is("archived_at", null)
+    .order("position");
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (ownerId === viewerId) return { ok: true, data };
+
+  const { data: memberships, error: memberError } = await db
+    .from("board_members")
+    .select("board_id")
+    .eq("user_id", viewerId)
+    .eq("role", "editor");
+  if (memberError) return { ok: false, error: friendlyDbError(memberError) };
+  const editable = new Set(memberships.map((m) => m.board_id));
+  return { ok: true, data: data.filter((board) => editable.has(board.id)) };
+}
+
 /** Everything Claude needs to refer to boards by name: columns (with card counts) and tags. */
 export type BoardOverview = {
   id: string;

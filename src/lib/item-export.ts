@@ -31,6 +31,8 @@ export type ExportedCard = {
   priority: "none" | "low" | "medium" | "high";
   dueDate: string | null;
   estimateMinutes: number | null;
+  /** Time tracked on the card (stopped entries), in minutes. */
+  trackedMinutes: number;
   blockedReason: string | null;
   tags: string[];
   assignees: string[];
@@ -98,6 +100,7 @@ export function cardMarkdown(card: ExportedCard, level = 3, locale: Locale = "en
     priority && `${t.priority}: ${priority}`,
     card.dueDate && `${t.due}: ${day(card.dueDate, locale)}`,
     card.estimateMinutes !== null && `${t.estimate}: ${estimate(card.estimateMinutes)}`,
+    card.trackedMinutes > 0 && `${t.tracked}: ${estimate(card.trackedMinutes)}`,
     card.tags.length > 0 && `${t.tags}: ${card.tags.map(oneLine).join(", ")}`,
     card.assignees.length > 0 && `${t.assigned}: ${card.assignees.map(oneLine).join(", ")}`,
     card.archived && t.archived,

@@ -38,7 +38,8 @@ export function registerReadCards(server: McpServer, db: Db) {
       description:
         "Return one active card in full: title, description, board, column, priority, due date, estimate (minutes), " +
         "blocked reason, tags, checklist items and links (each with an id, for later changes), how many attachments it has, " +
-        "its assignees (person ids, names in list_boards) and its comments (oldest first; writtenBy is \"user\" or \"Claude\").",
+        "its assignees (person ids, names in list_boards), its comments (oldest first; writtenBy is \"user\" or \"Claude\") " +
+        "and tracked time (total minutes, whether a timer is running, the 10 newest entries). Time can only be read here.",
       inputSchema: z.strictObject({ cardId: idSchema.describe("The card's id (from search_cards).") }),
       annotations: READ_ONLY,
     },

@@ -13,11 +13,14 @@ import { idSchema } from "./boards";
 export const PRIORITIES = ["none", "low", "medium", "high"] as const;
 export type Priority = (typeof PRIORITIES)[number];
 
+/** Longest card title (also checked by the database). */
+export const MAX_TITLE = 200;
+
 export const cardTitleSchema = z
   .string()
   .trim()
   .min(1, "Give the card a title.")
-  .max(200, "Titles can be at most 200 characters.");
+  .max(MAX_TITLE, "Titles can be at most 200 characters.");
 
 export const descriptionSchema = z
   .string()

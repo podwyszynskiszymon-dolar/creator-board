@@ -40,6 +40,10 @@ const KNOWN: Record<string, string> = {
   CB_NOT_ON_BOARD: "Only people on this board can be assigned.",
   CB_LIMIT_ASSIGNEES: "A card can have at most 5 people assigned.",
   CB_NOT_AUTHENTICATED: "Please sign in again.",
+  CB_LIMIT_TIME_ENTRIES: "A card can have at most 1,000 time entries.",
+  CB_TIME_IN_FUTURE: "Time can only be added for the past.",
+  CB_CARD_ARCHIVED: "Restore the card before duplicating it.",
+  CB_OTHER_OWNER: "A card can only move to boards that belong to the same person.",
 };
 
 export function friendlyDbError(error: DbError, fallback = "Something went wrong. Try again."): string {

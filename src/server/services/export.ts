@@ -30,7 +30,7 @@ async function readAll<T>(
 
 // One string literal (not joined with +), so Supabase's types can check the selected columns.
 const CARD_FIELDS =
-  "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, position, archived_at, created_at, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(text, done, position), card_links(url, label, position), card_attachments(path, size_bytes, width, height, created_at, position)";
+  "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, position, archived_at, created_at, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(text, done, position), card_links(url, label, position), card_attachments(path, size_bytes, width, height, created_at, position), time_entries(source, started_at, ended_at, note)";
 
 export async function exportUserData(db: Db, email: string | null): Promise<Result<ReturnType<typeof buildExport>>> {
   const [profile, boards] = await Promise.all([

@@ -1,21 +1,24 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { Archive, CheckSquare, Link2, MessageSquare, MoreHorizontal, Trash2 } from "lucide-react";
+import { Archive, CheckSquare, Copy, Link2, MessageSquare, MoreHorizontal, Timer, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { BlockedBadge, DueDateChip, EstimateChip, PriorityPill, TagChip } from "@/components/card-badges";
+import { useRunningTimer } from "@/components/timer";
 import { Avatar } from "@/components/ui/avatar";
 import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
-import { PRIORITY_EDGE } from "@/lib/palette-styles";
+import { CARD_ACCENT, PRIORITY_EDGE } from "@/lib/palette-styles";
+import type { PaletteColor } from "@/lib/schemas/boards";
+import { formatTracked } from "@/lib/time";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 
-import { archiveCardAction, deleteCardPermanentlyAction } from "../../cards/actions";
+import { archiveCardAction, deleteCardPermanentlyAction, duplicateCardAction } from "../../cards/actions";
 
 import { useBoard } from "./board-context";
 
@@ -29,9 +32,12 @@ export function CardTile({
   card,
   tags,
   drag,
+  accent = null,
 }: {
   card: CardSummary;
   tags: Map<string, TagInfo>;
+  /** The column's color: the tile gets a soft wash of it (none in the inbox or a plain column). */
+  accent?: PaletteColor | null;
   /** Drag and drop hooks from the column (left out for the floating copy while dragging). */
   drag?: { ref: (element: HTMLElement | null) => void; props: Record<string, unknown> };
 }) {
@@ -42,7 +48,11 @@ export function CardTile({
   const { people, readOnly } = useBoard();
   // Inbox cards have no assignees; people missing from the map (left the board) are not shown.
   const assignees = (card.assigneeIds ?? []).flatMap((id) => (people[id] ? [people[id]] : []));
+  // Your own running timer is on this card (other people's timers are not shown live).
+  const timing = useRunningTimer()?.cardId === card.id;
   const hasFooter =
+    timing ||
+    card.trackedMinutes > 0 ||
     assignees.length > 0 ||
     card.priority !== "none" ||
     card.dueDate ||
@@ -57,6 +67,7 @@ export function CardTile({
       data-card-id={card.id}
       className={cn(
         "group relative overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        accent && CARD_ACCENT[accent],
         PRIORITY_EDGE[card.priority],
       )}
     >
@@ -115,6 +126,19 @@ export function CardTile({
                 {card.linkCount}
               </span>
             )}
+            {(timing || card.trackedMinutes > 0) && (
+              <span
+                className={cn("inline-flex items-center gap-1", timing && "font-medium text-primary")}
+                title={timing ? t.badges.timerRunning : t.badges.tracked(formatTracked(card.trackedMinutes))}
+              >
+                <Timer className={cn("size-3", timing && "motion-safe:animate-pulse")} aria-hidden="true" />
+                <span className="sr-only">
+                  {timing ? `${t.badges.timerRunning}. ` : ""}
+                  {t.badges.tracked(formatTracked(card.trackedMinutes))}
+                </span>
+                <span aria-hidden="true">{formatTracked(card.trackedMinutes)}</span>
+              </span>
+            )}
             {card.commentCount > 0 && (
               <span className="inline-flex items-center gap-1" title={t.badges.comments}>
                 <MessageSquare className="size-3" aria-hidden="true" />
@@ -162,6 +186,9 @@ function CardMenu({ cardId, title, overPhoto }: { cardId: string; title: string;
       <Menu.Portal>
         <Menu.Positioner sideOffset={4} align="end" className="z-50 outline-none">
           <Menu.Popup className="w-56 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+            <Menu.Item className={ITEM} onClick={() => run(() => duplicateCardAction(cardId), t.card.duplicated(title))}>
+              <Copy className="size-4" aria-hidden="true" /> {t.card.duplicate}
+            </Menu.Item>
             <Menu.Item className={ITEM} onClick={() => run(() => archiveCardAction(cardId), t.board.cardArchived(title))}>
               <Archive className="size-4" aria-hidden="true" /> {t.board.archive}
             </Menu.Item>

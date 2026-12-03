@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuickAction } from "@/components/use-quick-action";
 import { columnOf, layoutOf, moveCardInLayout, type Layout } from "@/lib/board-layout";
+import { asPaletteColor } from "@/lib/palette-styles";
 import type { CardSummary } from "@/server/services/cards";
 
 import { moveCardAction } from "../../cards/actions";
@@ -354,7 +355,11 @@ export function BoardColumns({
         <DragOverlay>
           {activeCard ? (
             <div className="w-[85vw] max-w-72 rotate-2 cursor-grabbing shadow-xl sm:w-[16.5rem]">
-              <CardTile card={activeCard} tags={tagMap} />
+              <CardTile
+                card={activeCard}
+                tags={tagMap}
+                accent={asPaletteColor(orderedColumns.find((c) => c.id === activeCard.columnId)?.color)}
+              />
             </div>
           ) : null}
         </DragOverlay>

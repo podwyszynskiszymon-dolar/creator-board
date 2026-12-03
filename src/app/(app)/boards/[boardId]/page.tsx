@@ -12,7 +12,7 @@ import { idSchema } from "@/lib/schemas/boards";
 import { getI18n } from "@/i18n/server";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
-import { getBoard } from "@/server/services/boards";
+import { boardsToMoveTo, getBoard } from "@/server/services/boards";
 import { listActivity } from "@/server/services/activity";
 import { listInvites } from "@/server/services/invites";
 import { getBoardPeople } from "@/server/services/members";
@@ -96,6 +96,8 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
       ])
     : [null, null];
   const panelCard = openCard?.ok && openCard.data?.boardId === board.id ? openCard.data : null;
+  // Boards the open card can switch to (same owner, and you can edit them).
+  const moveTargets = panelCard && canEdit ? await boardsToMoveTo(db, board.ownerId, user.id) : null;
   // Previous / next in the panel follow the board: column by column, top to bottom.
   const order = cards.ok
     ? board.columns.flatMap((column) => cards.data.filter((c) => c.columnId === column.id).map((c) => c.id))
@@ -179,8 +181,9 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
           viewerId={user.id}
           people={people}
           card={panelCard}
-          columns={board.columns.map(({ id, name }) => ({ id, name }))}
+          columns={board.columns.map(({ id, name, color }) => ({ id, name, color }))}
           tags={board.tags}
+          boards={moveTargets?.ok ? moveTargets.data : []}
           board={{
             id: board.id,
             name: board.name,

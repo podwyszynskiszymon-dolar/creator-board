@@ -7,6 +7,8 @@
  * (always the user's own id). Everything else the app stores about the user
  * is included, including archived items and the last 30 days of history.
  */
+import { entryMinutes } from "@/lib/time";
+
 
 export const EXPORT_FORMAT = "creator-board-export";
 export const EXPORT_VERSION = 1;
@@ -43,6 +45,8 @@ export type CardRow = {
   checklist_items: { text: string; done: boolean; position: number }[];
   card_links: { url: string; label: string | null; position: number }[];
   card_attachments: { path: string; size_bytes: number; width: number | null; height: number | null; created_at: string; position: number }[];
+  /** Optional so older test fixtures stay valid; the app always reads it. */
+  time_entries?: { source: string; started_at: string; ended_at: string | null; note: string | null }[];
 };
 
 export type ActivityRow = {
@@ -100,6 +104,16 @@ function exportCard(card: CardRow, columnNames: Map<string, string>, tagNames: M
       height: photo.height,
       addedAt: photo.created_at,
     })),
+    // Every entry on the card (not who tracked it: other people's ids mean nothing in the file).
+    timeEntries: [...(card.time_entries ?? [])]
+      .sort((a, b) => a.started_at.localeCompare(b.started_at))
+      .map((entry) => ({
+        source: entry.source,
+        startedAt: entry.started_at,
+        endedAt: entry.ended_at,
+        minutes: entryMinutes({ startedAt: entry.started_at, endedAt: entry.ended_at }),
+        note: entry.note,
+      })),
     archivedAt: card.archived_at,
     createdAt: card.created_at,
     updatedAt: card.updated_at,

@@ -93,3 +93,46 @@ export const PRIORITY_EDGE: Record<Priority, string> = {
   medium: "border-l-4 border-l-pal-amber",
   high: "border-l-4 border-l-pal-red",
 };
+
+/** A card in a colored column: a soft wash and border in the column color (board view). */
+export const CARD_ACCENT: Record<PaletteColor, string> = {
+  slate: "border-pal-slate/35 bg-linear-to-b from-pal-slate-soft/80 to-card to-70%",
+  red: "border-pal-red/35 bg-linear-to-b from-pal-red-soft/80 to-card to-70%",
+  orange: "border-pal-orange/35 bg-linear-to-b from-pal-orange-soft/80 to-card to-70%",
+  amber: "border-pal-amber/35 bg-linear-to-b from-pal-amber-soft/80 to-card to-70%",
+  green: "border-pal-green/35 bg-linear-to-b from-pal-green-soft/80 to-card to-70%",
+  teal: "border-pal-teal/35 bg-linear-to-b from-pal-teal-soft/80 to-card to-70%",
+  blue: "border-pal-blue/35 bg-linear-to-b from-pal-blue-soft/80 to-card to-70%",
+  indigo: "border-pal-indigo/35 bg-linear-to-b from-pal-indigo-soft/80 to-card to-70%",
+  violet: "border-pal-violet/35 bg-linear-to-b from-pal-violet-soft/80 to-card to-70%",
+  pink: "border-pal-pink/35 bg-linear-to-b from-pal-pink-soft/80 to-card to-70%",
+};
+
+/** A row in a colored column: a thin bar in the column color on the left (list view). */
+export const ROW_ACCENT: Record<PaletteColor, string> = {
+  slate: "border-l-[3px] border-l-pal-slate",
+  red: "border-l-[3px] border-l-pal-red",
+  orange: "border-l-[3px] border-l-pal-orange",
+  amber: "border-l-[3px] border-l-pal-amber",
+  green: "border-l-[3px] border-l-pal-green",
+  teal: "border-l-[3px] border-l-pal-teal",
+  blue: "border-l-[3px] border-l-pal-blue",
+  indigo: "border-l-[3px] border-l-pal-indigo",
+  violet: "border-l-[3px] border-l-pal-violet",
+  pink: "border-l-[3px] border-l-pal-pink",
+};
+
+/** A small chip in a colored column: a soft tint (timeline view). */
+export const CHIP_ACCENT: Record<PaletteColor, string> = {
+  slate: "bg-pal-slate-soft/60 border-pal-slate/30",
+  red: "bg-pal-red-soft/60 border-pal-red/30",
+  orange: "bg-pal-orange-soft/60 border-pal-orange/30",
+  amber: "bg-pal-amber-soft/60 border-pal-amber/30",
+  green: "bg-pal-green-soft/60 border-pal-green/30",
+  teal: "bg-pal-teal-soft/60 border-pal-teal/30",
+  blue: "bg-pal-blue-soft/60 border-pal-blue/30",
+  indigo: "bg-pal-indigo-soft/60 border-pal-indigo/30",
+  violet: "bg-pal-violet-soft/60 border-pal-violet/30",
+  pink: "bg-pal-pink-soft/60 border-pal-pink/30",
+};
+

@@ -11,6 +11,7 @@ import { BoardIcon } from "@/components/board-icon";
 import { DragHandle, SortableArea, useSortableItem } from "@/components/sortable";
 import { useToast } from "@/components/toast";
 import { Logo as AppLogo } from "@/components/logo";
+import { RunningTimerBar } from "@/components/timer";
 import { Avatar } from "@/components/ui/avatar";
 import { useI18n } from "@/i18n/client";
 import { Button } from "@/components/ui/button";
@@ -120,7 +121,8 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
           <Settings className="size-5" aria-hidden="true" />
           {t.nav.settings}
         </NavLink>
-        <div className="mt-3 border-t pt-3">
+        <div className="mt-3 flex flex-col gap-3 border-t pt-3">
+          <RunningTimerBar onNavigate={() => setOpen(false)} />
           <UserMenu user={user} onNavigate={() => setOpen(false)} />
         </div>
       </div>
@@ -135,6 +137,10 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
           <Logo small />
           kanbanOS
         </Link>
+        {/* Phones: the running timer stays in sight; the card name is in the menu. */}
+        <div className="ml-auto mr-1">
+          <RunningTimerBar compact />
+        </div>
         <Button
           variant="ghost"
           size="icon"
