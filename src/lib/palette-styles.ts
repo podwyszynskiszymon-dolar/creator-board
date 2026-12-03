@@ -19,6 +19,13 @@ export function asPaletteColor(value: string | null | undefined): PaletteColor |
 /** Every column has the same calm surface; its colour shows as the dot in its header. */
 export const COLUMN_SURFACE = "bg-foreground/4 dark:bg-white/3";
 
+/**
+ * A card in the done column (see doneColumnId): faded and grey, so open work stands out.
+ * It comes back to full colour on hover or keyboard focus, so it is still easy to read.
+ */
+export const DONE_FADE =
+  "opacity-60 grayscale transition-[opacity,filter] duration-200 hover:opacity-100 hover:grayscale-0 focus-within:opacity-100 focus-within:grayscale-0 motion-reduce:transition-none";
+
 /** A row in a colored column: a thin bar in the column color on the left (list and timeline views). */
 export const ROW_ACCENT: Record<PaletteColor, string> = {
   slate: "border-l-[3px] border-l-pal-slate",

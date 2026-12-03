@@ -305,7 +305,8 @@ input[type="radio"] {
   transition:
     opacity var(--duration-base) var(--ease-out),
     translate var(--duration-slow) var(--ease-spring),
-    box-shadow var(--duration-base) var(--ease-out);
+    box-shadow var(--duration-base) var(--ease-out),
+    filter var(--duration-base) var(--ease-out);
   @starting-style {
     opacity: 0;
     translate: 0 6px;

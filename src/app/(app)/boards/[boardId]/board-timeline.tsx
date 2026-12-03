@@ -9,7 +9,8 @@ import { DOT_COLOR } from "@/components/board-icon";
 import { PriorityPill } from "@/components/card-badges";
 import { useI18n } from "@/i18n/client";
 import { INTL_LOCALE } from "@/i18n/locales";
-import { asPaletteColor, ROW_ACCENT } from "@/lib/palette-styles";
+import { doneColumnId } from "@/lib/board-layout";
+import { asPaletteColor, DONE_FADE, ROW_ACCENT } from "@/lib/palette-styles";
 import type { PaletteColor } from "@/lib/schemas/boards";
 import { isMonday, shortDate as shortDateIn, timelineDays, weekdayName as weekdayNameIn } from "@/lib/timeline";
 import { hrefWith } from "@/lib/url-params";
@@ -45,6 +46,8 @@ export function BoardTimeline({
   const weekdayName = (day: string) => weekdayNameIn(day, INTL_LOCALE[locale]);
   const pathname = usePathname();
   const today = useToday();
+  // Cards in the last column are done: their chips are shown faded.
+  const doneId = doneColumnId(columns.map((column) => column.id));
   const { searchParams, filters, visibleIds } = useBoardFilter(cards, textMatchIds);
   const { readOnly } = useBoard();
   const cardHref = (id: string) => hrefWith(pathname, searchParams, { card: id, new: null });
@@ -176,6 +179,7 @@ export function BoardTimeline({
                                   card={card}
                                   href={cardHref(card.id)}
                                   overdue={card.dueDate < today}
+                                  done={card.columnId === doneId}
                                   accent={color}
                                 />
                               ))}
@@ -216,6 +220,7 @@ export function BoardTimeline({
                       card={card}
                       href={cardHref(card.id)}
                       overdue={card.dueDate < today}
+                      done={card.columnId === doneId}
                       columnName={columns.find((column) => column.id === card.columnId)?.name}
                       accent={asPaletteColor(columns.find((column) => column.id === card.columnId)?.color)}
                     />
@@ -244,6 +249,7 @@ export function BoardTimeline({
                     card={card}
                     href={cardHref(card.id)}
                     overdue={false}
+                    done={card.columnId === doneId}
                     columnName={columns.find((column) => column.id === card.columnId)?.name}
                     accent={asPaletteColor(columns.find((column) => column.id === card.columnId)?.color)}
                   />
@@ -262,12 +268,15 @@ function TimelineCard({
   card,
   href,
   overdue,
+  done,
   columnName,
   accent,
 }: {
   card: CardSummary;
   href: string;
   overdue: boolean;
+  /** In the done column (the last one): shown faded. */
+  done: boolean;
   columnName?: string | undefined;
   /** The column's color, as a thin bar on the left (like the card tiles). */
   accent: PaletteColor | null;
@@ -275,7 +284,7 @@ function TimelineCard({
   const { t } = useI18n();
   // The wrapper carries data-card-id, so the panel can give focus back to this link when it closes.
   return (
-    <div data-card-id={card.id}>
+    <div data-card-id={card.id} className={cn(done && DONE_FADE)}>
       <Link
         href={href}
         scroll={false}

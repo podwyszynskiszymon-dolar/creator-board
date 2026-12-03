@@ -12,6 +12,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
 import { DOT_COLOR } from "@/components/board-icon";
+import { DONE_FADE } from "@/lib/palette-styles";
 import type { PaletteColor } from "@/lib/schemas/boards";
 import { formatTracked } from "@/lib/time";
 import { hrefWith } from "@/lib/url-params";
@@ -34,11 +35,14 @@ export function CardTile({
   tags,
   drag,
   accent = null,
+  done = false,
 }: {
   card: CardSummary;
   tags: Map<string, TagInfo>;
   /** The column's color: a thin bar of it on the tile's left edge (none in the inbox or a plain column). */
   accent?: PaletteColor | null;
+  /** The card is in the done column: shown faded (DONE_FADE). */
+  done?: boolean;
   /** Drag and drop hooks from the column (left out for the floating copy while dragging). */
   drag?: { ref: (element: HTMLElement | null) => void; props: Record<string, unknown> };
 }) {
@@ -71,6 +75,7 @@ export function CardTile({
         // Only transform and shadow animate (cheap for the browser); the lift is a hint that the card can be picked up.
         // card-enter (globals.css): rises in when it appears, and animates the hover lift.
         "group card-enter relative overflow-hidden rounded-xl bg-card text-card-foreground shadow-panel hover:-translate-y-0.5 hover:shadow-lift motion-reduce:hover:translate-y-0 dark:border",
+        done && DONE_FADE,
       )}
     >
       {accent && (

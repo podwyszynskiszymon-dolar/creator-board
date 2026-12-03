@@ -85,6 +85,7 @@ export function ColumnView({
   tags,
   otherColumns,
   filtering = false,
+  done = false,
 }: {
   column: Column;
   canRemove: boolean;
@@ -94,6 +95,8 @@ export function ColumnView({
   otherColumns: { id: string; name: string }[];
   /** A search or filter is active (changes the empty message). */
   filtering?: boolean;
+  /** This is the done column (the last one): its cards are shown faded. */
+  done?: boolean;
 }) {
   const { t } = useI18n();
   const { readOnly } = useBoard();
@@ -217,7 +220,7 @@ export function ColumnView({
           {cards.length > 0 && (
             <ul className="flex flex-col gap-2.5">
               {cards.map((card) => (
-                <SortableCard key={card.id} card={card} tags={tags} accent={color} />
+                <SortableCard key={card.id} card={card} tags={tags} accent={color} done={done} />
               ))}
             </ul>
           )}
@@ -246,16 +249,18 @@ function SortableCard({
   card,
   tags,
   accent,
+  done,
 }: {
   card: CardSummary;
   tags: Map<string, TagInfo>;
   accent: PaletteColor | null;
+  done: boolean;
 }) {
   const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(card.id, { type: "card" });
   return (
     // While dragging, the card stays here as a faded placeholder; a copy follows the pointer.
     <li ref={ref} style={style} className={cn(isDragging && "opacity-40")}>
-      <CardTile card={card} tags={tags} accent={accent} drag={{ ref: handleRef, props: handleProps }} />
+      <CardTile card={card} tags={tags} accent={accent} done={done} drag={{ ref: handleRef, props: handleProps }} />
     </li>
   );
 }

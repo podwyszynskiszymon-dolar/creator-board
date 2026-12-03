@@ -30,7 +30,7 @@ import { useI18n } from "@/i18n/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuickAction } from "@/components/use-quick-action";
-import { columnOf, layoutOf, moveCardInLayout, type Layout } from "@/lib/board-layout";
+import { columnOf, doneColumnId, layoutOf, moveCardInLayout, type Layout } from "@/lib/board-layout";
 import { asPaletteColor } from "@/lib/palette-styles";
 import type { CardSummary } from "@/server/services/cards";
 
@@ -360,6 +360,8 @@ export function BoardColumns({
                     return card && visibleIds.has(id) ? [card] : [];
                   })}
                   filtering={filtering}
+                  // Follows the order on screen, so it updates at once when columns are dragged.
+                  done={column.id === doneColumnId(orderedColumns.map((c) => c.id))}
                   tags={tagMap}
                   otherColumns={orderedColumns.filter((c) => c.id !== column.id).map(({ id, name }) => ({ id, name }))}
                 />

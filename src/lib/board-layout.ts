@@ -14,6 +14,14 @@ export function layoutOf(columnIds: readonly string[], cards: readonly { id: str
   return layout;
 }
 
+/**
+ * The board's "done" column: the last one. Columns have no done flag in the
+ * database, so this is the same rule the Dashboard uses for its progress.
+ */
+export function doneColumnId(columnIds: readonly string[]): string | undefined {
+  return columnIds.at(-1);
+}
+
 /** The column a card is in, or undefined. */
 export function columnOf(layout: Layout, cardId: string): string | undefined {
   return Object.keys(layout).find((columnId) => layout[columnId]?.includes(cardId));

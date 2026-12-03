@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { columnOf, layoutOf, moveCardInLayout } from "@/lib/board-layout";
+import { columnOf, doneColumnId, layoutOf, moveCardInLayout } from "@/lib/board-layout";
 
 const start = { todo: ["a", "b", "c"], doing: ["d"], done: [] as string[] };
 
@@ -16,6 +16,15 @@ describe("layoutOf", () => {
       ],
     );
     expect(layout).toEqual({ todo: ["a", "b"], done: [] });
+  });
+});
+
+describe("doneColumnId", () => {
+  it("is the last column", () => {
+    expect(doneColumnId(["idea", "doing", "done"])).toBe("done");
+  });
+  it("is undefined for a board without columns", () => {
+    expect(doneColumnId([])).toBeUndefined();
   });
 });
 

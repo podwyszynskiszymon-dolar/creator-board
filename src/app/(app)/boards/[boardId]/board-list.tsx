@@ -19,7 +19,8 @@ import {
   type SortKey,
 } from "@/lib/board-sort";
 import { useI18n } from "@/i18n/client";
-import { asPaletteColor, ROW_ACCENT } from "@/lib/palette-styles";
+import { doneColumnId } from "@/lib/board-layout";
+import { asPaletteColor, DONE_FADE, ROW_ACCENT } from "@/lib/palette-styles";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
@@ -58,6 +59,9 @@ export function BoardList({
   const sort = useMemo(() => parseBoardSort(new URLSearchParams(searchParams.toString())), [searchParams]);
   const tagMap = useMemo(() => new Map(tags.map((tag) => [tag.id, tag])), [tags]);
   const columnById = useMemo(() => new Map(columns.map((column) => [column.id, column])), [columns]);
+  // Cards in the last column are done: their rows are shown faded.
+  const doneId = doneColumnId(columns.map((column) => column.id));
+  const fadeIfDone = (card: CardSummary) => card.columnId === doneId && DONE_FADE;
 
   const rows = useMemo(
     () =>
@@ -115,7 +119,7 @@ export function BoardList({
                 </h3>
                 <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card dark:border shadow-panel">
                   {inColumn.map((card) => (
-                    <li key={card.id} data-card-id={card.id}>
+                    <li key={card.id} data-card-id={card.id} className={cn(fadeIfDone(card))}>
                       <Link
                         href={cardHref(card.id)}
                         scroll={false}
@@ -148,7 +152,7 @@ export function BoardList({
             <SortPicker sort={sort} onChange={setSort} />
             <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card shadow-panel dark:border">
               {rows.map((card) => (
-                <li key={card.id} data-card-id={card.id}>
+                <li key={card.id} data-card-id={card.id} className={cn(fadeIfDone(card))}>
                   <Link
                     href={cardHref(card.id)}
                     scroll={false}
@@ -189,7 +193,11 @@ export function BoardList({
               <tbody className="divide-y">
                 {rows.map((card) => (
                   // The title link is stretched over the whole row, so the row is one big click target.
-                  <tr key={card.id} data-card-id={card.id} className="relative hover:bg-muted/50 has-focus-visible:bg-muted">
+                  <tr
+                    key={card.id}
+                    data-card-id={card.id}
+                    className={cn("relative hover:bg-muted/50 has-focus-visible:bg-muted", fadeIfDone(card))}
+                  >
                     <td className="px-3 py-2.5">
                       <Link
                         href={cardHref(card.id)}
