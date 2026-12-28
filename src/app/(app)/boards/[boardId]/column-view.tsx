@@ -1,9 +1,8 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Check, ChevronRight, Clock, MoreHorizontal, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Check, Clock, MoreHorizontal, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState, type KeyboardEvent } from "react";
@@ -19,7 +18,7 @@ import { hrefWith, pushQueryOnClick } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 import { buttonClass } from "@/components/ui/button";
-import { POPUP } from "@/components/ui/menu-styles";
+import * as Menu from "@/components/ui/menu";
 
 import { useBoard } from "./board-context";
 import { CardTile, type TagInfo } from "./card-tile";
@@ -269,11 +268,8 @@ function SortableCard({
   );
 }
 
-const ITEM =
-  "flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-sm outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted";
-
 /**
- * The "…" menu (Base UI Menu: keyboard navigation, focus handling and screen
+ * The "…" menu (szym-ui, built on Base UI: keyboard navigation, focus handling and screen
  * reader support built in; positioned with JavaScript, which our CSP allows).
  */
 function ColumnMenu({
@@ -309,106 +305,91 @@ function ColumnMenu({
       <Menu.Trigger
         disabled={disabled}
         aria-label={t.board.columnOptions(columnName)}
-        className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-popup-open:bg-muted md:size-7"
+        className={buttonClass({
+          variant: "ghost",
+          size: "icon",
+          className: "text-muted-foreground hover:text-foreground data-popup-open:bg-muted md:size-7 md:rounded-item",
+        })}
       >
         <MoreHorizontal className="size-4" aria-hidden="true" />
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner sideOffset={6} align="end" className="z-50 outline-none">
-          <Menu.Popup
-            finalFocus={() => {
-              const restore = !renaming.current;
-              renaming.current = false;
-              return restore;
-            }}
-            className={cn(POPUP, "w-52")}
+      <Menu.Content
+        align="end"
+        finalFocus={() => {
+          const restore = !renaming.current;
+          renaming.current = false;
+          return restore;
+        }}
+        className="w-56"
+      >
+        <Menu.Item
+          onClick={() => {
+            renaming.current = true;
+            onRename();
+          }}
+        >
+          <Pencil className="size-4" aria-hidden="true" /> {t.board.rename}
+        </Menu.Item>
+
+        <Menu.Separator />
+        <Menu.Group>
+          <Menu.GroupLabel>{t.board.color}</Menu.GroupLabel>
+          <Menu.RadioGroup
+            value={color ?? "none"}
+            onValueChange={(value: string) => onColor(value === "none" ? null : (value as PaletteColor))}
+            className="grid grid-cols-6 gap-1 px-3 py-1"
           >
-            <Menu.Item
-              className={ITEM}
-              onClick={() => {
-                renaming.current = true;
-                onRename();
-              }}
-            >
-              <Pencil className="size-4" aria-hidden="true" /> {t.board.rename}
-            </Menu.Item>
-
-            <Menu.Separator className="my-1 h-px bg-border" />
-            <Menu.Group>
-              <Menu.GroupLabel className="px-2 py-1 text-xs text-muted-foreground">{t.board.color}</Menu.GroupLabel>
-              <Menu.RadioGroup
-                value={color ?? "none"}
-                onValueChange={(value: string) => onColor(value === "none" ? null : (value as PaletteColor))}
-                className="grid grid-cols-6 gap-1 px-2 pb-1"
+            <Menu.SwatchItem value="none" aria-label={t.board.noColor} className="border">
+              <Menu.SwatchIndicator>
+                <Check className="size-3" aria-hidden="true" />
+              </Menu.SwatchIndicator>
+            </Menu.SwatchItem>
+            {PALETTE.map((option) => (
+              <Menu.SwatchItem
+                key={option}
+                value={option}
+                aria-label={t.colors[option]}
+                className={cn(
+                  "text-white data-highlighted:ring-offset-1 data-highlighted:ring-offset-popover",
+                  DOT_COLOR[option],
+                )}
               >
-                <Menu.RadioItem
-                  value="none"
-                  closeOnClick
-                  aria-label={t.board.noColor}
-                  className="flex size-6 items-center justify-center rounded-full border outline-none data-highlighted:ring-2 data-highlighted:ring-ring"
-                >
-                  <Menu.RadioItemIndicator>
-                    <Check className="size-3" aria-hidden="true" />
-                  </Menu.RadioItemIndicator>
-                </Menu.RadioItem>
-                {PALETTE.map((option) => (
-                  <Menu.RadioItem
-                    key={option}
-                    value={option}
-                    closeOnClick
-                    aria-label={t.colors[option]}
-                    className={cn(
-                      "flex size-6 items-center justify-center rounded-full text-white outline-none data-highlighted:ring-2 data-highlighted:ring-ring data-highlighted:ring-offset-1 data-highlighted:ring-offset-popover",
-                      DOT_COLOR[option],
-                    )}
-                  >
-                    <Menu.RadioItemIndicator>
-                      <Check className="size-3" aria-hidden="true" />
-                    </Menu.RadioItemIndicator>
-                  </Menu.RadioItem>
-                ))}
-              </Menu.RadioGroup>
-            </Menu.Group>
+                <Menu.SwatchIndicator>
+                  <Check className="size-3" aria-hidden="true" />
+                </Menu.SwatchIndicator>
+              </Menu.SwatchItem>
+            ))}
+          </Menu.RadioGroup>
+        </Menu.Group>
 
-            <Menu.Separator className="my-1 h-px bg-border" />
-            {!canRemove ? (
-              <Menu.Item className={cn(ITEM, "text-destructive")} disabled>
-                <Trash2 className="size-4" aria-hidden="true" /> {t.board.removeNeedsThree}
-              </Menu.Item>
-            ) : cardCount === 0 ? (
-              <Menu.Item className={cn(ITEM, "text-destructive")} onClick={onRemove}>
-                <Trash2 className="size-4" aria-hidden="true" /> {t.board.removeColumn}
-              </Menu.Item>
-            ) : (
-              // A column with cards: choose where its cards go, then it is removed.
-              <Menu.SubmenuRoot>
-                <Menu.SubmenuTrigger className={cn(ITEM, "justify-between text-destructive data-popup-open:bg-muted")}>
-                  <span className="flex items-center gap-2">
-                    <Trash2 className="size-4" aria-hidden="true" /> {t.board.removeColumnMenu}
-                  </span>
-                  <ChevronRight className="size-4" aria-hidden="true" />
-                </Menu.SubmenuTrigger>
-                <Menu.Portal>
-                  <Menu.Positioner sideOffset={4} className="z-50 outline-none">
-                    <Menu.Popup className={cn(POPUP, "w-56")}>
-                      <Menu.Group>
-                        <Menu.GroupLabel className="px-2 py-1 text-xs text-muted-foreground">
-                          {t.board.moveItsCards(cardCount)}
-                        </Menu.GroupLabel>
-                        {otherColumns.map((target) => (
-                          <Menu.Item key={target.id} className={ITEM} onClick={() => onRemoveMovingCards(target)}>
-                            {target.name}
-                          </Menu.Item>
-                        ))}
-                      </Menu.Group>
-                    </Menu.Popup>
-                  </Menu.Positioner>
-                </Menu.Portal>
-              </Menu.SubmenuRoot>
-            )}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+        <Menu.Separator />
+        {!canRemove ? (
+          <Menu.Item variant="destructive" disabled>
+            <Trash2 className="size-4" aria-hidden="true" /> {t.board.removeNeedsThree}
+          </Menu.Item>
+        ) : cardCount === 0 ? (
+          <Menu.Item variant="destructive" onClick={onRemove}>
+            <Trash2 className="size-4" aria-hidden="true" /> {t.board.removeColumn}
+          </Menu.Item>
+        ) : (
+          // A column with cards: choose where its cards go, then it is removed.
+          <Menu.Sub>
+            <Menu.SubTrigger className="text-destructive">
+              <Trash2 className="size-4" aria-hidden="true" /> {t.board.removeColumnMenu}
+            </Menu.SubTrigger>
+            <Menu.SubContent className="w-56">
+              <Menu.Group>
+                <Menu.GroupLabel>{t.board.moveItsCards(cardCount)}</Menu.GroupLabel>
+                {otherColumns.map((target) => (
+                  <Menu.Item key={target.id} onClick={() => onRemoveMovingCards(target)}>
+                    {target.name}
+                  </Menu.Item>
+                ))}
+              </Menu.Group>
+            </Menu.SubContent>
+          </Menu.Sub>
+        )}
+      </Menu.Content>
     </Menu.Root>
   );
 }

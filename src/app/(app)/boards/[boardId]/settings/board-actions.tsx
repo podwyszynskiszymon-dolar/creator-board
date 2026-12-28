@@ -33,7 +33,7 @@ export function BoardActions({ boardId, isFirst, isLast }: { boardId: string; is
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-medium">{t.boardSettings.position}</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -59,7 +59,7 @@ export function BoardActions({ boardId, isFirst, isLast }: { boardId: string; is
           {t.boardSettings.archiveText}
         </p>
         {confirming ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="destructive"
               size="sm"

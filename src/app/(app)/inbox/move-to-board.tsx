@@ -2,6 +2,7 @@
 
 import { ArrowRight, ChevronDown } from "lucide-react";
 
+import { buttonClass } from "@/components/ui/button";
 import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
 
@@ -20,7 +21,11 @@ export function MoveToBoard({ cardId, title, boards }: { cardId: string; title: 
       boards={boards}
       disabled={pending}
       label={t.inbox.moveLabel(title)}
-      triggerClassName="flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-popup-open:bg-muted md:h-8"
+      triggerClassName={buttonClass({
+        variant: "ghost",
+        size: "sm",
+        className: "px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground data-popup-open:bg-muted",
+      })}
       trigger={
         <>
           <ArrowRight className="size-3.5" aria-hidden="true" /> {t.inbox.moveToBoard}

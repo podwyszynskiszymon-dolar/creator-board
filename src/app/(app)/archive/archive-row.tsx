@@ -1,15 +1,13 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
 import { EllipsisVertical, RotateCcw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { useToast } from "@/components/toast";
 import { useI18n } from "@/i18n/client";
-import { Button } from "@/components/ui/button";
-import { POPUP } from "@/components/ui/menu-styles";
-import { cn } from "@/lib/utils";
+import { Button, buttonClass } from "@/components/ui/button";
+import * as Menu from "@/components/ui/menu";
 
 import { deleteBoardPermanentlyAction, restoreBoardAction } from "../boards/actions";
 import { deleteCardPermanentlyAction, restoreCardAction } from "../cards/actions";
@@ -129,22 +127,17 @@ export function ArchiveRow({
               <Menu.Root>
                 <Menu.Trigger
                   aria-label={t.archive.moreOptions(name)}
-                  className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  className={buttonClass({
+                    variant: "ghost",
+                    size: "icon",
+                    className: "text-muted-foreground hover:text-foreground data-popup-open:bg-muted",
+                  })}
                 >
                   <EllipsisVertical className="size-4" aria-hidden="true" />
                 </Menu.Trigger>
-                <Menu.Portal>
-                  <Menu.Positioner sideOffset={4} align="end" className="z-50 outline-none">
-                    <Menu.Popup className={cn(POPUP, "min-w-40")}>
-                      <Menu.Item
-                        className="flex min-h-10 items-center rounded-xl px-2 text-sm outline-none data-highlighted:bg-muted"
-                        onClick={() => router.push(openHref)}
-                      >
-                        {openLabel ?? t.archive.open}
-                      </Menu.Item>
-                    </Menu.Popup>
-                  </Menu.Positioner>
-                </Menu.Portal>
+                <Menu.Content align="end" className="min-w-40">
+                  <Menu.Item onClick={() => router.push(openHref)}>{openLabel ?? t.archive.open}</Menu.Item>
+                </Menu.Content>
               </Menu.Root>
             )}
           </>

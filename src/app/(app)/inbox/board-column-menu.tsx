@@ -1,11 +1,9 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
-import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { DOT_COLOR } from "@/components/board-icon";
-import { POPUP } from "@/components/ui/menu-styles";
+import * as Menu from "@/components/ui/menu";
 import { asPaletteColor } from "@/lib/palette-styles";
 import { cn } from "@/lib/utils";
 
@@ -13,8 +11,8 @@ import { cn } from "@/lib/utils";
 export type BoardTarget = { id: string; name: string; color: string; columns: { id: string; name: string }[] };
 export type PickedTarget = { board: BoardTarget; column: BoardTarget["columns"][number] };
 
-const ITEM =
-  "flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-2 text-sm outline-none select-none data-highlighted:bg-muted data-popup-open:bg-muted md:min-h-9";
+/** Long lists scroll inside the menu instead of filling the screen. */
+const SHORT = "max-h-[min(20rem,var(--available-height))]";
 
 /**
  * "Move to…": a menu of boards; each board opens a sub-menu of its columns.
@@ -49,38 +47,29 @@ export function BoardColumnMenu({
       <Menu.Trigger disabled={disabled} aria-label={label} className={triggerClassName}>
         {trigger}
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner sideOffset={4} align="start" className="z-50 outline-none">
-          <Menu.Popup className={cn(POPUP, "max-h-80 w-60 overflow-y-auto")}>
-            {boards.map((board) => {
-              const color = asPaletteColor(board.color);
-              return (
-                <Menu.SubmenuRoot key={board.id}>
-                  <Menu.SubmenuTrigger className={ITEM}>
-                    <span
-                      aria-hidden="true"
-                      className={cn("size-2.5 shrink-0 rounded-full", color ? DOT_COLOR[color] : "bg-muted-foreground/40")}
-                    />
-                    <span className="min-w-0 flex-1 truncate">{board.name}</span>
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  </Menu.SubmenuTrigger>
-                  <Menu.Portal>
-                    <Menu.Positioner sideOffset={4} alignOffset={-4} className="z-50 outline-none">
-                      <Menu.Popup className={cn(POPUP, "max-h-80 w-52 overflow-y-auto")}>
-                        {board.columns.map((column) => (
-                          <Menu.Item key={column.id} className={ITEM} onClick={() => onPick({ board, column })}>
-                            <span className="truncate">{column.name}</span>
-                          </Menu.Item>
-                        ))}
-                      </Menu.Popup>
-                    </Menu.Positioner>
-                  </Menu.Portal>
-                </Menu.SubmenuRoot>
-              );
-            })}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <Menu.Content className={cn(SHORT, "w-60")}>
+        {boards.map((board) => {
+          const color = asPaletteColor(board.color);
+          return (
+            <Menu.Sub key={board.id}>
+              <Menu.SubTrigger>
+                <span
+                  aria-hidden="true"
+                  className={cn("size-2.5 shrink-0 rounded-full", color ? DOT_COLOR[color] : "bg-muted-foreground/40")}
+                />
+                <span className="min-w-0 flex-1 truncate">{board.name}</span>
+              </Menu.SubTrigger>
+              <Menu.SubContent className={cn(SHORT, "w-52")}>
+                {board.columns.map((column) => (
+                  <Menu.Item key={column.id} onClick={() => onPick({ board, column })}>
+                    <span className="truncate">{column.name}</span>
+                  </Menu.Item>
+                ))}
+              </Menu.SubContent>
+            </Menu.Sub>
+          );
+        })}
+      </Menu.Content>
     </Menu.Root>
   );
 }

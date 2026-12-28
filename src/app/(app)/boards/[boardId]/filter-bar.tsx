@@ -1,7 +1,6 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
-import { Check, ChevronDown, Loader2, Plus, Search, X } from "lucide-react";
+import { ChevronDown, Loader2, Plus, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
@@ -21,7 +20,7 @@ import { hrefWith, pushQueryOnClick } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { POPUP } from "@/components/ui/menu-styles";
+import * as Menu from "@/components/ui/menu";
 
 import type { TagInfo } from "./card-tile";
 
@@ -167,7 +166,7 @@ export function FilterBar({
           type="button"
           aria-pressed={filters.blocked}
           onClick={() => apply({ ...filters, blocked: !filters.blocked })}
-          className={cn(CHIP, filters.blocked && CHIP_ON)}
+          className={chip(filters.blocked)}
         >
           {t.board.blocked}
         </button>
@@ -214,9 +213,15 @@ export function FilterBar({
   );
 }
 
-const CHIP =
-  "flex h-10 items-center gap-1.5 rounded-full bg-card dark:border px-3.5 text-sm shadow-panel transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50";
-const CHIP_ON = "border-transparent bg-ink text-ink-foreground hover:bg-ink/90";
+/** A filter button; dark while its filter is on. */
+const chip = (on: boolean) =>
+  buttonClass({
+    variant: "outline",
+    className: cn(
+      "gap-1.5 px-3.5 font-medium",
+      on && "border-transparent bg-ink text-ink-foreground hover:border-transparent hover:bg-ink/90 aria-expanded:bg-ink/90",
+    ),
+  });
 
 /** A dropdown of checkboxes; the button shows how many are picked. */
 function FilterMenu({
@@ -232,7 +237,7 @@ function FilterMenu({
 }) {
   return (
     <Menu.Root>
-      <Menu.Trigger disabled={disabled} className={cn(CHIP, count > 0 && CHIP_ON, "data-popup-open:bg-muted")}>
+      <Menu.Trigger disabled={disabled} className={chip(count > 0)}>
         {label}
         {count > 0 && (
           <span className="rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground tabular-nums">
@@ -242,13 +247,7 @@ function FilterMenu({
         )}
         <ChevronDown className="size-3.5" aria-hidden="true" />
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner sideOffset={4} align="start" className="z-50 outline-none">
-          <Menu.Popup className={cn(POPUP, "max-h-80 min-w-48 overflow-y-auto")}>
-            {children}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <Menu.Content className="max-h-[min(20rem,var(--available-height))]">{children}</Menu.Content>
     </Menu.Root>
   );
 }
@@ -260,12 +259,8 @@ function CheckItem({ checked, onChange, children }: { checked: boolean; onChange
       onCheckedChange={onChange}
       // Stay open, so several values can be picked in a row.
       closeOnClick={false}
-      className="grid cursor-pointer grid-cols-[1rem_1fr] items-center gap-2 rounded-xl px-2 py-1.5 text-sm outline-none select-none data-highlighted:bg-muted"
     >
-      <Menu.CheckboxItemIndicator className="col-start-1">
-        <Check className="size-4" aria-hidden="true" />
-      </Menu.CheckboxItemIndicator>
-      <span className="col-start-2">{children}</span>
+      {children}
     </Menu.CheckboxItem>
   );
 }

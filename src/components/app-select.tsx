@@ -1,13 +1,9 @@
 "use client";
 
-import { Select } from "@base-ui/react/select";
-import { Check, ChevronsUpDown } from "lucide-react";
-
-import { cn } from "@/lib/utils";
-import { POPUP } from "@/components/ui/menu-styles";
+import { cn, Select } from "szym-ui";
 
 /**
- * A styled dropdown (Base UI Select) used instead of the browser's native
+ * A styled dropdown (szym-ui's Select) used instead of the browser's native
  * <select>. The native list is drawn by the operating system (its own font,
  * no dark mode); this one uses our font and theme, and keeps full keyboard
  * and screen reader support (arrow keys, type to search, Enter, Escape).
@@ -48,49 +44,34 @@ export function AppSelect({ options, defaultValue, onValueChange, id, ariaLabel,
       <Select.Trigger
         id={id}
         aria-label={ariaLabel}
-        className={cn(
-          "flex h-10 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-transparent bg-muted px-3.5 text-left text-sm outline-none transition-[background-color,border-color,box-shadow] duration-150 select-none hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 data-disabled:opacity-50 data-popup-open:border-ring md:h-9",
-          className,
-        )}
+        // Same soft colour and height as the text and date fields next to it.
+        className={cn("min-w-0 bg-muted px-3.5 md:h-9", className)}
       >
-        <Select.Value className="flex min-w-0 items-center gap-2 truncate">
+        <Select.Value className="flex min-w-0 items-center gap-2">
           {(value: string | null) => {
             const option = value ? byValue.get(value) : undefined;
             return (
               <>
-                {option?.dot && <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", option.dot)} />}
+                <Dot color={option?.dot} />
                 <span className="truncate">{option?.label ?? "Choose…"}</span>
               </>
             );
           }}
         </Select.Value>
-        <Select.Icon className="text-muted-foreground">
-          <ChevronsUpDown className="size-4" aria-hidden="true" />
-        </Select.Icon>
       </Select.Trigger>
-      <Select.Portal>
-        <Select.Positioner sideOffset={6} alignItemWithTrigger={false} className="z-50 outline-none select-none">
-          <Select.Popup className={cn(POPUP, "max-h-[var(--available-height)] min-w-[var(--anchor-width)] overflow-y-auto text-sm")}>
-            <Select.List>
-              {options.map((option) => (
-                <Select.Item
-                  key={option.value}
-                  value={option.value}
-                  className="grid cursor-pointer grid-cols-[1rem_1fr] items-center gap-2 rounded-xl py-2 pr-3 pl-2 outline-none select-none data-highlighted:bg-muted data-selected:font-medium"
-                >
-                  <Select.ItemIndicator className="col-start-1 text-caramel">
-                    <Check className="size-4" aria-hidden="true" />
-                  </Select.ItemIndicator>
-                  <Select.ItemText className="col-start-2 flex items-center gap-2">
-                    {option.dot && <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", option.dot)} />}
-                    {option.label}
-                  </Select.ItemText>
-                </Select.Item>
-              ))}
-            </Select.List>
-          </Select.Popup>
-        </Select.Positioner>
-      </Select.Portal>
+      <Select.Content>
+        {options.map((option) => (
+          <Select.Item key={option.value} value={option.value} className="min-h-10 cursor-pointer md:min-h-9">
+            <Dot color={option.dot} />
+            {option.label}
+          </Select.Item>
+        ))}
+      </Select.Content>
     </Select.Root>
   );
+}
+/** The small coloured circle before a label (nothing when the choice has no colour). */
+function Dot({ color }: { color: string | undefined }) {
+  if (!color) return null;
+  return <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", color)} />;
 }

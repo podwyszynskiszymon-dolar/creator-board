@@ -1,7 +1,6 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { Menu } from "@base-ui/react/menu";
 import {
   AlertTriangle,
   Archive,
@@ -53,7 +52,7 @@ import { formatTracked, totalTracked } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { ActivityEntry } from "@/lib/activity";
 import type { CardDetail } from "@/server/services/cards";
-import { POPUP } from "@/components/ui/menu-styles";
+import * as Menu from "@/components/ui/menu";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { QuickActionResult } from "../actions";
@@ -268,67 +267,61 @@ export function CardPanel({
             >
               <MoreHorizontal className="size-5" aria-hidden="true" />
             </Menu.Trigger>
-            <Menu.Portal>
-              {/* Above the panel (z-50), or the menu would open behind it. */}
-              <Menu.Positioner sideOffset={4} align="end" className="z-[60] outline-none">
-                <Menu.Popup className={cn(POPUP, "w-64")}>
-                  <ExportItems
-                    what="card"
-                    onPick={(format) => startDownload(`/cards/${card.id}/export?format=${format}`)}
-                  />
-                  {!readOnly && (
-                    <>
-                      <Menu.Separator className="my-1 h-px bg-border" />
-                      <Menu.Item
-                        className={MENU_ITEM}
-                        disabled={pending}
-                        onClick={() =>
-                          // The copy opens right away, so it can be renamed or changed.
-                          run(
-                            () => duplicateCardAction(card.id),
-                            t.card.duplicated(card.title),
-                            (result) => result.cardId && router.replace(cardHref(result.cardId), { scroll: false }),
-                          )
-                        }
-                      >
-                        <Copy className="size-4" aria-hidden="true" /> {t.card.duplicate}
-                      </Menu.Item>
-                      <Menu.Item
-                        className={MENU_ITEM}
-                        disabled={pending}
-                        onClick={() => run(() => archiveCardAction(card.id), t.board.cardArchived(card.title), close)}
-                      >
-                        <Archive className="size-4" aria-hidden="true" /> {t.board.archive}
-                      </Menu.Item>
-                      <Menu.Separator className="my-1 h-px bg-border" />
-                      {confirmDelete ? (
-                        <Menu.Item
-                          className={cn(MENU_ITEM, "font-medium text-destructive")}
-                          disabled={pending}
-                          onClick={() =>
-                            run(
-                              () => deleteCardPermanentlyAction(card.id),
-                              t.board.cardDeleted(card.title),
-                              close,
-                            )
-                          }
-                        >
-                          <Trash2 className="size-4" aria-hidden="true" /> {t.board.yesDeleteForever}
-                        </Menu.Item>
-                      ) : (
-                        <Menu.Item
-                          className={cn(MENU_ITEM, "text-destructive")}
-                          closeOnClick={false}
-                          onClick={() => setConfirmDelete(true)}
-                        >
-                          <Trash2 className="size-4" aria-hidden="true" /> {t.board.deletePermanently}
-                        </Menu.Item>
-                      )}
-                    </>
+            <Menu.Content align="end" className="w-64">
+              <ExportItems
+                what="card"
+                onPick={(format) => startDownload(`/cards/${card.id}/export?format=${format}`)}
+              />
+              {!readOnly && (
+                <>
+                  <Menu.Separator />
+                  <Menu.Item
+                    disabled={pending}
+                    onClick={() =>
+                      // The copy opens right away, so it can be renamed or changed.
+                      run(
+                        () => duplicateCardAction(card.id),
+                        t.card.duplicated(card.title),
+                        (result) => result.cardId && router.replace(cardHref(result.cardId), { scroll: false }),
+                      )
+                    }
+                  >
+                    <Copy className="size-4" aria-hidden="true" /> {t.card.duplicate}
+                  </Menu.Item>
+                  <Menu.Item
+                    disabled={pending}
+                    onClick={() => run(() => archiveCardAction(card.id), t.board.cardArchived(card.title), close)}
+                  >
+                    <Archive className="size-4" aria-hidden="true" /> {t.board.archive}
+                  </Menu.Item>
+                  <Menu.Separator />
+                  {confirmDelete ? (
+                    <Menu.Item
+                      variant="destructive"
+                      className="font-semibold"
+                      disabled={pending}
+                      onClick={() =>
+                        run(
+                          () => deleteCardPermanentlyAction(card.id),
+                          t.board.cardDeleted(card.title),
+                          close,
+                        )
+                      }
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" /> {t.board.yesDeleteForever}
+                    </Menu.Item>
+                  ) : (
+                    <Menu.Item
+                      variant="destructive"
+                      closeOnClick={false}
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" /> {t.board.deletePermanently}
+                    </Menu.Item>
                   )}
-                </Menu.Popup>
-              </Menu.Positioner>
-            </Menu.Portal>
+                </>
+              )}
+            </Menu.Content>
           </Menu.Root>
         )}
       </div>
@@ -693,7 +686,6 @@ const TOOL_BUTTON = buttonClass({
   size: "icon",
   className: "text-muted-foreground hover:text-foreground",
 });
-const MENU_ITEM = "flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm outline-none data-highlighted:bg-muted";
 
 /** "Game / ● In progress" (or "Inbox") at the top of the panel. */
 function Breadcrumb({ board, column }: { board: PanelBoard | null; column: ColumnOption | null }) {

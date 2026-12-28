@@ -1,6 +1,5 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
 import { Archive, CheckSquare, Copy, Link2, MessageSquare, MoreHorizontal, Timer, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -18,7 +17,8 @@ import { formatTracked } from "@/lib/time";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
-import { POPUP } from "@/components/ui/menu-styles";
+import { buttonClass } from "@/components/ui/button";
+import * as Menu from "@/components/ui/menu";
 
 import { archiveCardAction, deleteCardPermanentlyAction, duplicateCardAction } from "../../cards/actions";
 
@@ -178,9 +178,6 @@ export function CardTile({
   );
 }
 
-const ITEM =
-  "flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-sm outline-none select-none data-disabled:opacity-50 data-highlighted:bg-muted";
-
 /** "…" on a card: archive, or delete permanently (needs a second click). */
 function CardMenu({ cardId, title, overPhoto }: { cardId: string; title: string; overPhoto: boolean }) {
   const { t } = useI18n();
@@ -192,42 +189,43 @@ function CardMenu({ cardId, title, overPhoto }: { cardId: string; title: string;
       <Menu.Trigger
         disabled={pending}
         aria-label={t.board.cardOptions(title)}
-        className={cn(
-          "absolute top-1.5 right-1.5 flex size-10 items-center justify-center rounded-full text-muted-foreground transition-[opacity,background-color] duration-150 hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring data-popup-open:bg-muted data-popup-open:opacity-100 md:size-7 md:opacity-0 md:group-hover:opacity-100",
-          // On a cover photo the button gets its own background so it stays readable.
-          overPhoto && "bg-card/90 text-foreground",
-        )}
+        className={buttonClass({
+          variant: "ghost",
+          size: "icon",
+          className: cn(
+            "absolute top-1.5 right-1.5 text-muted-foreground hover:text-foreground focus-visible:opacity-100 data-popup-open:bg-muted data-popup-open:opacity-100 md:size-7 md:rounded-item md:opacity-0 md:group-hover:opacity-100",
+            // On a cover photo the button gets its own background so it stays readable.
+            overPhoto && "bg-card/90 text-foreground",
+          ),
+        })}
       >
         <MoreHorizontal className="size-4" aria-hidden="true" />
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner sideOffset={4} align="end" className="z-50 outline-none">
-          <Menu.Popup className={cn(POPUP, "w-56")}>
-            <Menu.Item className={ITEM} onClick={() => run(() => duplicateCardAction(cardId), t.card.duplicated(title))}>
-              <Copy className="size-4" aria-hidden="true" /> {t.card.duplicate}
-            </Menu.Item>
-            <Menu.Item className={ITEM} onClick={() => run(() => archiveCardAction(cardId), t.board.cardArchived(title))}>
-              <Archive className="size-4" aria-hidden="true" /> {t.board.archive}
-            </Menu.Item>
-            <Menu.Separator className="my-1 h-px bg-border" />
-            {confirmDelete ? (
-              <Menu.Item
-                className={cn(ITEM, "font-medium text-destructive")}
-                onClick={() =>
-                  // No undoTx comes back, so the toast has no Undo button.
-                  run(() => deleteCardPermanentlyAction(cardId), t.board.cardDeleted(title))
-                }
-              >
-                <Trash2 className="size-4" aria-hidden="true" /> {t.board.yesDeleteForever}
-              </Menu.Item>
-            ) : (
-              <Menu.Item className={cn(ITEM, "text-destructive")} closeOnClick={false} onClick={() => setConfirmDelete(true)}>
-                <Trash2 className="size-4" aria-hidden="true" /> {t.board.deletePermanently}
-              </Menu.Item>
-            )}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <Menu.Content align="end" className="w-56">
+        <Menu.Item onClick={() => run(() => duplicateCardAction(cardId), t.card.duplicated(title))}>
+          <Copy className="size-4" aria-hidden="true" /> {t.card.duplicate}
+        </Menu.Item>
+        <Menu.Item onClick={() => run(() => archiveCardAction(cardId), t.board.cardArchived(title))}>
+          <Archive className="size-4" aria-hidden="true" /> {t.board.archive}
+        </Menu.Item>
+        <Menu.Separator />
+        {confirmDelete ? (
+          <Menu.Item
+            variant="destructive"
+            className="font-semibold"
+            onClick={() =>
+              // No undoTx comes back, so the toast has no Undo button.
+              run(() => deleteCardPermanentlyAction(cardId), t.board.cardDeleted(title))
+            }
+          >
+            <Trash2 className="size-4" aria-hidden="true" /> {t.board.yesDeleteForever}
+          </Menu.Item>
+        ) : (
+          <Menu.Item variant="destructive" closeOnClick={false} onClick={() => setConfirmDelete(true)}>
+            <Trash2 className="size-4" aria-hidden="true" /> {t.board.deletePermanently}
+          </Menu.Item>
+        )}
+      </Menu.Content>
     </Menu.Root>
   );
 }

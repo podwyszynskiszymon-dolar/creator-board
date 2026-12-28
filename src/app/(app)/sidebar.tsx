@@ -1,6 +1,5 @@
 "use client";
 
-import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { arrayMove } from "@dnd-kit/sortable";
 import { Archive, ChevronsUpDown, History, Home, Inbox, LogOut, Plus, Settings, Users } from "lucide-react";
 import Link from "next/link";
@@ -16,7 +15,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { VersionLabel } from "@/components/version-label";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
-import { POPUP } from "@/components/ui/menu-styles";
+import * as Menu from "@/components/ui/menu";
 import { ActivePill } from "@/components/ui/active-pill";
 
 import { logout } from "./actions";
@@ -296,17 +295,14 @@ function Logo({ small = false }: { small?: boolean }) {
   return <AppLogo className={small ? "size-7" : "size-9"} />;
 }
 
-const MENU_ITEM =
-  "flex min-h-10 w-full items-center gap-2 rounded-xl px-2 text-sm outline-none data-highlighted:bg-muted";
-
 /** The signed-in person (photo or letter, name, email); opens Settings and Log out. */
 function UserMenu({ user, onNavigate }: { user: SidebarUser; onNavigate: () => void }) {
   const router = useRouter();
   const { t } = useI18n();
   const [pending, startTransition] = useTransition();
   return (
-    <MenuPrimitive.Root>
-      <MenuPrimitive.Trigger
+    <Menu.Root>
+      <Menu.Trigger
         className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted"
         aria-label={t.nav.accountMenu(user.name)}
       >
@@ -316,33 +312,27 @@ function UserMenu({ user, onNavigate }: { user: SidebarUser; onNavigate: () => v
           {user.email && <span className="truncate text-xs text-muted-foreground">{user.email}</span>}
         </span>
         <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      </MenuPrimitive.Trigger>
-      <MenuPrimitive.Portal>
-        <MenuPrimitive.Positioner side="top" sideOffset={6} align="start" className="z-50 outline-none">
-          <MenuPrimitive.Popup className={cn(POPUP, "w-60")}>
-            <MenuPrimitive.Item
-              className={MENU_ITEM}
-              onClick={() => {
-                onNavigate();
-                router.push("/settings");
-              }}
-            >
-              <Settings className="size-4" aria-hidden="true" />
-              {t.nav.settings}
-            </MenuPrimitive.Item>
-            <MenuPrimitive.Separator className="my-1 h-px bg-border" />
-            <MenuPrimitive.Item
-              className={MENU_ITEM}
-              disabled={pending}
-              onClick={() => startTransition(() => logout())}
-            >
-              <LogOut className="size-4" aria-hidden="true" />
-              {t.nav.logOut}
-            </MenuPrimitive.Item>
-          </MenuPrimitive.Popup>
-        </MenuPrimitive.Positioner>
-      </MenuPrimitive.Portal>
-    </MenuPrimitive.Root>
+      </Menu.Trigger>
+      <Menu.Content side="top" className="w-60">
+        <Menu.Item
+          onClick={() => {
+            onNavigate();
+            router.push("/settings");
+          }}
+        >
+          <Settings className="size-4" aria-hidden="true" />
+          {t.nav.settings}
+        </Menu.Item>
+        <Menu.Separator />
+        <Menu.Item
+          disabled={pending}
+          onClick={() => startTransition(() => logout())}
+        >
+          <LogOut className="size-4" aria-hidden="true" />
+          {t.nav.logOut}
+        </Menu.Item>
+      </Menu.Content>
+    </Menu.Root>
   );
 }
 
