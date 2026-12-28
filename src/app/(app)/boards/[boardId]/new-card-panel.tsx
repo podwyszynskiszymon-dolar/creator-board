@@ -6,6 +6,7 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 import { AppSelect } from "@/components/app-select";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n/client";
 import { parseEstimate } from "@/lib/estimate";
 import { prioritySchema, type Priority } from "@/lib/schemas/cards";
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 import { createCardAction } from "../../cards/actions";
 
-import { DATE_INPUT, FIELD, Field, PanelShell, priorityOptions, TITLE_FIELD } from "./card-panel";
+import { DATE_INPUT, Field, PanelShell, priorityOptions, TITLE_FIELD } from "./card-panel";
 import { EstimateInput } from "./estimate-input";
 
 const FORM_ID = "new-card-form";
@@ -155,13 +156,13 @@ export function NewCardPanel({
         </div>
 
         <Field label={t.card.description} htmlFor="new-card-description">
-          <textarea
+          <Textarea
             id="new-card-description"
             ref={descriptionInput}
             rows={6}
             maxLength={10_000}
             placeholder={t.card.notesPlaceholder}
-            className={cn(FIELD, "min-h-32 resize-y")}
+            className="min-h-32 resize-y"
           />
         </Field>
 

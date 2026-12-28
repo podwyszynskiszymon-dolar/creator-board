@@ -19,6 +19,8 @@ import { useI18n } from "@/i18n/client";
 import { PRIORITIES } from "@/lib/schemas/cards";
 import { hrefWith, pushQueryOnClick } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { POPUP } from "@/components/ui/menu-styles";
 
 import type { TagInfo } from "./card-tile";
@@ -97,7 +99,7 @@ export function FilterBar({
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <input
+          <Input
             type="search"
             value={text}
             maxLength={MAX_QUERY_LENGTH}
@@ -108,7 +110,7 @@ export function FilterBar({
             onKeyDown={(e) => e.key === "Enter" && search(e.currentTarget.value, 0)}
             placeholder={t.board.searchPlaceholder}
             aria-label={t.board.searchLabel}
-            className="h-10 w-full rounded-full bg-card dark:border pr-9 pl-9 text-sm shadow-panel outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden"
+            className="bg-card pr-9 pl-9 shadow-panel [&::-webkit-search-cancel-button]:hidden"
           />
           {searching ? (
             <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label={t.board.searching} />
@@ -171,13 +173,9 @@ export function FilterBar({
         </button>
 
         {filtering && (
-          <button
-            type="button"
-            onClick={clearAll}
-            className="flex h-10 items-center gap-1 rounded-xl px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <X className="size-4" aria-hidden="true" /> {t.board.clear}
-          </button>
+          <Button variant="ghost" onClick={clearAll} className="gap-1 px-3 text-muted-foreground hover:text-foreground">
+            <X aria-hidden="true" /> {t.board.clear}
+          </Button>
         )}
 
         {addCardColumnId && (
@@ -186,7 +184,7 @@ export function FilterBar({
             scroll={false}
             onClick={(event) => pushQueryOnClick(event, { new: addCardColumnId, card: null })}
             data-add-card={addCardColumnId}
-            className="ml-auto inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className={buttonClass({ className: "ml-auto" })}
           >
             <Plus className="size-4" aria-hidden="true" /> {t.board.addCard}
           </Link>
@@ -207,13 +205,9 @@ export function FilterBar({
       {filtering && matchCount === 0 && totalCount > 0 && !searching && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-8 text-center text-sm text-muted-foreground">
           <p>{t.board.noMatches}</p>
-          <button
-            type="button"
-            onClick={clearAll}
-            className="flex h-10 items-center gap-1.5 rounded-full bg-card shadow-panel dark:border px-3 text-sm font-medium text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring md:h-9"
-          >
-            <X className="size-4" aria-hidden="true" /> {t.board.clearFilters}
-          </button>
+          <Button variant="outline" onClick={clearAll}>
+            <X aria-hidden="true" /> {t.board.clearFilters}
+          </Button>
         </div>
       )}
     </div>

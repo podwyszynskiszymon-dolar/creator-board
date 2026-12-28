@@ -11,7 +11,7 @@ import { useState, useTransition, type ChangeEvent } from "react";
 
 import { useToast } from "@/components/toast";
 import { useI18n } from "@/i18n/client";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { createSupabaseBrowserClient } from "@/lib/browser-client";
 import { checkPhotoFile, PhotoError, resizePhoto } from "@/lib/resize-photo";
 import { formatBytes } from "@/lib/format-bytes";
@@ -80,10 +80,10 @@ export function CardAttachments({ cardId, photos, files }: { cardId: string; pho
         {canAdd && (
           // A label around a hidden file input: works with mouse, touch and keyboard.
           <label
-            className={cn(
-              "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-card dark:border px-3 text-sm font-medium shadow-panel hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-ring",
-              uploading && "pointer-events-none opacity-60",
-            )}
+            className={buttonClass({
+              variant: "outline",
+              className: cn("has-focus-visible:outline-2", uploading && "pointer-events-none opacity-60"),
+            })}
           >
             {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
             {uploading ? t.card.uploading : t.card.addAttachment}

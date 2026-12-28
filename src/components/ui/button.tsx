@@ -1,57 +1,64 @@
-import { Button as ButtonPrimitive } from "@base-ui/react/button"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import type { ComponentProps } from "react";
+import { buttonVariants, cn, Button as KitButton } from "szym-ui";
 
-const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-(--ease-out) outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/45 active:not-aria-[haspopup]:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground shadow-panel hover:bg-primary/88",
-        outline:
-          "bg-card shadow-panel hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-border",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
-        ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
-        destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
-      size: {
-        default:
-          "h-10 gap-2 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 rounded-lg px-3 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        icon: "size-10",
-        "icon-xs":
-          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm":
-          "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
-        "icon-lg": "size-9",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  }
-)
+/**
+ * The app's button: szym-ui's Button with our sizes. Screens import it from
+ * here, never from the kit, so the look can change in one place.
+ */
+const VARIANT = {
+  default: "primary",
+  secondary: "secondary",
+  outline: "outline",
+  ghost: "ghost",
+  destructive: "destructive",
+  link: "link",
+} as const;
 
-function Button({
-  className,
-  variant = "default",
-  size = "default",
-  ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  return (
-    <ButtonPrimitive
-      data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
-    />
-  )
+const SIZE = { default: "md", sm: "sm", icon: "icon" } as const;
+
+// Icons are 16px unless they set their own size. "disabled:" is for plain
+// elements styled with buttonClass(); the kit itself looks at data-disabled.
+const BASE =
+  "[&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 disabled:pointer-events-none disabled:opacity-50";
+
+const VARIANT_CLASS: Partial<Record<keyof typeof VARIANT, string>> = {
+  // White, so they stand out from the stone page.
+  outline: "bg-card aria-expanded:bg-muted",
+  destructive: "bg-card",
+};
+
+const SIZE_CLASS: Record<keyof typeof SIZE, string> = {
+  default: "px-4 text-sm",
+  // Small on computers only: phones and tablets in portrait need a 40px target.
+  sm: "gap-1.5 px-3 text-[0.8rem] md:h-8 [&_svg:not([class*='size-'])]:size-3.5",
+  icon: "",
+};
+
+type ButtonLook = { variant?: keyof typeof VARIANT; size?: keyof typeof SIZE };
+
+function appClasses({ variant = "default", size = "default" }: ButtonLook) {
+  return cn(BASE, VARIANT_CLASS[variant], SIZE_CLASS[size]);
 }
 
-export { Button, buttonVariants }
+/** The button look for something that is not a <Button>: a link, or a menu's trigger. */
+export function buttonClass({ className, variant = "default", size = "default" }: ButtonLook & { className?: string }) {
+  return cn(
+    buttonVariants({ variant: VARIANT[variant], size: SIZE[size] }),
+    appClasses({ variant, size }),
+    className,
+  );
+}
+
+export type ButtonProps = Omit<ComponentProps<typeof KitButton>, "variant" | "size" | "className"> &
+  ButtonLook & { className?: string };
+
+export function Button({ className, variant = "default", size = "default", ...props }: ButtonProps) {
+  return (
+    <KitButton
+      {...props}
+      variant={VARIANT[variant]}
+      size={SIZE[size]}
+      className={cn(appClasses({ variant, size }), className)}
+    />
+  );
+}

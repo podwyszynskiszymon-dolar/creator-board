@@ -5,6 +5,7 @@ import { ViewTransition } from "react";
 
 import { BoardIcon } from "@/components/board-icon";
 import { ExportMenu } from "@/components/export-menu";
+import { buttonClass } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { parseBoardFilters, toSearchParams } from "@/lib/board-filters";
 import { parseBoardView } from "@/lib/board-view";
@@ -146,7 +147,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
               {role === "owner" && (
                 <Link
                   href={`/boards/${board.id}/settings`}
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-sm font-medium shadow-panel transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring dark:border"
+                  className={buttonClass({ variant: "outline" })}
                 >
                   <Settings2 className="size-4" aria-hidden="true" />
                   {/* Tablets: icon only, so the header actions fit beside the title. */}

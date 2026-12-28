@@ -18,6 +18,7 @@ import { COLUMN_SURFACE } from "@/lib/palette-styles";
 import { hrefWith, pushQueryOnClick } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
+import { buttonClass } from "@/components/ui/button";
 import { POPUP } from "@/components/ui/menu-styles";
 
 import { useBoard } from "./board-context";
@@ -48,7 +49,7 @@ function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) 
           scroll={false}
           onClick={(event) => pushQueryOnClick(event, { new: columnId, card: null })}
           data-add-card={columnId}
-          className="flex min-h-10 items-center gap-1.5 rounded-lg bg-background/80 px-3 py-1.5 text-sm font-medium text-foreground shadow-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
+          className={buttonClass({ variant: "outline", className: "px-3" })}
         >
           <Plus className="size-4" aria-hidden="true" /> {t.board.addCard}
         </Link>

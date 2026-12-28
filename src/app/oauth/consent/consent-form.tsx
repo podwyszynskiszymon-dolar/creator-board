@@ -22,10 +22,10 @@ export function ConsentForm({ authorizationId }: { authorizationId: string }) {
         </Alert>
       )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button type="submit" name="decision" value="deny" variant="outline" disabled={pending} className="max-sm:h-10">
+        <Button type="submit" name="decision" value="deny" variant="outline" disabled={pending}>
           {t.auth.deny}
         </Button>
-        <Button type="submit" name="decision" value="approve" disabled={pending} className="max-sm:h-10">
+        <Button type="submit" name="decision" value="approve" disabled={pending}>
           {pending ? t.auth.connecting : t.auth.allow}
         </Button>
       </div>

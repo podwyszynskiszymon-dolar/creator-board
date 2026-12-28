@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { LinkMenu } from "@/components/link-menu";
 import { getI18n } from "@/i18n/server";
+import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Segmented } from "@/components/ui/segmented";
@@ -134,5 +135,4 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
   );
 }
 
-const PAGER =
-  "flex h-10 items-center rounded-full bg-card dark:border px-4 text-sm font-medium shadow-panel hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
+const PAGER = buttonClass({ variant: "outline" });

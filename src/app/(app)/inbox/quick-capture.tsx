@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useRef, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
@@ -49,7 +50,7 @@ export function QuickCapture({
 
   return (
     <form onSubmit={submit} className="flex gap-2">
-      <input
+      <Input
         ref={input}
         id={inputId}
         autoFocus={autoFocus}
@@ -57,10 +58,9 @@ export function QuickCapture({
         placeholder={placeholder ?? t.inbox.capturePlaceholder}
         aria-label={t.inbox.newCardLabel}
         className={cn(
-          "h-12 min-w-0 flex-1 rounded-full border border-transparent px-5 text-sm outline-none transition-[background-color,border-color,box-shadow] duration-150 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
-          onInk
-            ? "bg-ink-foreground/10 text-ink-foreground placeholder:text-ink-foreground/55 hover:bg-ink-foreground/15"
-            : "bg-muted focus-visible:bg-card",
+          "h-12 min-w-0 flex-1 px-5",
+          onInk &&
+            "border-transparent bg-ink-foreground/10 text-ink-foreground placeholder:text-ink-foreground/55 hover:border-transparent hover:bg-ink-foreground/15",
         )}
       />
       <Button

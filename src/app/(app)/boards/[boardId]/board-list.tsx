@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { AppSelect } from "@/components/app-select";
 import { DOT_COLOR } from "@/components/board-icon";
 import { BlockedBadge, DueDateChip, EstimateChip, PriorityPill, TagChip } from "@/components/card-badges";
+import { buttonClass } from "@/components/ui/button";
 import {
   DEFAULT_SORT,
   nextSort,
@@ -100,7 +101,7 @@ export function BoardList({
           <p>{t.board.noCardsOnBoard}</p>
           <Link
             href={hrefWith(pathname, searchParams, { view: null, card: null, new: null })}
-            className="flex h-10 items-center gap-1.5 rounded-full bg-card shadow-panel dark:border px-3 text-sm font-medium text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring md:h-9"
+            className={buttonClass({ variant: "outline" })}
           >
             <Columns3 className="size-4" aria-hidden="true" /> {t.board.goToBoard}
           </Link>

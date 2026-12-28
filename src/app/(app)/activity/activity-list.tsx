@@ -107,7 +107,7 @@ function ActivityItem({ entry, local }: { entry: ActivityEntry; local: boolean }
           disabled={undoing}
           onClick={undo}
           aria-label={t.activity.undoLabel(sentence)}
-          className="self-start rounded-lg max-sm:ml-12 max-sm:h-10 sm:h-9 sm:self-center"
+          className="self-start max-sm:ml-12 sm:self-center md:h-9"
         >
           <RotateCcw aria-hidden="true" /> {undoing ? t.common.undoing : t.common.undo}
         </Button>

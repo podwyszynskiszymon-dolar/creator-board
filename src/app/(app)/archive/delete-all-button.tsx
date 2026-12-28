@@ -46,7 +46,7 @@ export function DeleteAllButton({ boards, cards }: { boards: number; cards: numb
         render={
           <Button
             variant="ghost"
-            className="h-10 shrink-0 bg-destructive/10 px-4 text-destructive hover:bg-destructive/20 hover:text-destructive"
+            className="bg-destructive/10 text-destructive hover:bg-destructive/20"
           />
         }
       >
@@ -74,10 +74,10 @@ export function DeleteAllButton({ boards, cards }: { boards: number; cards: numb
           </Dialog.Description>
           <p className="text-sm text-muted-foreground">{t.archive.deleteAllOwnOnly}</p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Dialog.Close render={<Button ref={cancelRef} variant="ghost" className="h-10" disabled={pending} />}>
+            <Dialog.Close render={<Button ref={cancelRef} variant="ghost" disabled={pending} />}>
               {t.common.cancel}
             </Dialog.Close>
-            <Button variant="destructive" className="h-10" disabled={pending} onClick={confirm}>
+            <Button variant="destructive" disabled={pending} onClick={confirm}>
               <Trash2 aria-hidden="true" /> {t.archive.deleteAllConfirm}
             </Button>
           </div>

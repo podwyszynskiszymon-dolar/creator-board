@@ -47,7 +47,7 @@ export function DeleteAccountForm({ twoFactorOn }: { twoFactorOn: boolean }) {
           <AlertDescription>{msg(state.error)}</AlertDescription>
         </Alert>
       )}
-      <Button type="submit" variant="destructive" disabled={!understood || pending} className="self-start max-sm:h-10">
+      <Button type="submit" variant="destructive" disabled={!understood || pending} className="self-start">
         {pending ? t.settings.deleting : t.settings.deleteMyAccount}
       </Button>
     </form>

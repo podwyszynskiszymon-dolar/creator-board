@@ -7,6 +7,7 @@ import { useEffect, useState, useTransition, type ReactNode } from "react";
 
 import { DueDateChip, PriorityPill } from "@/components/card-badges";
 import { useToast } from "@/components/toast";
+import { Button, buttonClass } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
@@ -14,8 +15,8 @@ import type { CardSummary } from "@/server/services/cards";
 import { archiveCardAction, moveCardToBoardAction, updateCardAction } from "../cards/actions";
 import { BoardColumnMenu, type BoardTarget, type PickedTarget } from "./board-column-menu";
 
-const BUTTON =
-  "flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-[background-color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.97] disabled:opacity-50 motion-reduce:transition-none";
+/** Bigger than usual: these are the only thing you press here. */
+const BIG = "min-h-11";
 
 /** True while the person is typing (shortcuts must not fire then). */
 function typing(target: EventTarget | null): boolean {
@@ -88,9 +89,9 @@ export function ProcessMode({ cards, boards }: { cards: CardSummary[]; boards: B
         <PartyPopper className="size-8 text-caramel" aria-hidden="true" />
         <h2 className="text-xl font-semibold">{t.inbox.inboxZero}</h2>
         <p className="max-w-sm text-sm text-muted-foreground">{t.inbox.inboxZeroHint}</p>
-        <button type="button" onClick={exit} className={cn(BUTTON, "bg-primary text-primary-foreground")}>
+        <Button onClick={exit} className={BIG}>
           {t.inbox.backToInbox}
-        </button>
+        </Button>
       </section>
     );
   }
@@ -101,14 +102,10 @@ export function ProcessMode({ cards, boards }: { cards: CardSummary[]; boards: B
         <p className="text-sm font-medium tabular-nums text-muted-foreground" aria-live="polite">
           {t.inbox.position(position + 1, cards.length)}
         </p>
-        <button
-          type="button"
-          onClick={exit}
-          className="flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        >
+        <Button variant="ghost" onClick={exit} className="gap-1.5 px-3 text-muted-foreground hover:text-foreground">
           <X className="size-4" aria-hidden="true" /> {t.inbox.leaveProcess}
           <Key>Esc</Key>
-        </button>
+        </Button>
       </div>
 
       {/* Progress through the inbox. SVG attributes, not an inline style (the CSP blocks those). */}
@@ -136,16 +133,11 @@ export function ProcessMode({ cards, boards }: { cards: CardSummary[]; boards: B
 
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         {last && (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => move(last)}
-            className={cn(BUTTON, "col-span-2 min-w-0 bg-primary text-primary-foreground hover:bg-primary/90")}
-          >
+          <Button disabled={pending} onClick={() => move(last)} className={cn(BIG, "col-span-2 min-w-0 shrink")}>
             <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{t.inbox.moveAgain(`${last.board.name} · ${last.column.name}`)}</span>
             <Key onInk>M</Key>
-          </button>
+          </Button>
         )}
         {boards.length > 0 && (
           <BoardColumnMenu
@@ -155,11 +147,7 @@ export function ProcessMode({ cards, boards }: { cards: CardSummary[]; boards: B
             onOpenChange={setMenuOpen}
             label={t.inbox.moveLabel(card.title)}
             onPick={move}
-            triggerClassName={cn(
-              BUTTON,
-              "col-span-2",
-              last ? "bg-card shadow-panel hover:bg-muted dark:border" : "bg-primary text-primary-foreground hover:bg-primary/90",
-            )}
+            triggerClassName={buttonClass({ variant: last ? "outline" : "default", className: cn(BIG, "col-span-2") })}
             trigger={
               <>
                 <ArrowRight className="size-4" aria-hidden="true" /> {last ? t.inbox.moveElsewhere : t.inbox.moveTo}
@@ -169,21 +157,16 @@ export function ProcessMode({ cards, boards }: { cards: CardSummary[]; boards: B
             }
           />
         )}
-        <button type="button" disabled={pending} onClick={archive} className={cn(BUTTON, "bg-card shadow-panel hover:bg-muted dark:border")}>
+        <Button variant="outline" disabled={pending} onClick={archive} className={BIG}>
           <Archive className="size-4" aria-hidden="true" /> {t.inbox.archive} <Key>A</Key>
-        </button>
-        <button
-          type="button"
-          disabled={pending || position >= cards.length - 1}
-          onClick={skip}
-          className={cn(BUTTON, "bg-card shadow-panel hover:bg-muted dark:border")}
-        >
+        </Button>
+        <Button variant="outline" disabled={pending || position >= cards.length - 1} onClick={skip} className={BIG}>
           <SkipForward className="size-4" aria-hidden="true" /> {t.inbox.skip} <Key>S</Key>
-        </button>
+        </Button>
         {position > 0 && (
-          <button type="button" onClick={back} className={cn(BUTTON, "col-span-2 text-muted-foreground hover:bg-muted sm:col-span-1")}>
+          <Button variant="ghost" onClick={back} className={cn(BIG, "col-span-2 text-muted-foreground sm:col-span-1")}>
             <ArrowLeft className="size-4" aria-hidden="true" /> {t.inbox.previous}
-          </button>
+          </Button>
         )}
       </div>
       {boards.length === 0 && <p className="text-sm text-muted-foreground">{t.inbox.noBoardsToMove}</p>}

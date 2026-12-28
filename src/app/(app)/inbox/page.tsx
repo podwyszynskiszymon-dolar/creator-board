@@ -1,6 +1,7 @@
 import { Inbox, ListChecks } from "lucide-react";
 import Link from "next/link";
 
+import { buttonClass } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { idSchema } from "@/lib/schemas/boards";
 import { requireUser } from "@/server/auth";
@@ -102,7 +103,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           inbox.length > 0 && !processing ? (
             <Link
               href="/inbox?process=1"
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-panel transition-[background-color,transform] duration-150 hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.97] motion-reduce:transition-none"
+              className={buttonClass({})}
             >
               <ListChecks className="size-4" aria-hidden="true" />
               {t.inbox.processInbox}

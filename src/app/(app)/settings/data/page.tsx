@@ -1,5 +1,6 @@
 import { Download, FileJson } from "lucide-react";
 
+import { buttonClass } from "@/components/ui/button";
 import { requireUser } from "@/server/auth";
 
 import { SettingsCard } from "../settings-card";
@@ -28,7 +29,7 @@ export default async function DataSettingsPage() {
       <a
         href="/settings/data/export"
         download
-        className="inline-flex h-10 items-center gap-2 self-start rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className={buttonClass({ className: "self-start" })}
       >
         <Download className="size-4" aria-hidden="true" /> {t.settings.downloadButton}
       </a>

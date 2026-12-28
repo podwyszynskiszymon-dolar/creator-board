@@ -39,7 +39,9 @@ import { ExportItems, startDownload } from "@/components/export-menu";
 import { TagChip } from "@/components/card-badges";
 import { useToast } from "@/components/toast";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
 import { INTL_LOCALE, type Locale } from "@/i18n/locales";
@@ -52,6 +54,7 @@ import { cn } from "@/lib/utils";
 import type { ActivityEntry } from "@/lib/activity";
 import type { CardDetail } from "@/server/services/cards";
 import { POPUP } from "@/components/ui/menu-styles";
+import { Textarea } from "@/components/ui/textarea";
 
 import type { QuickActionResult } from "../actions";
 import {
@@ -104,8 +107,6 @@ export function priorityOptions(labels: Record<Priority, string>) {
   return PRIORITIES.map((p) => ({ value: p, label: labels[p], dot: PRIORITY_DOT[p] }));
 }
 
-export const FIELD =
-  "w-full rounded-xl border border-transparent bg-muted px-3.5 py-2 text-sm outline-none focus-visible:bg-card focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
 const LABEL = "text-xs font-medium text-muted-foreground";
 
 /**
@@ -115,10 +116,10 @@ const LABEL = "text-xs font-medium text-muted-foreground";
  * The text size is added where it is used.
  */
 export const TITLE_FIELD =
-  "field-sizing-content w-full resize-none overflow-hidden rounded-2xl border border-transparent bg-card px-4 py-3 font-semibold tracking-tight shadow-panel outline-none transition-[border-color,box-shadow] duration-150 placeholder:font-medium placeholder:text-muted-foreground/70 hover:border-border focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 motion-reduce:transition-none dark:border-border";
-/** Same height and look as the dropdowns (AppSelect). */
+  "field-sizing-content w-full resize-none overflow-hidden rounded-input border border-transparent bg-card px-4 py-3 font-semibold tracking-tight shadow-panel outline-none transition-[border-color,box-shadow] duration-150 placeholder:font-medium placeholder:text-muted-foreground/70 hover:border-border focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 motion-reduce:transition-none dark:border-border";
+/** The browser's own date field (phones show their date picker), drawn like the Input next to it. */
 export const DATE_INPUT =
-  "h-10 w-full min-w-0 rounded-xl border border-transparent bg-muted px-3.5 text-sm outline-none transition-[background-color,border-color,box-shadow] duration-150 hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 md:h-9";
+  "h-10 w-full min-w-0 rounded-input border border-border-input bg-muted px-3.5 text-sm outline-offset-2 outline-primary-text transition-colors hover:border-border-input-hover focus-visible:outline-2 motion-reduce:transition-none md:h-9";
 
 /**
  * Silent save for edits in the panel: shows "Saving…" / "Saved" at the top
@@ -365,7 +366,7 @@ export function CardPanel({
           {loading ? (
             <Pulse className="h-28" />
           ) : (
-          <textarea
+          <Textarea
             key={`desc:${card.updatedAt}`}
             defaultValue={card.description}
             aria-label={t.card.description}
@@ -373,7 +374,7 @@ export function CardPanel({
             maxLength={10_000}
             placeholder={t.card.descriptionPlaceholder}
             onBlur={(e) => e.currentTarget.value !== card.description && update({ description: e.currentTarget.value })}
-            className="field-sizing-content min-h-20 w-full resize-y rounded-2xl border border-transparent bg-card px-4 py-3 shadow-panel text-sm leading-relaxed outline-none hover:border-border focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/30"
+            className="min-h-20 resize-y bg-card px-4 leading-relaxed shadow-panel"
           />
           )}
         </ReadOnly>
@@ -586,7 +587,7 @@ export function CardPanel({
               card.blockedReason ? "bg-pal-red-soft" : "bg-card shadow-panel dark:border",
             )}
           >
-            <label
+            <Label
               htmlFor="card-blocked"
               className={cn(
                 "flex items-center gap-2 text-sm font-medium",
@@ -595,8 +596,8 @@ export function CardPanel({
             >
               <AlertTriangle className="size-4" aria-hidden="true" />
               {card.blockedReason ? t.card.blocked : t.card.notBlocked}
-            </label>
-            <input
+            </Label>
+            <Input
               id="card-blocked"
               key={`blocked:${card.blockedReason}`}
               defaultValue={card.blockedReason ?? ""}
@@ -606,7 +607,6 @@ export function CardPanel({
                 const value = e.currentTarget.value.trim();
                 if (value !== (card.blockedReason ?? "")) update({ blockedReason: value });
               }}
-              className={FIELD}
             />
           </ReadOnly>
 
@@ -688,8 +688,11 @@ function Pulse({ className, muted = false }: { className?: string; muted?: boole
   );
 }
 
-const TOOL_BUTTON =
-  "flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40";
+const TOOL_BUTTON = buttonClass({
+  variant: "ghost",
+  size: "icon",
+  className: "text-muted-foreground hover:text-foreground",
+});
 const MENU_ITEM = "flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm outline-none data-highlighted:bg-muted";
 
 /** "Game / ● In progress" (or "Inbox") at the top of the panel. */
@@ -759,9 +762,9 @@ function Property({
   return (
     <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-2">
       {htmlFor ? (
-        <label htmlFor={htmlFor} className={labelClass}>
+        <Label htmlFor={htmlFor} className={cn(labelClass, "font-normal")}>
           <Icon className="size-4 shrink-0" aria-hidden="true" /> {label}
-        </label>
+        </Label>
       ) : (
         <span className={labelClass}>
           <Icon className="size-4 shrink-0" aria-hidden="true" /> {label}
@@ -933,9 +936,9 @@ export function Field({ label, htmlFor, children }: { label: string; htmlFor?: s
   return (
     <div className="flex flex-col gap-1.5">
       {htmlFor ? (
-        <label htmlFor={htmlFor} className={LABEL}>
+        <Label htmlFor={htmlFor} className={LABEL}>
           {label}
-        </label>
+        </Label>
       ) : (
         <span className={LABEL}>{label}</span>
       )}
@@ -1015,12 +1018,11 @@ function Checklist({ card }: { card: CardDetail }) {
         ))}
       </ul>
       <form onSubmit={add} className="flex gap-2">
-        <input
+        <Input
           name="text"
           maxLength={300}
           placeholder={t.card.addItemPlaceholder}
           aria-label={t.card.newItem}
-          className={FIELD}
         />
         <Button type="submit" variant="outline" size="icon" aria-label={t.card.addItem} disabled={pending}>
           <Plus aria-hidden="true" />
@@ -1081,15 +1083,14 @@ function Links({ card }: { card: CardDetail }) {
         ))}
       </ul>
       <form onSubmit={add} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_10rem_auto]">
-        <input
+        <Input
           name="url"
           type="url"
           inputMode="url"
           placeholder="https://…"
           aria-label={t.card.linkAddress}
-          className={FIELD}
         />
-        <input name="label" maxLength={100} placeholder={t.card.linkLabelPlaceholder} aria-label={t.card.linkLabel} className={FIELD} />
+        <Input name="label" maxLength={100} placeholder={t.card.linkLabelPlaceholder} aria-label={t.card.linkLabel} />
         <Button type="submit" variant="outline" disabled={pending}>
           <Plus aria-hidden="true" /> {t.card.add}
         </Button>

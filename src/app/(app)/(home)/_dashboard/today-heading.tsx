@@ -31,7 +31,7 @@ export function CaptureButton({ targetId }: { targetId: string }) {
   const { t } = useI18n();
   return (
     <Button
-      className="h-11 rounded-xl px-5"
+      className="h-11 px-5"
       onClick={() => {
         const input = document.getElementById(targetId);
         input?.scrollIntoView({ block: "center", behavior: "smooth" });

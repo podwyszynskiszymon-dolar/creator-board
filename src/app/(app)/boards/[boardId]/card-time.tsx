@@ -7,6 +7,8 @@ import { deleteTimeEntryAction, editTimeEntryAction, addTimeEntryAction } from "
 import { LiveClock, useRunningTimer, useTimerActions } from "@/components/timer";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
 import { INTL_LOCALE, type Locale } from "@/i18n/locales";
@@ -19,7 +21,10 @@ import { cn } from "@/lib/utils";
 import type { TimeEntry } from "@/server/services/time";
 
 import type { CommentPerson } from "./card-comments";
-import { FIELD } from "./card-panel";
+import { DATE_INPUT } from "./card-panel";
+
+// select-auto: the field sits inside its label, and Safari would pass "not selectable" on to it.
+const TIME_LABEL = "flex flex-col gap-1 text-xs text-muted-foreground select-auto";
 
 /**
  * Time tracking in the card panel: the total with Start / Stop (side area)
@@ -194,19 +199,18 @@ function AddTimeForm({ cardId, today }: { cardId: string; today: string | null }
       aria-label={t.time.addTime}
       className="grid grid-cols-2 gap-2 rounded-xl border bg-muted/30 p-3 sm:grid-cols-[8rem_10rem_minmax(0,1fr)_auto] sm:items-end"
     >
-      <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground" htmlFor={`${id}-duration`}>
+      <Label className={TIME_LABEL} htmlFor={`${id}-duration`}>
         {t.time.duration}
-        <input
+        <Input
           id={`${id}-duration`}
           name="duration"
           required
           placeholder={t.time.durationPlaceholder}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={FIELD}
         />
-      </label>
-      <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground" htmlFor={`${id}-day`}>
+      </Label>
+      <Label className={TIME_LABEL} htmlFor={`${id}-day`}>
         {t.time.day}
         {/* key: the field gets today's date once the browser knows it. */}
         <input
@@ -217,17 +221,17 @@ function AddTimeForm({ cardId, today }: { cardId: string; today: string | null }
           required
           defaultValue={today ?? undefined}
           max={today ?? undefined}
-          className={FIELD}
+          className={cn(DATE_INPUT, "md:h-10")}
         />
-      </label>
-      <label
-        className="col-span-2 flex flex-col gap-1 text-xs font-medium text-muted-foreground sm:col-span-1"
+      </Label>
+      <Label
+        className={cn(TIME_LABEL, "col-span-2 sm:col-span-1")}
         htmlFor={`${id}-note`}
       >
         {t.time.note}
-        <input id={`${id}-note`} name="note" maxLength={200} placeholder={t.time.notePlaceholder} className={FIELD} />
-      </label>
-      <Button type="submit" disabled={pending} className="col-span-2 h-10 sm:col-span-1">
+        <Input id={`${id}-note`} name="note" maxLength={200} placeholder={t.time.notePlaceholder} />
+      </Label>
+      <Button type="submit" disabled={pending} className="col-span-2 sm:col-span-1">
         {t.time.add}
       </Button>
       {error && (
@@ -323,7 +327,6 @@ function EntryRow({
                 disabled={pending}
                 onClick={() => run(() => deleteTimeEntryAction(entry.id), t.time.entryDeleted)}
                 onBlur={() => setConfirmDelete(false)}
-                className="h-10 md:h-8"
               >
                 {t.card.yesDelete}
               </Button>
@@ -342,27 +345,27 @@ function EntryRow({
       </div>
       {editing ? (
         <form onSubmit={save} aria-label={t.time.editEntry} className="flex flex-wrap items-end gap-2 pl-10">
-          <input
+          <Input
             name="duration"
             required
             aria-label={t.time.duration}
             defaultValue={formatTracked(entryMinutes(entry))}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-error` : undefined}
-            className={cn(FIELD, "w-28")}
+            className="w-28"
           />
-          <input
+          <Input
             name="note"
             maxLength={200}
             aria-label={t.time.note}
             defaultValue={entry.note ?? ""}
             placeholder={t.time.notePlaceholder}
-            className={cn(FIELD, "min-w-40 flex-1")}
+            className="w-auto min-w-40 flex-1"
           />
-          <Button type="submit" size="sm" disabled={pending} className="h-10 md:h-8">
+          <Button type="submit" size="sm" disabled={pending}>
             {t.common.save}
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)} className="h-10 md:h-8">
+          <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
             {t.common.cancel}
           </Button>
           {error && (

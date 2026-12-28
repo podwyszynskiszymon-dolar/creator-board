@@ -87,7 +87,7 @@ export function ArchiveRow({
               disabled={pending}
               aria-label={t.archive.yesDeleteLabel(name)}
               onClick={() => run(() => remove(id), deletedText)}
-              className="h-10 rounded-lg"
+              className="md:h-10"
             >
               {t.archive.yesDelete}
             </Button>
@@ -97,7 +97,7 @@ export function ArchiveRow({
               size="sm"
               disabled={pending}
               onClick={() => setConfirmingAndFocus(false)}
-              className="h-10 rounded-lg"
+              className="md:h-10"
             >
               {t.common.cancel}
             </Button>
@@ -110,7 +110,7 @@ export function ArchiveRow({
               disabled={pending}
               aria-label={t.archive.restoreLabel(name)}
               onClick={() => run(() => restore(id), restoredText)}
-              className="h-10 rounded-lg px-3"
+              className="md:h-10"
             >
               <RotateCcw aria-hidden="true" /> {t.archive.restore}
             </Button>
@@ -121,7 +121,7 @@ export function ArchiveRow({
               ref={deleteRef}
               aria-label={t.archive.deleteLabel(name)}
               onClick={() => setConfirmingAndFocus(true)}
-              className="h-10 rounded-lg bg-destructive/10 px-3 text-destructive hover:bg-destructive/20 hover:text-destructive"
+              className="bg-destructive/10 text-destructive hover:bg-destructive/20 md:h-10"
             >
               <Trash2 aria-hidden="true" /> {t.common.delete}
             </Button>

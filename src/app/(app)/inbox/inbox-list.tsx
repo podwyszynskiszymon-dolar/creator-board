@@ -4,6 +4,7 @@ import { Archive, ArrowRight, Check, X } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 
 import { useToast } from "@/components/toast";
+import { Button, buttonClass } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
@@ -16,8 +17,8 @@ import { MoveToBoard } from "./move-to-board";
 /** Inbox cards cannot have tags (tags belong to a board), so tiles get an empty tag list. */
 const NO_TAGS = new Map<string, TagInfo>();
 
-const BAR_BUTTON =
-  "flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50";
+/** Buttons on the dark selection bar. */
+const ON_BAR = "gap-1.5 px-3 text-ink-foreground hover:bg-white/10";
 
 /**
  * The inbox cards, each with "Select" and "Move to board". Selecting cards
@@ -73,13 +74,13 @@ export function InboxList({ cards, boards }: { cards: CardSummary[]; boards: Boa
     <>
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{t.inbox.selectHint}</p>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           onClick={() => setSelected(allSelected ? new Set() : new Set(cards.map((card) => card.id)))}
-          className="h-10 shrink-0 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="px-3 text-muted-foreground hover:text-foreground"
         >
           {allSelected ? t.inbox.selectNone : t.inbox.selectAll}
-        </button>
+        </Button>
       </div>
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -123,7 +124,7 @@ export function InboxList({ cards, boards }: { cards: CardSummary[]; boards: Boa
         <div
           role="region"
           aria-label={t.inbox.selectionBar}
-          className="sticky bottom-24 z-30 mx-auto flex w-full max-w-xl flex-wrap items-center gap-1 rounded-full sm:gap-2 bg-ink p-1.5 pl-4 text-ink-foreground shadow-lift md:bottom-6"
+          className="sticky bottom-24 z-30 mx-auto flex w-full max-w-xl flex-wrap items-center gap-1 rounded-card-sm sm:gap-2 bg-ink p-1.5 pl-4 text-ink-foreground shadow-lift md:bottom-6"
         >
           <span className="mr-auto text-sm font-medium tabular-nums" aria-live="polite">
             {t.inbox.selectedCount(chosen.length)}
@@ -133,7 +134,7 @@ export function InboxList({ cards, boards }: { cards: CardSummary[]; boards: Boa
               boards={boards}
               disabled={pending}
               label={t.inbox.moveSelected(chosen.length)}
-              triggerClassName={cn(BAR_BUTTON, "bg-caramel text-ink hover:bg-caramel/90")}
+              triggerClassName={buttonClass({ className: "gap-1.5 bg-caramel px-3 text-[#161616] hover:bg-caramel/90" })}
               trigger={
                 <>
                   <ArrowRight className="size-4" aria-hidden="true" /> {t.inbox.moveTo}
@@ -147,23 +148,24 @@ export function InboxList({ cards, boards }: { cards: CardSummary[]; boards: Boa
               }
             />
           )}
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             disabled={pending}
             onClick={() => runMany(() => archiveCardsAction(chosen), t.inbox.archivedMany)}
             // Icon only on phones, so the bar stays one line at 320 px.
-            className={cn(BAR_BUTTON, "hover:bg-white/10 max-sm:size-10 max-sm:justify-center max-sm:px-0")}
+            className={cn(ON_BAR, "max-sm:size-10 max-sm:px-0")}
           >
             <Archive className="size-4" aria-hidden="true" /> <span className="max-sm:sr-only">{t.inbox.archive}</span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => setSelected(new Set())}
             aria-label={t.inbox.clearSelection}
-            className={cn(BAR_BUTTON, "size-10 justify-center px-0 hover:bg-white/10")}
+            className={cn(ON_BAR, "px-0")}
           >
-            <X className="size-4" aria-hidden="true" />
-          </button>
+            <X aria-hidden="true" />
+          </Button>
         </div>
       )}
     </>

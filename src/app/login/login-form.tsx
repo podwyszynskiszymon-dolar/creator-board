@@ -95,7 +95,7 @@ export function LoginForm({
             />
           </div>
           {fieldErrors.email && (
-            <p id="email-error" className="text-sm text-destructive">
+            <p id="email-error" className="field-error">
               {fieldErrors.email}
             </p>
           )}
@@ -130,7 +130,7 @@ export function LoginForm({
             </button>
           </div>
           {fieldErrors.password && (
-            <p id="password-error" className="text-sm text-destructive">
+            <p id="password-error" className="field-error">
               {fieldErrors.password}
             </p>
           )}

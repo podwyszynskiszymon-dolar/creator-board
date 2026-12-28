@@ -3,11 +3,9 @@
 import { Clock } from "lucide-react";
 import { useId, useState } from "react";
 
+import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n/client";
 import { formatEstimate, parseEstimate } from "@/lib/estimate";
-import { cn } from "@/lib/utils";
-
-import { DATE_INPUT } from "./card-panel";
 
 /**
  * Time estimate typed as "1h 30m". Read when the field is left (or Enter is
@@ -47,7 +45,7 @@ export function EstimateInput({
     <div className="flex flex-col gap-1">
       <div className="relative">
         <Clock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <input
+        <Input
           id={id}
           name={name}
           // key = saved value: the field resets after a refresh or an undo.
@@ -58,7 +56,7 @@ export function EstimateInput({
           defaultValue={minutes === null ? "" : formatEstimate(minutes)}
           placeholder={t.card.estimatePlaceholder}
           maxLength={20}
-          aria-invalid={error !== null}
+          aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           onBlur={(e) => commit(e.currentTarget)}
           onKeyDown={(e) => {
@@ -67,7 +65,7 @@ export function EstimateInput({
               commit(e.currentTarget);
             }
           }}
-          className={cn(DATE_INPUT, "pl-9", error && "border-destructive focus-visible:ring-destructive/30")}
+          className="pl-9 md:h-9"
         />
       </div>
       {error && (

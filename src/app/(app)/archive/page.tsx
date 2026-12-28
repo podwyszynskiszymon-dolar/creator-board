@@ -2,6 +2,7 @@ import { Archive, FileText, Inbox, LayoutGrid, Search, SquareStack } from "lucid
 
 import { BoardIcon } from "@/components/board-icon";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/input";
 import { INTL_LOCALE, type Locale } from "@/i18n/locales";
 import { getI18n } from "@/i18n/server";
 import { LinkTabs } from "@/components/ui/link-tabs";
@@ -96,14 +97,14 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
-              <input
+              <Input
                 type="search"
                 name="q"
                 defaultValue={q}
                 maxLength={100}
                 placeholder={t.archive.search}
                 aria-label={t.archive.searchLabel}
-                className="h-10 w-full rounded-full bg-card dark:border pr-3 pl-9 text-sm shadow-panel outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+                className="bg-card pl-9 shadow-panel"
               />
             </form>
             {mineCount && mineCount.boards + mineCount.cards > 0 && (
