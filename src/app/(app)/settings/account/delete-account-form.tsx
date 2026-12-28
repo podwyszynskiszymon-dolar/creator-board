@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { FormField } from "@/components/form-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useI18n } from "@/i18n/client";
 
 import { deleteAccountAction, type DeleteAccountState } from "./actions";
@@ -33,12 +34,11 @@ export function DeleteAccountForm({ twoFactorOn }: { twoFactorOn: boolean }) {
         />
       )}
       <label className="flex items-start gap-3 text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           name="confirm"
           checked={understood}
-          onChange={(event) => setUnderstood(event.currentTarget.checked)}
-          className="mt-0.5 size-5 shrink-0 accent-destructive"
+          onCheckedChange={setUnderstood}
+          className="data-checked:border-destructive data-checked:bg-destructive"
         />
         <span>{t.settings.deleteUnderstand}</span>
       </label>

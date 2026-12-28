@@ -196,7 +196,8 @@ test("first board, cards, views, card tools, inbox, dashboard, activity, archive
     const original = page.locator("article[data-card-id]").filter({ has: page.getByText(CARD, { exact: true }) });
     await dragTo(page, original, region(page, "Done"));
     await expect(region(page, "Done").getByText(CARD, { exact: true })).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    // The message appears once the move is saved; leaving earlier would cancel it.
+    await expect(toast(page, /moved to Done\./)).toBeVisible();
     await page.goto("/");
     await expect(deadlines.getByText(CARD, { exact: true })).toHaveCount(0);
   });

@@ -6,6 +6,7 @@ import { useActionState, useState, useSyncExternalStore, type FormEvent } from "
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n/client";
@@ -138,7 +139,7 @@ export function LoginForm({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="flex min-h-10 items-center gap-2 text-sm text-muted-foreground">
-            <input type="checkbox" name="remember" defaultChecked className="size-5 rounded accent-primary" />
+            <Checkbox name="remember" defaultChecked />
             {t.auth.rememberMe}
           </label>
           <Link

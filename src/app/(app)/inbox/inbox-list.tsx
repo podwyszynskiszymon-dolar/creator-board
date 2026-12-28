@@ -1,10 +1,11 @@
 "use client";
 
-import { Archive, ArrowRight, Check, X } from "lucide-react";
+import { Archive, ArrowRight, X } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 
 import { useToast } from "@/components/toast";
 import { Button, buttonClass } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
@@ -97,19 +98,13 @@ export function InboxList({ cards, boards }: { cards: CardSummary[]; boards: Boa
               <CardTile card={card} tags={NO_TAGS} />
               <div className="flex flex-wrap items-center gap-1">
                 <label className="flex h-10 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring md:h-8">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={isSelected}
-                    onChange={() => toggle(card.id)}
+                    onCheckedChange={() => toggle(card.id)}
                     aria-label={t.inbox.selectLabel(card.title)}
-                    className="peer sr-only"
+                    // The whole label shows the focus outline.
+                    className="size-4 focus-visible:outline-none [&_svg]:size-3"
                   />
-                  <span
-                    aria-hidden="true"
-                    className="flex size-4 items-center justify-center rounded border border-input bg-card peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground"
-                  >
-                    {isSelected && <Check className="size-3" strokeWidth={3} />}
-                  </span>
                   {t.inbox.select}
                 </label>
                 <MoveToBoard cardId={card.id} title={card.title} boards={boards} />

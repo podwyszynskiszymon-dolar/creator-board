@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useId, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { AppSelect } from "@/components/app-select";
 import { BoardIcon, DOT_COLOR } from "@/components/board-icon";
@@ -52,8 +52,11 @@ import { formatTracked, totalTracked } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { ActivityEntry } from "@/lib/activity";
 import type { CardDetail } from "@/server/services/cards";
+import { Checkbox } from "@/components/ui/checkbox";
 import * as Menu from "@/components/ui/menu";
+import * as Tabs from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { Toggle } from "@/components/ui/toggle";
 
 import type { QuickActionResult } from "../actions";
 import {
@@ -509,24 +512,23 @@ export function CardPanel({
                   {tags.map((tag) => {
                     const on = card.tagIds.includes(tag.id);
                     return (
-                      <button
+                      <Toggle
                         key={tag.id}
-                        type="button"
-                        aria-pressed={on}
+                        pressed={on}
                         disabled={pending}
-                        onClick={() =>
+                        onPressedChange={() =>
                           run(
                             () => (on ? removeTagFromCardAction(card.id, tag.id) : addTagToCardAction(card.id, tag.id)),
                             on ? t.card.tagRemoved(tag.name) : t.card.tagAdded(tag.name),
                           )
                         }
                         className={cn(
-                          "rounded-md focus-visible:outline-2 focus-visible:outline-ring",
-                          !on && "opacity-45 grayscale hover:opacity-80",
+                          "rounded-md data-disabled:opacity-100",
+                          !on && "opacity-45 grayscale hover:opacity-80 data-disabled:opacity-45",
                         )}
                       >
                         <TagChip name={tag.name} color={tag.color} className="text-sm" />
-                      </button>
+                      </Toggle>
                     );
                   })}
                 </div>
@@ -776,67 +778,29 @@ export type SectionTab = {
   content: ReactNode;
 };
 
-/**
- * Tabs inside the panel (Checklist, Comments, Activity). Arrow keys move
- * between tabs, as screen-reader users expect from a tab list.
- */
+/** Tabs inside the panel (Checklist, Comments, Activity). Only the open one is on the page. */
 export function SectionTabs({ tabs }: { tabs: SectionTab[] }) {
   const { t } = useI18n();
-  const base = useId();
   const [active, setActive] = useState(tabs[0]?.id ?? "");
   const current = tabs.find((tab) => tab.id === active) ?? tabs[0];
 
-  function onKeyDown(event: React.KeyboardEvent, index: number) {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    event.preventDefault();
-    const next = tabs[(index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
-    if (!next) return;
-    setActive(next.id);
-    document.getElementById(`${base}-tab-${next.id}`)?.focus();
-  }
-
   return (
-    <div className="flex flex-col gap-4">
-      <div
-        role="tablist"
-        aria-label={t.card.sections}
-        className="flex w-max max-w-full gap-1 overflow-x-auto rounded-full bg-card p-1 shadow-panel [scrollbar-width:none] dark:border"
-      >
-        {tabs.map((tab, index) => {
-          const selected = tab.id === current?.id;
-          return (
-            <button
-              key={tab.id}
-              id={`${base}-tab-${tab.id}`}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              aria-controls={`${base}-panel-${tab.id}`}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => setActive(tab.id)}
-              onKeyDown={(event) => onKeyDown(event, index)}
-              className={cn(
-                "flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-9",
-                selected && "bg-ink font-medium text-ink-foreground hover:text-ink-foreground",
-              )}
-            >
-              <tab.icon className="size-4" aria-hidden="true" />
-              {tab.label}
-              {tab.count && (
-                <span className={cn("rounded-full px-1.5 text-xs tabular-nums", selected ? "bg-ink-foreground/15" : "bg-muted")}>
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      {current && (
-        <div role="tabpanel" id={`${base}-panel-${current.id}`} aria-labelledby={`${base}-tab-${current.id}`}>
-          {current.content}
-        </div>
-      )}
-    </div>
+    <Tabs.Root value={current?.id ?? ""} onValueChange={(id: string) => setActive(id)} className="flex flex-col gap-4">
+      <Tabs.List aria-label={t.card.sections}>
+        {tabs.map((tab) => (
+          <Tabs.Trigger key={tab.id} value={tab.id}>
+            <tab.icon className="size-4" aria-hidden="true" />
+            {tab.label}
+            {tab.count && <Tabs.Count>{tab.count}</Tabs.Count>}
+          </Tabs.Trigger>
+        ))}
+      </Tabs.List>
+      {tabs.map((tab) => (
+        <Tabs.Content key={tab.id} value={tab.id}>
+          {tab.content}
+        </Tabs.Content>
+      ))}
+    </Tabs.Root>
   );
 }
 
@@ -968,18 +932,10 @@ function Checklist({ card }: { card: CardDetail }) {
       <ul className="flex flex-col gap-1">
         {card.checklist.map((item) => (
           <li key={item.id} className="group flex items-center gap-2">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={item.done}
               aria-label={t.card.itemDone(item.text)}
-              onChange={(e) =>
-                save(() =>
-                  updateChecklistItemAction(item.id, {
-                    done: e.currentTarget.checked,
-                  }),
-                )
-              }
-              className="size-4 shrink-0 accent-primary"
+              onCheckedChange={(done) => save(() => updateChecklistItemAction(item.id, { done }))}
             />
             <input
               key={`${item.id}:${item.text}`}
@@ -1121,28 +1077,27 @@ function Assignees({
       {people.map((person) => {
         const on = assigneeIds.includes(person.id);
         return (
-          <button
+          <Toggle
             key={person.id}
-            type="button"
-            aria-pressed={on}
+            pressed={on}
             disabled={pending}
             title={on ? t.card.unassign(person.name) : t.card.assign(person.name)}
-            onClick={() =>
+            onPressedChange={() =>
               run(
                 () => setAssigneeAction(cardId, person.id, !on),
                 on ? t.card.unassigned(person.name) : t.card.assigned(person.name),
               )
             }
             className={cn(
-              "flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs focus-visible:outline-2 focus-visible:outline-ring",
+              "gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs font-normal data-disabled:opacity-100",
               on
-                ? "border-transparent bg-ink font-medium text-ink-foreground"
-                : "text-muted-foreground opacity-70 hover:opacity-100",
+                ? "border-transparent bg-ink font-medium hover:bg-ink data-pressed:bg-ink data-pressed:text-ink-foreground"
+                : "text-muted-foreground opacity-70 hover:opacity-100 data-disabled:opacity-70",
             )}
           >
-            <Avatar name={person.name} src={person.avatarUrl} size="sm" className="ring-0" decorative />
+            <Avatar name={person.name} src={person.avatarUrl} size="sm" className={cn("ring-0", on && "bg-ink-foreground/15 text-ink-foreground")} decorative />
             <span className="max-w-24 truncate">{person.name}</span>
-          </button>
+          </Toggle>
         );
       })}
     </div>

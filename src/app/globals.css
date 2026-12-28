@@ -287,6 +287,8 @@
   [role="combobox"],
   [role="menuitem"],
   [role="menuitemradio"],
+  [role="checkbox"],
+  [role="tab"],
   [role="option"],
   select,
   summary,
@@ -319,10 +321,23 @@
   background-color: color-mix(in oklab, var(--accent) 85%, transparent);
 }
 
-/* Checkboxes and radios in the ink colour (checklists, filters). */
-input[type="checkbox"],
+/* Radios in the ink colour. */
 input[type="radio"] {
   accent-color: var(--ink-surface);
+}
+
+/*
+ * The kit's checkbox keeps a real, hidden <input> next to the drawn box, so
+ * forms can send it. The kit hides it with an inline style, which our CSP
+ * blocks in the page the server sends, so it is hidden here as well.
+ */
+input[type="checkbox"][aria-hidden="true"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* ---------------------------------------------------------------------------

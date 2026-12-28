@@ -1,10 +1,10 @@
 "use client";
 
-import { Dialog } from "@base-ui/react/dialog";
-import { Trash2, X } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 
 import { useToast } from "@/components/toast";
+import * as AlertDialog from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
 
@@ -41,8 +41,8 @@ export function DeleteAllButton({ boards, cards }: { boards: number; cards: numb
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => pending || setOpen(next)}>
-      <Dialog.Trigger
+    <AlertDialog.Root open={open} onOpenChange={(next) => pending || setOpen(next)}>
+      <AlertDialog.Trigger
         render={
           <Button
             variant="ghost"
@@ -53,36 +53,23 @@ export function DeleteAllButton({ boards, cards }: { boards: number; cards: numb
         <Trash2 aria-hidden="true" />
         {/* Tablets (sidebar + narrow content): icon only; the text stays for screen readers. */}
         <span className="md:max-lg:sr-only">{t.archive.deleteAll}</span>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/30 transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none" />
-        <Dialog.Popup
-          initialFocus={cancelRef}
-          className="fixed top-1/2 left-1/2 z-50 flex w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-2xl border bg-background p-5 shadow-2xl outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none md:p-6"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <Dialog.Title className="text-lg font-semibold">{t.archive.deleteAllTitle}</Dialog.Title>
-            <Dialog.Close
-              aria-label={t.common.close}
-              className="-m-2 flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <X className="size-4" aria-hidden="true" />
-            </Dialog.Close>
-          </div>
-          <Dialog.Description className="text-sm">
-            {t.archive.deleteAllWhat(describe({ boards, cards }))}
-          </Dialog.Description>
-          <p className="text-sm text-muted-foreground">{t.archive.deleteAllOwnOnly}</p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Dialog.Close render={<Button ref={cancelRef} variant="ghost" disabled={pending} />}>
-              {t.common.cancel}
-            </Dialog.Close>
-            <Button variant="destructive" disabled={pending} onClick={confirm}>
-              <Trash2 aria-hidden="true" /> {t.archive.deleteAllConfirm}
-            </Button>
-          </div>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+      </AlertDialog.Trigger>
+      <AlertDialog.Content initialFocus={cancelRef}>
+        <AlertDialog.Title>{t.archive.deleteAllTitle}</AlertDialog.Title>
+        <AlertDialog.Description className="mt-3 text-foreground">
+          {t.archive.deleteAllWhat(describe({ boards, cards }))}
+        </AlertDialog.Description>
+        <p className="mt-3 text-sm text-muted-foreground">{t.archive.deleteAllOwnOnly}</p>
+        <AlertDialog.Footer>
+          <AlertDialog.Cancel ref={cancelRef} variant="ghost" disabled={pending}>
+            {t.common.cancel}
+          </AlertDialog.Cancel>
+          {/* A plain button, not the kit's Action: that one closes at once, this stays open until the server answers. */}
+          <Button variant="destructive" disabled={pending} onClick={confirm}>
+            <Trash2 aria-hidden="true" /> {t.archive.deleteAllConfirm}
+          </Button>
+        </AlertDialog.Footer>
+      </AlertDialog.Content>
+    </AlertDialog.Root>
   );
 }

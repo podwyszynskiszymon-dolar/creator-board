@@ -1,6 +1,5 @@
 "use client";
 
-import { Popover } from "@base-ui/react/popover";
 import { AlertTriangle, ChartPie, ChevronDown, Inbox } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -10,7 +9,7 @@ import { INTL_LOCALE } from "@/i18n/locales";
 import { dueThisWeek } from "@/lib/dashboard-charts";
 import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
-import { POPUP } from "@/components/ui/menu-styles";
+import * as Popover from "@/components/ui/popover";
 import type { BlockedCard } from "@/server/services/cards";
 
 import type { DueBarDatum } from "./overview-charts";
@@ -150,41 +149,37 @@ function BlockedStat({ cards, total }: { cards: BlockedCard[]; total: number }) 
   return (
     <div className="border-t pt-4">
       <Popover.Root>
-        <Popover.Trigger className="flex min-h-10 items-center gap-2 rounded-full bg-pal-red-soft px-3 text-sm font-medium text-pal-red-text transition-colors hover:bg-pal-red-soft/70 focus-visible:outline-2 focus-visible:outline-ring">
+        <Popover.Trigger className="flex min-h-10 items-center gap-2 rounded-input bg-pal-red-soft px-3 text-sm font-medium text-pal-red-text transition-colors hover:bg-pal-red-soft/70 focus-visible:outline-2 focus-visible:outline-ring">
           <AlertTriangle className="size-4" aria-hidden="true" />
           {t.dashboard.blockedCount(total)}
           <ChevronDown className="size-4" aria-hidden="true" />
         </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Positioner sideOffset={6} align="start" className="z-50 outline-none">
-            <Popover.Popup className={cn(POPUP, "flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-1 p-2")}>
-              <Popover.Title className="px-2 pt-1 text-sm font-semibold">{t.dashboard.blocked}</Popover.Title>
-              <ul className="flex flex-col">
-                {cards.map((card) => (
-                  <li key={card.id}>
-                    <Link
-                      href={card.board ? `/boards/${card.board.id}?card=${card.id}` : `/inbox?card=${card.id}`}
-                      className="flex min-h-12 flex-col gap-0.5 rounded-xl px-2 py-2 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                    >
-                      <span className="truncate text-sm font-medium">{card.title}</span>
-                      <span className="line-clamp-2 text-xs break-words text-pal-red-text">{card.reason}</span>
-                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                        {card.board ? (
-                          <span className="truncate">{card.board.name}</span>
-                        ) : (
-                          <>
-                            <Inbox className="size-3" aria-hidden="true" /> {t.common.inbox}
-                          </>
-                        )}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {more > 0 && <p className="px-2 pb-1 text-xs text-muted-foreground">{t.dashboard.andMoreBlocked(more)}</p>}
-            </Popover.Popup>
-          </Popover.Positioner>
-        </Popover.Portal>
+        <Popover.Content align="start" className="flex w-80 flex-col gap-1 rounded-card-sm p-2">
+          <Popover.Title className="px-2 pt-1 text-sm font-semibold">{t.dashboard.blocked}</Popover.Title>
+          <ul className="flex flex-col">
+            {cards.map((card) => (
+              <li key={card.id}>
+                <Link
+                  href={card.board ? `/boards/${card.board.id}?card=${card.id}` : `/inbox?card=${card.id}`}
+                  className="flex min-h-12 flex-col gap-0.5 rounded-item px-2 py-2 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                >
+                  <span className="truncate text-sm font-medium">{card.title}</span>
+                  <span className="line-clamp-2 text-xs break-words text-pal-red-text">{card.reason}</span>
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    {card.board ? (
+                      <span className="truncate">{card.board.name}</span>
+                    ) : (
+                      <>
+                        <Inbox className="size-3" aria-hidden="true" /> {t.common.inbox}
+                      </>
+                    )}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {more > 0 && <p className="px-2 pb-1 text-xs text-muted-foreground">{t.dashboard.andMoreBlocked(more)}</p>}
+        </Popover.Content>
       </Popover.Root>
     </div>
   );

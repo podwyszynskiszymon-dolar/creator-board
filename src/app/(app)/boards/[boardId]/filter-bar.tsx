@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import * as Menu from "@/components/ui/menu";
+import { Toggle } from "@/components/ui/toggle";
 
 import type { TagInfo } from "./card-tile";
 
@@ -162,14 +163,13 @@ export function FilterBar({
           ))}
         </FilterMenu>
 
-        <button
-          type="button"
-          aria-pressed={filters.blocked}
-          onClick={() => apply({ ...filters, blocked: !filters.blocked })}
-          className={chip(filters.blocked)}
+        <Toggle
+          pressed={filters.blocked}
+          onPressedChange={(blocked) => apply({ ...filters, blocked })}
+          className={cn(chip(filters.blocked), "data-pressed:bg-ink data-pressed:text-ink-foreground")}
         >
           {t.board.blocked}
-        </button>
+        </Toggle>
 
         {filtering && (
           <Button variant="ghost" onClick={clearAll} className="gap-1 px-3 text-muted-foreground hover:text-foreground">
