@@ -23,7 +23,7 @@ export default async function BoardLoading() {
         <Block className="h-10 w-full max-w-xl rounded-full" />
         <div className="flex gap-4 overflow-hidden">
           {[3, 2, 1].map((cards, column) => (
-            <div key={column} className={cn("flex w-72 shrink-0 flex-col gap-3 rounded-3xl p-3", COLUMN_SURFACE)}>
+            <div key={column} className={cn("flex w-[85vw] max-w-72 shrink-0 flex-col gap-3 rounded-3xl p-3 sm:w-72", COLUMN_SURFACE)}>
               <Block className="h-5 w-24" />
               {Array.from({ length: cards }, (_, index) => (
                 <div key={index} className="h-20 rounded-xl bg-card shadow-panel motion-safe:animate-pulse" />

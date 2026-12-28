@@ -45,11 +45,11 @@ function activityHref(who: ActorFilter, range: ActivityRange, before: number | n
 }
 
 /**
- * Everything that changed in the last 30 days, newest first, by you or by
- * Claude, one entry per change, with Undo where it is still possible.
+ * Everything that changed in the last 30 days, newest first, by you, by Claude
+ * or by other people on boards you share, one entry per change, with Undo where it is still possible.
  */
 export default async function ActivityPage({ searchParams }: PageProps<"/activity">) {
-  await requireUser();
+  const user = await requireUser();
   const { t } = await getI18n();
   const query = await searchParams;
   const who = parseActorFilter(query.who);
@@ -57,7 +57,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
   const before = parseCursor(query.before);
 
   const db = await createSupabaseServerClient();
-  const result = await listActivity(db, { beforeId: before, actor: who, since: rangeStart(range, new Date()) });
+  const result = await listActivity(db, { viewerId: user.id, beforeId: before, actor: who, since: rangeStart(range, new Date()) });
   const href = (options: { who?: ActorFilter; range?: ActivityRange; before?: number | null }) =>
     activityHref(options.who ?? who, options.range ?? range, options.before ?? null);
 
@@ -100,7 +100,9 @@ export default async function ActivityPage({ searchParams }: PageProps<"/activit
               ? t.activity.noOlder
               : who === "claude"
                 ? t.activity.claudeNone
-                : t.activity.none
+                : who === "others"
+                  ? t.activity.othersNone
+                  : t.activity.none
           }
         >
           {before !== null && (

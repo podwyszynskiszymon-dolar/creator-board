@@ -6,6 +6,7 @@ import { shownName } from "@/lib/schemas/profile";
 import { listBoards } from "@/server/services/boards";
 import { getProfile } from "@/server/services/profile";
 import { runningTimer } from "@/server/services/time";
+import { appVersion } from "@/server/version";
 
 import { Sidebar } from "./sidebar";
 
@@ -39,6 +40,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               email: user.email,
               avatarUrl: profile.ok ? profile.data.avatarUrl : null,
             }}
+            version={appVersion()}
           />
           {/* Phones: room at the bottom for the floating navigation bar. */}
           <div className="flex min-w-0 flex-1 flex-col max-md:pb-24">{children}</div>

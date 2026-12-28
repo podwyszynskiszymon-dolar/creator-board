@@ -27,7 +27,9 @@ export function PageHeader({
 }) {
   return (
     <header className={cn("flex flex-wrap items-end gap-x-4 gap-y-3", className)}>
-      <div className="min-w-0 flex-1">
+      {/* basis-64: the title keeps at least ~16rem; when the actions do not fit beside it they
+          wrap underneath, instead of squeezing the title to a few letters. */}
+      <div className="min-w-0 flex-1 basis-64">
         <div className="flex items-center gap-2.5">
           {Icon ? (
             <Icon className="size-6 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
@@ -38,7 +40,7 @@ export function PageHeader({
         </div>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div>}
+      {actions && <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">{actions}</div>}
     </header>
   );
 }

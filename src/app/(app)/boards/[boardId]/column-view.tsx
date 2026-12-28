@@ -15,7 +15,7 @@ import { useI18n } from "@/i18n/client";
 import { formatEstimate, totalEstimate } from "@/lib/estimate";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
 import { COLUMN_SURFACE } from "@/lib/palette-styles";
-import { hrefWith } from "@/lib/url-params";
+import { hrefWith, pushQueryOnClick } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 import { POPUP } from "@/components/ui/menu-styles";
@@ -26,7 +26,8 @@ import { deleteColumnAction, deleteColumnMovingCardsAction, updateColumnAction }
 
 /**
  * "+ Add card" at the bottom of a column. It opens the new-card panel
- * (?new=<columnId>), where the title and details are filled in.
+ * (?new=<columnId>), where the title and details are filled in. The click only
+ * changes the address in the browser, so the panel opens at once.
  * data-add-card lets the panel return focus here when it closes.
  */
 function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) {
@@ -45,6 +46,7 @@ function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) 
         <Link
           href={href}
           scroll={false}
+          onClick={(event) => pushQueryOnClick(event, { new: columnId, card: null })}
           data-add-card={columnId}
           className="flex min-h-10 items-center gap-1.5 rounded-lg bg-background/80 px-3 py-1.5 text-sm font-medium text-foreground shadow-xs hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
         >
@@ -58,6 +60,7 @@ function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) 
     <Link
       href={href}
       scroll={false}
+      onClick={(event) => pushQueryOnClick(event, { new: columnId, card: null })}
       data-add-card={columnId}
       className="flex min-h-10 items-center gap-1.5 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >

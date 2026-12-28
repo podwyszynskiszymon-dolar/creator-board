@@ -22,7 +22,7 @@ import { POPUP } from "@/components/ui/menu-styles";
 
 import { archiveCardAction, deleteCardPermanentlyAction, duplicateCardAction } from "../../cards/actions";
 
-import { useBoard, useOpeningCard } from "./board-context";
+import { useBoard, useOpenCardFast } from "./board-context";
 
 export type TagInfo = { id: string; name: string; color: string };
 
@@ -51,7 +51,7 @@ export function CardTile({
   const searchParams = useSearchParams();
   const cardTags = card.tagIds.map((id) => tags.get(id)).filter((tag): tag is TagInfo => tag !== undefined);
   const { people, readOnly } = useBoard();
-  const { setOpening } = useOpeningCard();
+  const openFast = useOpenCardFast();
   // Inbox cards have no assignees; people missing from the map (left the board) are not shown.
   const assignees = (card.assigneeIds ?? []).flatMap((id) => (people[id] ? [people[id]] : []));
   // Your own running timer is on this card (other people's timers are not shown live).
@@ -90,11 +90,7 @@ export function CardTile({
         // dnd-kit marks drag handles as buttons; this stays a link (Enter opens the card).
         role={undefined}
         // Show the panel straight away while the card's details load (opening-card.tsx).
-        // Not for Ctrl / Cmd / Shift clicks, which open a new tab or window.
-        onClick={(event) => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-          if (searchParams.get("card") !== card.id) setOpening({ id: card.id, title: card.title });
-        }}
+        onClick={(event) => openFast(event, card)}
         className="flex flex-col gap-2 rounded-xl p-3.5 outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-ring"
       >
         {card.coverUrl && (

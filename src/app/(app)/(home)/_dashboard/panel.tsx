@@ -4,6 +4,9 @@ import { useId, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
+/** The id of the Deadlines panel, so a click on a "Due this week" bar can bring it into view. */
+export const DEADLINES_ID = "deadlines";
+
 /**
  * The frame every dashboard panel shares: title row (icon, title, optional link) and content.
  * tone "ink" is the dark hero card (one per page, for the thing you do most: capturing ideas).
@@ -13,9 +16,12 @@ export function Panel({
   icon: Icon,
   link,
   tone = "default",
+  id: sectionId,
   className,
   children,
 }: {
+  /** Optional anchor, so other parts of the page can scroll to this panel. */
+  id?: string;
   title: string;
   icon: LucideIcon;
   link?: { href: string; label: string };
@@ -27,6 +33,7 @@ export function Panel({
   const id = useId();
   return (
     <section
+      id={sectionId}
       aria-labelledby={id}
       className={cn(
         "flex flex-col gap-4 rounded-2xl border border-transparent p-5 shadow-panel md:p-6",

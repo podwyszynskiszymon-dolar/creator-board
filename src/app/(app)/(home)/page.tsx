@@ -1,19 +1,20 @@
-import { Lightbulb } from "lucide-react";
+﻿import { Lightbulb } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { doneVsOpen, DUE_WEEK_DAYS } from "@/lib/dashboard-charts";
 import { DEADLINE_FETCH_DAYS } from "@/lib/deadlines";
 import { MCP_SERVER_URL } from "@/mcp/urls";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
 import { getActivityStats, listActivity } from "@/server/services/activity";
 import { listBoardOverview } from "@/server/services/boards";
-import { blockedCards, cardsDueBy } from "@/server/services/cards";
+import { blockedCards, cardsDueBy, dueDatesUntil, nextDueCards } from "@/server/services/cards";
 import { myInvitations } from "@/server/services/invites";
 
-import { BlockedPanel } from "./_dashboard/blocked-panel";
 import { BoardsPanel } from "./_dashboard/boards-panel";
 import { DeadlinesPanel } from "./_dashboard/deadlines-panel";
 import { InvitationsPanel } from "./_dashboard/invitations-panel";
+import { OverviewPanel } from "./_dashboard/overview-panel";
 import { Panel } from "./_dashboard/panel";
 import { RecentActivityPanel } from "./_dashboard/recent-activity-panel";
 import { CaptureButton, TodayLine } from "./_dashboard/today-heading";
@@ -23,7 +24,7 @@ import { getI18n } from "@/i18n/server";
 /** The browser tab title, in the app's language. */
 export async function generateMetadata() {
   const { t } = await getI18n();
-  return { title: `${t.titles.dashboard} · kanbanOS` };
+  return { title: `${t.titles.dashboard} Â· kanbanOS` };
 }
 
 /** At most this many due cards are loaded; the panel shows the most urgent ones. */
@@ -32,8 +33,10 @@ const DUE_LIMIT = 50;
 const RECENT = 3;
 /** The quick-capture box, so the header button can jump to it. */
 const CAPTURE_INPUT = "quick-capture";
-/** How many blocked cards the dashboard lists (the rest are a count). */
+/** How many blocked cards the Overview's list shows (the rest are a count). */
 const BLOCKED_SHOWN = 5;
+/** "Next up" candidates; the panel keeps the first 5 that are not due soon for the viewer. */
+const NEXT_FETCH = 10;
 
 /**
  * The dashboard: the page after login. Everything comes from the same services
@@ -42,22 +45,26 @@ const BLOCKED_SHOWN = 5;
  * activity), both ending on the same line; on phones one column, most urgent first.
  */
 export default async function Dashboard({ searchParams }: PageProps<"/">) {
-  await requireUser();
+  const user = await requireUser();
   const { t } = await getI18n();
   const { password } = await searchParams;
   const db = await createSupabaseServerClient();
 
-  const [overview, due, week, latest, blocked, invitations] = await Promise.all([
+  const [overview, due, next, dueDates, week, latest, blocked, invitations] = await Promise.all([
     listBoardOverview(db),
     // A few days past the server's (UTC) date, so the viewer's own "today" never misses a card.
     cardsDueBy(db, DEADLINE_FETCH_DAYS, DUE_LIMIT),
+    nextDueCards(db, 0, NEXT_FETCH),
+    // One day more than the chart shows, so a viewer ahead of the server's (UTC) date is covered.
+    dueDatesUntil(db, DUE_WEEK_DAYS),
     getActivityStats(db, 7),
-    listActivity(db, { beforeId: null, actor: "all", limit: RECENT }),
+    listActivity(db, { viewerId: user.id, beforeId: null, actor: "all", limit: RECENT }),
     blockedCards(db, BLOCKED_SHOWN),
     myInvitations(db),
   ]);
 
-  // Blocked and Recent activity are extras: if one's data fails, the rest of the dashboard still shows.
+  // Next up, the charts' due dates, Blocked and Recent activity are extras: if one's data fails,
+  // the rest of the dashboard still shows.
   // Recent activity is a function, not one shared element: each of its two spots below needs its
   // own copy, so each gets its own heading id (React renders one shared element only once).
   const recent = (className?: string) =>
@@ -93,10 +100,11 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
           <AlertDescription>{t.dashboard.loadFailed}</AlertDescription>
         </Alert>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
-          {/* Columns stretch to the same height; the last panel of each fills the rest (lg:flex-1). */}
-          {/* Side column first in the code, so on phones capture comes first; on wide screens it moves right. */}
-          <div className="flex flex-col gap-6 lg:order-2">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          {/* Columns stretch to the same height; the last panel of each fills the rest (xl:flex-1). */}
+          {/* Side column first in the code, so on phones capture comes first; on wide screens it moves right.
+              Two columns only from xl: next to the sidebar, a 1024 px screen leaves too little room for both. */}
+          <div className="flex flex-col gap-6 xl:order-2">
             <Panel
               title={t.dashboard.quickCapture}
               icon={Lightbulb}
@@ -106,17 +114,18 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
               <QuickCapture placeholder={t.dashboard.newIdea} inputId={CAPTURE_INPUT} compact onInk />
             </Panel>
             {/* Wide screens: recent activity in the side column. */}
-            <div className="hidden lg:flex lg:flex-1 lg:flex-col">{recent("flex-1")}</div>
+            <div className="hidden xl:flex xl:flex-1 xl:flex-col">{recent("flex-1")}</div>
           </div>
-          <div className="flex flex-col gap-6 lg:order-1 lg:col-span-2 xl:col-span-1">
-            {/* Phones: Deadlines, Boards, Blocked, Recent activity. Wide screens: Blocked moves up under
-                Deadlines (lg:order), next to the other "needs you" panel. */}
-            <DeadlinesPanel cards={due.data} />
-            <BoardsPanel boards={overview.data.boards} className="lg:order-2 lg:flex-1" />
-            {blocked.ok && (
-              <BlockedPanel cards={blocked.data.cards} total={blocked.data.total} className="lg:order-1" />
-            )}
-            <div className="flex flex-col lg:hidden">{recent()}</div>
+          <div className="flex flex-col gap-6 xl:order-1">
+            {/* Deadlines, then the Overview charts, then Boards (which fills the rest on wide screens). */}
+            <DeadlinesPanel cards={due.data} next={next.ok ? next.data : []} />
+            <OverviewPanel
+              {...doneVsOpen(overview.data.boards)}
+              dueDates={dueDates.ok ? dueDates.data : []}
+              blocked={blocked.ok ? blocked.data : null}
+            />
+            <BoardsPanel boards={overview.data.boards} className="xl:flex-1" />
+            <div className="flex flex-col xl:hidden">{recent()}</div>
           </div>
         </div>
       )}

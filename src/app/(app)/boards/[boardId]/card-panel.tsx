@@ -107,6 +107,15 @@ export function priorityOptions(labels: Record<Priority, string>) {
 export const FIELD =
   "w-full rounded-xl border border-transparent bg-muted px-3.5 py-2 text-sm outline-none focus-visible:bg-card focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
 const LABEL = "text-xs font-medium text-muted-foreground";
+
+/**
+ * The card title (card panel and new-card panel): a white field card like the
+ * description, so it stands out from the stone panel background, with room
+ * around the text and the hint. It grows with the text (field-sizing-content).
+ * The text size is added where it is used.
+ */
+export const TITLE_FIELD =
+  "field-sizing-content w-full resize-none overflow-hidden rounded-2xl border border-transparent bg-card px-4 py-3 font-semibold tracking-tight shadow-panel outline-none transition-[border-color,box-shadow] duration-150 placeholder:font-medium placeholder:text-muted-foreground/70 hover:border-border focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 motion-reduce:transition-none dark:border-border";
 /** Same height and look as the dropdowns (AppSelect). */
 export const DATE_INPUT =
   "h-10 w-full min-w-0 rounded-xl border border-transparent bg-muted px-3.5 text-sm outline-none transition-[background-color,border-color,box-shadow] duration-150 hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 md:h-9";
@@ -167,6 +176,7 @@ export function CardPanel({
   people,
   assignable = [],
   readOnly = false,
+  loading = false,
 }: {
   card: CardDetail;
   /** The board's columns (empty for an inbox card). */
@@ -187,10 +197,17 @@ export function CardPanel({
   assignable?: { id: string; name: string; avatarUrl: string | null }[];
   /** A viewer of a shared board: everything is shown, nothing can be changed. */
   readOnly?: boolean;
+  /**
+   * Opened the moment a card is clicked (opening-card.tsx), before its details
+   * arrive: what the board already knows (title, column, priority, dates, tags,
+   * people) is shown in place, the rest as grey placeholders, and nothing can be
+   * changed yet. The finished panel then takes over in the same spot.
+   */
+  loading?: boolean;
 }) {
   const { t, locale } = useI18n();
   // Set when this card was clicked and its placeholder panel is already showing.
-  const { opening } = useOpeningCard();
+  const { opening, setOpening } = useOpeningCard();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -200,13 +217,18 @@ export function CardPanel({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Closing keeps the rest of the address (e.g. the board's search and filters).
-  const close = () =>
+  // While loading, closing also forgets the click and cancels the pending page load.
+  const close = () => {
+    if (loading) setOpening(null);
     router.replace(hrefWith(pathname, searchParams, { card: null }), {
       scroll: false,
     });
+  };
   const cardHref = (id: string) => hrefWith(pathname, searchParams, { card: id });
   const update = (changes: Parameters<typeof updateCardAction>[1]) => save(() => updateCardAction(card.id, changes));
   const column = columns.find((c) => c.id === card.columnId);
+  // While loading, the fields show the card but cannot be changed yet (nothing typed gets lost).
+  const locked = readOnly || loading;
 
   async function copyLink() {
     try {
@@ -237,7 +259,7 @@ export function CardPanel({
           <Link2 className="size-5" aria-hidden="true" />
         </button>
         {/* Everyone can export; archiving and deleting need edit rights. */}
-        {
+        {!loading && (
           <Menu.Root onOpenChange={(open) => !open && setConfirmDelete(false)}>
             <Menu.Trigger
               aria-label={t.card.moreActions}
@@ -307,7 +329,7 @@ export function CardPanel({
               </Menu.Positioner>
             </Menu.Portal>
           </Menu.Root>
-        }
+        )}
       </div>
     </>
   );
@@ -317,14 +339,14 @@ export function CardPanel({
       title={t.card.details}
       toolbar={toolbar}
       wide
-      instant={opening?.id === card.id}
+      instant={!loading && opening?.card.id === card.id}
       onClose={close}
       // Return focus to the card that was opened, so keyboard users keep their place.
       returnFocusTo={`[data-card-id="${card.id}"] a`}
     >
-      <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div aria-busy={loading || undefined} className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {/* Title and description (first on every screen size) */}
-        <ReadOnly when={readOnly} className="flex min-w-0 flex-col gap-2 lg:col-start-1">
+        <ReadOnly when={locked} className="flex min-w-0 flex-col gap-2 lg:col-start-1">
           {/* key = value: the field resets to the saved value after each refresh or undo */}
           <textarea
             key={`title:${card.title}`}
@@ -338,8 +360,11 @@ export function CardPanel({
               else e.currentTarget.value = card.title;
             }}
             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())}
-            className="field-sizing-content w-full resize-none overflow-hidden rounded-lg bg-transparent px-1 text-2xl font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring/50 md:text-3xl"
+            className={cn(TITLE_FIELD, "text-xl md:text-2xl")}
           />
+          {loading ? (
+            <Pulse className="h-28" />
+          ) : (
           <textarea
             key={`desc:${card.updatedAt}`}
             defaultValue={card.description}
@@ -350,11 +375,12 @@ export function CardPanel({
             onBlur={(e) => e.currentTarget.value !== card.description && update({ description: e.currentTarget.value })}
             className="field-sizing-content min-h-20 w-full resize-y rounded-2xl border border-transparent bg-card px-4 py-3 shadow-panel text-sm leading-relaxed outline-none hover:border-border focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/30"
           />
+          )}
         </ReadOnly>
 
         {/* Properties: right column on wide screens, right under the title on phones */}
         <aside aria-label={t.card.properties} className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <ReadOnly when={readOnly} className="flex flex-col gap-1 rounded-2xl bg-card p-3 shadow-panel dark:border">
+          <ReadOnly when={locked} className="flex flex-col gap-1 rounded-2xl bg-card p-3 shadow-panel dark:border">
             {card.boardId === null ? (
               // An inbox card picks a BOARD; it lands in that board's first column.
               <Property icon={CircleDot} label={t.card.board} htmlFor="card-column">
@@ -476,7 +502,7 @@ export function CardPanel({
             </Property>
 
             <Property icon={Timer} label={t.time.tracked}>
-              <TimeTracked card={card} readOnly={readOnly} />
+              {loading ? <Pulse muted className="h-9 w-36 rounded-full" /> : <TimeTracked card={card} readOnly={readOnly} />}
             </Property>
 
             <Property icon={Tag} label={t.card.tags}>
@@ -520,6 +546,9 @@ export function CardPanel({
             )}
           </ReadOnly>
 
+          {loading ? (
+            <Pulse className="h-24" />
+          ) : (
           <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2.5 rounded-2xl bg-card p-4 text-sm shadow-panel dark:border">
             <dt className="flex items-center gap-2 text-muted-foreground">
               <History className="size-4" aria-hidden="true" /> {t.card.created}
@@ -538,12 +567,20 @@ export function CardPanel({
               </>
             )}
           </dl>
+          )}
         </aside>
 
         {/* Everything else: blocked note, checklist, links, photos */}
+        {loading ? (
+          <div className="flex min-w-0 flex-col gap-6 lg:col-start-1">
+            <Pulse className="h-20" />
+            <Pulse className="h-11 w-full max-w-md rounded-full" />
+            <Pulse className="h-40" />
+          </div>
+        ) : (
         <div className="flex min-w-0 flex-col gap-6 lg:col-start-1">
           <ReadOnly
-            when={readOnly}
+            when={locked}
             className={cn(
               "flex flex-col gap-2 rounded-2xl p-4",
               card.blockedReason ? "bg-pal-red-soft" : "bg-card shadow-panel dark:border",
@@ -584,7 +621,7 @@ export function CardPanel({
                     ? `${card.checklist.filter((item) => item.done).length}/${card.checklist.length}`
                     : undefined,
                 content: (
-                  <ReadOnly when={readOnly}>
+                  <ReadOnly when={locked}>
                     <Checklist card={card} />
                   </ReadOnly>
                 ),
@@ -595,7 +632,7 @@ export function CardPanel({
                 label: t.card.comments,
                 count: card.comments.length > 0 ? String(card.comments.length) : undefined,
                 content: (
-                  <ReadOnly when={readOnly}>
+                  <ReadOnly when={locked}>
                     <CardComments cardId={card.id} comments={card.comments} viewerId={viewerId} people={people} />
                   </ReadOnly>
                 ),
@@ -624,15 +661,30 @@ export function CardPanel({
             ]}
           />
 
-          <ReadOnly when={readOnly}>
+          <ReadOnly when={locked}>
             <Links card={card} />
           </ReadOnly>
-          <ReadOnly when={readOnly}>
+          <ReadOnly when={locked}>
             <CardAttachments cardId={card.id} photos={card.photos} files={card.files} />
           </ReadOnly>
         </div>
+        )}
       </div>
     </PanelShell>
+  );
+}
+
+/** A grey placeholder block while a card's details load (muted: inside a white box). */
+function Pulse({ className, muted = false }: { className?: string; muted?: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "animate-pulse rounded-2xl motion-reduce:animate-none",
+        muted ? "bg-muted" : "bg-card shadow-panel dark:border",
+        className,
+      )}
+    />
   );
 }
 

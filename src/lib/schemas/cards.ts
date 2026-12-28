@@ -22,6 +22,16 @@ export const cardTitleSchema = z
   .min(1, "Give the card a title.")
   .max(MAX_TITLE, "Titles can be at most 200 characters.");
 
+/**
+ * Several cards at once (the inbox's "select many"): 1 to 200 different card
+ * ids (200 = the most an inbox can hold).
+ */
+export const cardIdsSchema = z
+  .array(idSchema)
+  .min(1, "Select at least one card.")
+  .max(200, "Select at most 200 cards.")
+  .refine((ids) => new Set(ids).size === ids.length, "Each card can be selected once.");
+
 export const descriptionSchema = z
   .string()
   .max(10_000, "Descriptions can be at most 10,000 characters.")

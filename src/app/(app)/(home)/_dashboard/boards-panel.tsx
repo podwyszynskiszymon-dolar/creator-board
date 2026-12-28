@@ -1,4 +1,4 @@
-import { LayoutGrid } from "lucide-react";
+import { LayoutGrid, Plus } from "lucide-react";
 import Link from "next/link";
 
 import { BoardIcon } from "@/components/board-icon";
@@ -9,7 +9,7 @@ import { getI18n } from "@/i18n/server";
 import { cn } from "@/lib/utils";
 import type { BoardOverview } from "@/server/services/boards";
 
-import { Panel, PanelEmpty } from "./panel";
+import { Panel } from "./panel";
 
 /**
  * Every active board, with a thin bar split by column (coloured like the
@@ -25,13 +25,17 @@ export async function BoardsPanel({ boards, className }: { boards: BoardOverview
       className={className}
     >
       {boards.length === 0 ? (
-        <PanelEmpty>
-          {t.dashboard.noBoards}{" "}
-          <Link href="/boards/new" className="font-medium text-foreground underline underline-offset-4">
-            {t.dashboard.createFirst}
-          </Link>
-          .
-        </PanelEmpty>
+        // A new account starts empty (migration 28): one clear way in.
+        <Link
+          href="/boards/new"
+          className="group flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input px-4 py-8 text-center transition-colors duration-150 hover:border-ring hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none"
+        >
+          <span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-150 group-hover:scale-105 motion-reduce:transition-none">
+            <Plus className="size-5" aria-hidden="true" />
+          </span>
+          <span className="font-semibold">{t.dashboard.newBoard}</span>
+          <span className="max-w-xs text-sm text-muted-foreground">{t.dashboard.firstBoardHint}</span>
+        </Link>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {boards.map((board) => (

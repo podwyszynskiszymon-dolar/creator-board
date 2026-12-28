@@ -74,7 +74,7 @@ export function ArchiveRow({
   }
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center md:px-5">
+    <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center md:max-lg:flex-col md:max-lg:items-stretch md:px-5">
       <div className="flex min-w-0 flex-1 items-center gap-3">{children}</div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2">

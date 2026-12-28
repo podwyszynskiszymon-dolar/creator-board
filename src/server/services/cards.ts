@@ -1,8 +1,9 @@
-import "server-only";
+﻿import "server-only";
 
 import type { z } from "zod";
 
 import { containsPattern } from "@/lib/board-filters";
+import { doneColumnId } from "@/lib/board-layout";
 import { DUE_SOON_DAYS } from "@/lib/due-dates";
 import { POSITION_STEP, positionForIndex, tooCloseToInsert } from "@/lib/positions";
 import type {
@@ -384,6 +385,32 @@ async function activeBoardsOrInbox(db: Db): Promise<Result<string | null>> {
   return { ok: true, data: `board_id.is.null,board_id.in.(${data.map((board) => board.id).join(",")})` };
 }
 
+/**
+ * Like activeBoardsOrInbox, plus a filter that leaves out cards in each active
+ * board's LAST column: those are done (same rule as doneColumnId and the
+ * Dashboard's progress), so deadlines no longer apply to them. `notDone` is
+ * null when there is no board (inbox cards are never done).
+ */
+async function openCardsScope(db: Db): Promise<Result<{ scope: string | null; notDone: string | null }>> {
+  const { data, error } = await db.from("boards").select("id, board_columns(id, position)").is("archived_at", null);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data.length === 0) return { ok: true, data: { scope: null, notDone: null } };
+  const doneIds = data.flatMap((board) => {
+    const ordered = [...board.board_columns].sort((a, b) => a.position - b.position).map((column) => column.id);
+    const done = doneColumnId(ordered);
+    return done ? [done] : [];
+  });
+  // Ids come from the database (uuids), so they are safe inside this filter text.
+  // column_id.is.null keeps inbox cards (NOT IN would drop them: null is never "not in").
+  return {
+    ok: true,
+    data: {
+      scope: `board_id.is.null,board_id.in.(${data.map((board) => board.id).join(",")})`,
+      notDone: doneIds.length > 0 ? `column_id.is.null,column_id.not.in.(${doneIds.join(",")})` : null,
+    },
+  };
+}
+
 /** A card with a due date, for the dashboard's Deadlines panel. */
 export type DueCard = {
   id: string;
@@ -401,35 +428,82 @@ export type DueCard = {
  */
 export async function cardsDueBy(db: Db, daysAhead: number, limit: number): Promise<Result<DueCard[]>> {
   const until = new Date(Date.now() + daysAhead * 86_400_000).toISOString().slice(0, 10);
-  const scope = await activeBoardsOrInbox(db);
-  if (!scope.ok) return scope;
+  const open = await openCardsScope(db);
+  if (!open.ok) return open;
   let query = db
     .from("cards")
     .select("id, title, due_date, priority, blocked_reason, boards(id, name)")
     .is("archived_at", null)
     .not("due_date", "is", null)
     .lte("due_date", until);
-  query = scope.data === null ? query.is("board_id", null) : query.or(scope.data);
+  query = open.data.scope === null ? query.is("board_id", null) : query.or(open.data.scope);
+  if (open.data.notDone) query = query.or(open.data.notDone);
   const { data, error } = await query.order("due_date").order("priority", { ascending: false }).limit(limit);
   if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: data.flatMap(toDueCard) };
+}
 
-  return {
-    ok: true,
-    data: data.flatMap((card) =>
-      card.due_date
-        ? [
-            {
-              id: card.id,
-              title: card.title,
-              dueDate: card.due_date,
-              priority: card.priority,
-              blocked: card.blocked_reason !== null,
-              board: card.boards,
-            },
-          ]
-        : [],
-    ),
-  };
+/**
+ * "Next up" for the Deadlines panel when nothing is overdue or due soon: the
+ * `limit` nearest cards due AFTER that window (server date + `daysAfter`),
+ * earliest first. Same cards as cardsDueBy: active, on active boards or in the inbox.
+ */
+export async function nextDueCards(db: Db, daysAfter: number, limit: number): Promise<Result<DueCard[]>> {
+  const after = new Date(Date.now() + daysAfter * 86_400_000).toISOString().slice(0, 10);
+  const open = await openCardsScope(db);
+  if (!open.ok) return open;
+  let query = db
+    .from("cards")
+    .select("id, title, due_date, priority, blocked_reason, boards(id, name)")
+    .is("archived_at", null)
+    .gt("due_date", after);
+  query = open.data.scope === null ? query.is("board_id", null) : query.or(open.data.scope);
+  if (open.data.notDone) query = query.or(open.data.notDone);
+  const { data, error } = await query.order("due_date").order("priority", { ascending: false }).limit(limit);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: data.flatMap(toDueCard) };
+}
+
+/**
+ * Due dates only, for the Dashboard's "Due this week" chart: every active card
+ * due within `daysAhead` days of the server's date (overdue ones too). The
+ * browser sorts them into days with the viewer's own "today".
+ */
+export async function dueDatesUntil(db: Db, daysAhead: number): Promise<Result<string[]>> {
+  const until = new Date(Date.now() + daysAhead * 86_400_000).toISOString().slice(0, 10);
+  const open = await openCardsScope(db);
+  if (!open.ok) return open;
+  let query = db.from("cards").select("due_date").is("archived_at", null).lte("due_date", until);
+  query = open.data.scope === null ? query.is("board_id", null) : query.or(open.data.scope);
+  if (open.data.notDone) query = query.or(open.data.notDone);
+  // A board holds at most 500 cards; 2000 dates is far more than one week needs.
+  const { data, error } = await query.limit(2000);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  return { ok: true, data: data.flatMap((card) => (card.due_date ? [card.due_date] : [])) };
+}
+
+type DueRow = {
+  id: string;
+  title: string;
+  due_date: string | null;
+  priority: Priority;
+  blocked_reason: string | null;
+  boards: Named | null;
+};
+
+function toDueCard(card: DueRow): DueCard[] {
+  return card.due_date
+    ? [
+        {
+          id: card.id,
+          title: card.title,
+          dueDate: card.due_date,
+          priority: card.priority,
+          blocked: card.blocked_reason !== null,
+          board: card.boards,
+        },
+      ]
+    : [];
 }
 
 /** A blocked card, for the dashboard's Blocked panel. */
@@ -651,11 +725,16 @@ async function otherPositions(db: Db, cardId: string, columnId: string | null): 
   return { ok: true, data: data.map((card) => card.position) };
 }
 
-/** Moves a card to the bottom of a board's first column (e.g. from the inbox). */
+/**
+ * Moves a card to the bottom of a board's column (e.g. from the inbox): the
+ * chosen `columnId`, or the board's first column when none is given. A chosen
+ * column must belong to that board.
+ */
 export async function moveCardToBoard(
   db: Db,
   cardId: string,
   boardId: string,
+  columnId?: string,
 ): Promise<Result<{ columnName: string }>> {
   // Card content is stored under the board owner, so a card can only move
   // between boards of the same owner (an inbox card belongs to its owner).
@@ -667,13 +746,9 @@ export async function moveCardToBoard(
   if (!card.data || !board.data) return { ok: false, error: friendlyDbError(NOT_FOUND) };
   if (card.data.user_id !== board.data.user_id) return { ok: false, error: friendlyDbError({ message: "CB_OTHER_OWNER" }) };
 
-  const { data: column, error } = await db
-    .from("board_columns")
-    .select("id, name")
-    .eq("board_id", boardId)
-    .order("position")
-    .limit(1)
-    .maybeSingle();
+  let columnQuery = db.from("board_columns").select("id, name").eq("board_id", boardId);
+  columnQuery = columnId ? columnQuery.eq("id", columnId) : columnQuery.order("position").limit(1);
+  const { data: column, error } = await columnQuery.maybeSingle();
   if (error) return { ok: false, error: friendlyDbError(error) };
   if (!column) return { ok: false, error: friendlyDbError(NOT_FOUND) };
 

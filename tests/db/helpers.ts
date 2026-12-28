@@ -62,27 +62,63 @@ export function testEmail(userId: string): string {
   return `test-${userId}@example.test`;
 }
 
-/** Creates a confirmed test user; the sign-up trigger gives them starter boards. */
-export async function createUser(): Promise<string> {
+/**
+ * Test fixture: the Game, Video and Music boards (5 columns each) that new
+ * accounts used to get from the sign-up trigger before migration 28. Most tests
+ * are written around them, so test users still get them, made exactly like the
+ * old trigger did (not logged as activity, positions 1000-3000).
+ */
+async function seedStarterBoards(db: Db, userId: string): Promise<void> {
+  await db.query("begin");
+  try {
+    await db.query("select set_config('app.skip_activity', 'on', true)");
+    // A database without migration 28 still makes them in the sign-up trigger: never twice.
+    await db.query(
+      `with boards as (
+         insert into public.boards (user_id, name, color, icon, position)
+         select $1::uuid, s.name, s.color::public.palette_color, s.icon, s.position
+           from (values ('Game', 'violet', 'gamepad-2', 1000),
+                        ('Video', 'red', 'clapperboard', 2000),
+                        ('Music', 'teal', 'music', 3000)) as s(name, color, icon, position)
+          where not exists (select 1 from public.boards where user_id = $1::uuid)
+         returning id)
+       insert into public.board_columns (user_id, board_id, name, position)
+       select $1, b.id, c.name, c.ord * 1000
+         from boards b,
+              unnest(array['Idea', 'To do', 'In progress', 'Review', 'Done']) with ordinality as c(name, ord)`,
+      [userId],
+    );
+    await db.query("commit");
+  } catch (error) {
+    await db.query("rollback");
+    throw error;
+  }
+}
+
+export type NewUserOptions = { starterBoards?: boolean };
+
+/** Creates a confirmed test user, with the starter boards unless told otherwise. */
+export async function createUser(options: NewUserOptions = {}): Promise<string> {
   const id = randomUUID();
-  await asAdmin((db) =>
-    db.query(
+  await asAdmin(async (db) => {
+    await db.query(
       `insert into auth.users
          (id, instance_id, aud, role, email, encrypted_password,
           email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
        values ($1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
                $2, '', now(), now(), now(), '{}', '{}')`,
       [id, testEmail(id)],
-    ),
-  );
+    );
+    if (options.starterBoards !== false) await seedStarterBoards(db, id);
+  });
   return id;
 }
 
 /**
  * A confirmed user who can sign in with email + password (MCP and browser
- * tests), with the starter boards from the sign-up trigger. Returns the user id.
+ * tests), with the starter boards unless told otherwise. Returns the user id.
  */
-export async function createPasswordUser(email: string, password: string): Promise<string> {
+export async function createPasswordUser(email: string, password: string, options: NewUserOptions = {}): Promise<string> {
   const id = randomUUID();
   await asAdmin(async (db) => {
     // Supabase Auth expects these token fields to be empty text, not missing.
@@ -102,6 +138,7 @@ export async function createPasswordUser(email: string, password: string): Promi
        values ($1::text, $1::uuid, jsonb_build_object('sub', $1::text, 'email', $2::text, 'email_verified', true), 'email', now(), now())`,
       [id, email],
     );
+    if (options.starterBoards !== false) await seedStarterBoards(db, id);
   });
   return id;
 }
@@ -171,7 +208,7 @@ export async function one<T>(db: Db, sql: string, params: unknown[] = []): Promi
   return rows[0] as T;
 }
 
-/** Returns the starter "Game" board of a user and its columns in order. */
+/** Returns a starter board of a test user (default "Game") and its columns in order. */
 export async function starterBoard(userId: string, name = "Game") {
   return asAdmin(async (db) => {
     const board = await one<{ id: string }>(db, "select id from public.boards where user_id = $1 and name = $2", [

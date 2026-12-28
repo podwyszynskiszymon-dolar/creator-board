@@ -32,15 +32,25 @@ async function addCard(userId: string, boardId: string | null, columnId: string 
 }
 
 describe("new user setup", () => {
-  it("creates a profile and Game, Video, Music boards with 5 columns each, without activity", async () => {
-    const user = await newUser();
+  it("creates only a profile: no boards, no columns, no activity (migration 28)", async () => {
+    const user = await createUser({ starterBoards: false });
+    created.push(user);
     const result = await asUser(user, async (db) => ({
       profiles: (await db.query("select 1 from public.profiles")).rowCount,
+      boards: (await db.query("select 1 from public.boards")).rowCount,
+      columns: (await db.query("select 1 from public.board_columns")).rowCount,
+      activity: (await db.query("select 1 from public.activity_log")).rowCount,
+    }));
+    expect(result).toEqual({ profiles: 1, boards: 0, columns: 0, activity: 0 });
+  });
+
+  it("test users still get the Game, Video, Music fixture boards with 5 columns each, without activity", async () => {
+    const user = await newUser();
+    const result = await asUser(user, async (db) => ({
       boards: (await db.query("select name from public.boards order by position")).rows.map((r) => r.name),
       columns: (await db.query("select board_id, count(*)::int as n from public.board_columns group by board_id")).rows,
       activity: (await db.query("select 1 from public.activity_log")).rowCount,
     }));
-    expect(result.profiles).toBe(1);
     expect(result.boards).toEqual(["Game", "Video", "Music"]);
     expect(result.columns.map((c) => c.n)).toEqual([5, 5, 5]);
     expect(result.activity).toBe(0);

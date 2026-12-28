@@ -100,7 +100,7 @@ async function main(apiUrl: string, apiSecretKey: string): Promise<string | null
       : `Could not create the user: ${error.message}`;
   }
 
-  console.log(`Created user ${data.user.id}. Starter boards were added automatically.`);
+  console.log(`Created user ${data.user.id}. They start with no boards and create their own from "New board".`);
   console.log("Now remove SUPABASE_SECRET_KEY from .env.local.");
   return null;
 }

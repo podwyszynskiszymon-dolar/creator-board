@@ -9,18 +9,19 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
 import { parseEstimate } from "@/lib/estimate";
 import { prioritySchema, type Priority } from "@/lib/schemas/cards";
-import { hrefWith } from "@/lib/url-params";
+import { hrefWith, replaceQuery } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 
 import { createCardAction } from "../../cards/actions";
 
-import { DATE_INPUT, FIELD, Field, PanelShell, priorityOptions } from "./card-panel";
+import { DATE_INPUT, FIELD, Field, PanelShell, priorityOptions, TITLE_FIELD } from "./card-panel";
 import { EstimateInput } from "./estimate-input";
 
 const FORM_ID = "new-card-form";
 
 /**
- * The side panel for a new card, open while the address has ?new=<columnId>.
+ * The side panel for a new card, open while the address has ?new=<columnId>
+ * (NewCardHost below decides when).
  * Nothing is saved until "Create card" (or Enter in the title), so closing
  * the panel leaves nothing behind. After creating, the address switches to
  * ?card=<id> and the full card panel (tags, checklist, links) takes over.
@@ -46,7 +47,8 @@ export function NewCardPanel({
   const descriptionInput = useRef<HTMLTextAreaElement>(null);
 
   const searchParams = useSearchParams();
-  const close = () => router.replace(hrefWith(pathname, searchParams, { new: null }), { scroll: false });
+  // Closing only changes the address (no server request): nothing on the page depends on ?new.
+  const close = () => replaceQuery({ new: null });
 
   function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -114,7 +116,7 @@ export function NewCardPanel({
               e.currentTarget.form?.requestSubmit();
             }
           }}
-          className="w-full resize-none rounded-md bg-transparent px-1 text-lg font-semibold outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring/50"
+          className={cn(TITLE_FIELD, "text-lg md:text-xl")}
         />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -169,4 +171,28 @@ export function NewCardPanel({
       </form>
     </PanelShell>
   );
+}
+
+/**
+ * Shows the new-card panel straight from the address, in the browser. The
+ * "+ Add card" links change only the address (pushQueryOnClick), and the board
+ * already has its columns, so the panel opens at once instead of waiting for
+ * the server to render the page again. A pasted or reloaded ?new= link works too.
+ * ?new=first (the phone bar's "+") means the first column. Not while a card is open.
+ */
+export function NewCardHost({
+  boardId,
+  columns,
+  canEdit,
+}: {
+  boardId: string;
+  columns: { id: string; name: string }[];
+  canEdit: boolean;
+}) {
+  const searchParams = useSearchParams();
+  const wanted = searchParams.get("new");
+  if (!canEdit || !wanted || searchParams.get("card")) return null;
+  const column = wanted === "first" ? columns[0] : columns.find((c) => c.id === wanted);
+  if (!column) return null;
+  return <NewCardPanel key={column.id} boardId={boardId} columnId={column.id} columns={columns} />;
 }

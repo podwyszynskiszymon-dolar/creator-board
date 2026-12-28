@@ -25,7 +25,7 @@ import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 
-import { useBoard } from "./board-context";
+import { useBoard, useOpenCardFast } from "./board-context";
 import type { TagInfo } from "./card-tile";
 import type { Column } from "./column-view";
 import { FilterBar } from "./filter-bar";
@@ -80,6 +80,8 @@ export function BoardList({
   }
 
   const cardHref = (id: string) => hrefWith(pathname, searchParams, { card: id, new: null });
+  // Shows the card's panel at once while its details load (opening-card.tsx).
+  const openFast = useOpenCardFast();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -123,6 +125,7 @@ export function BoardList({
                       <Link
                         href={cardHref(card.id)}
                         scroll={false}
+                        onClick={(event) => openFast(event, card)}
                         className={cn(
                           "flex flex-col gap-1.5 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:flex-row md:items-center md:gap-4",
                           listColor && ROW_ACCENT[listColor],
@@ -156,6 +159,7 @@ export function BoardList({
                   <Link
                     href={cardHref(card.id)}
                     scroll={false}
+                    onClick={(event) => openFast(event, card)}
                     className="flex flex-col gap-1.5 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                   >
                     <span className="text-sm font-medium break-words">{card.title}</span>
@@ -202,6 +206,7 @@ export function BoardList({
                       <Link
                         href={cardHref(card.id)}
                         scroll={false}
+                        onClick={(event) => openFast(event, card)}
                         className="flex items-center gap-2 font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
                       >
                         <span className="truncate">{card.title}</span>

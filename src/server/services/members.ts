@@ -70,6 +70,48 @@ export async function getBoardPeople(
   return { ok: true, data: { people, viewerRole } };
 }
 
+/**
+ * Names and photos of the people behind changes in the Activity views. Same
+ * sources as getBoardPeople: the profile name, else the start of the address
+ * they were invited with. Best effort: someone not found (an account that is
+ * gone, or no longer sharing a board with the viewer) is simply left out, and
+ * the views say "Someone".
+ */
+export async function peopleByIds(
+  db: Db,
+  ids: string[],
+): Promise<Map<string, { name: string; avatarUrl: string | null }>> {
+  const people = new Map<string, { name: string; avatarUrl: string | null }>();
+  if (ids.length === 0) return people;
+
+  const [profiles, members] = await Promise.all([
+    db.from("profiles").select("id, display_name, avatar_path").in("id", ids),
+    db.from("board_members").select("user_id, email").in("user_id", ids),
+  ]);
+  if (profiles.error || members.error) {
+    console.error("activity people not loaded", { reason: (profiles.error ?? members.error)?.message });
+    return people;
+  }
+
+  const paths = profiles.data.flatMap((profile) => (profile.avatar_path ? [profile.avatar_path] : []));
+  const links = new Map<string, string>();
+  if (paths.length > 0) {
+    const { data } = await db.storage.from(AVATAR_BUCKET).createSignedUrls(paths, AVATAR_LINK_SECONDS);
+    for (const item of data ?? []) if (item.path && item.signedUrl) links.set(item.path, item.signedUrl);
+  }
+
+  const emailOf = new Map(members.data.map((member) => [member.user_id, member.email]));
+  for (const profile of profiles.data) {
+    const email = emailOf.get(profile.id) ?? null;
+    if (!profile.display_name && !email) continue;
+    people.set(profile.id, {
+      name: shownName(profile.display_name, email),
+      avatarUrl: profile.avatar_path ? (links.get(profile.avatar_path) ?? null) : null,
+    });
+  }
+  return people;
+}
+
 export async function changeRole(db: Db, boardId: string, userId: string, role: MemberRole): Promise<Result<null>> {
   const { data, error } = await db
     .from("board_members")

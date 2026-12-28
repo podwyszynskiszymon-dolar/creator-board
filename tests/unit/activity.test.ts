@@ -106,6 +106,7 @@ describe("parseActorFilter", () => {
   it("accepts user and claude, anything else is everyone", () => {
     expect(parseActorFilter("user")).toBe("user");
     expect(parseActorFilter("claude")).toBe("claude");
+    expect(parseActorFilter("others")).toBe("others");
     expect(parseActorFilter("admin")).toBe("all");
     expect(parseActorFilter(["user"])).toBe("all");
   });

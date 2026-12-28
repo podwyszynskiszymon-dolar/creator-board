@@ -6,6 +6,11 @@
  * A message missing here is simply shown in English.
  */
 export const PL_MESSAGES: Record<string, string> = {
+  // Inbox "select many" (src/app/(app)/cards/actions.ts, src/lib/schemas/cards.ts)
+  "Those cards could not be changed. Try again.": "Nie udało się zmienić tych kart. Spróbuj ponownie.",
+  "Select at least one card.": "Zaznacz co najmniej jedną kartę.",
+  "Select at most 200 cards.": "Zaznacz najwyżej 200 kart.",
+  "Each card can be selected once.": "Każdą kartę można zaznaczyć tylko raz.",
   // Limits and database rules (src/server/errors.ts and the migrations)
   "You can have at most 20 boards (archived ones count too).": "Możesz mieć najwyżej 20 tablic (zarchiwizowane też się liczą).",
   "A board can have at most 12 columns.": "Tablica może mieć najwyżej 12 kolumn.",

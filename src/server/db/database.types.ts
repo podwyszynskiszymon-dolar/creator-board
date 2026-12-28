@@ -727,6 +727,7 @@ export type Database = {
           p_before_id?: number
           p_card_id?: string
           p_limit?: number
+          p_who?: string
         }
         Returns: {
           action: string
@@ -788,6 +789,13 @@ export type Database = {
       delete_column_moving_cards: {
         Args: { p_column_id: string; p_target_column_id: string }
         Returns: undefined
+      }
+      delete_all_archived: {
+        Args: never
+        Returns: {
+          deleted_boards: number
+          deleted_cards: number
+        }[]
       }
       delete_permanently: {
         Args: { p_entity_type: string; p_id: string }

@@ -1,19 +1,20 @@
-import { Inbox } from "lucide-react";
+import { Inbox, ListChecks } from "lucide-react";
+import Link from "next/link";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { idSchema } from "@/lib/schemas/boards";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
-import { listBoards } from "@/server/services/boards";
+import { listBoardOverview } from "@/server/services/boards";
 import { shownName } from "@/lib/schemas/profile";
 import { listActivity } from "@/server/services/activity";
 import { getProfile } from "@/server/services/profile";
 import { getCard, listInboxCards } from "@/server/services/cards";
 
 import { CardPanel } from "../boards/[boardId]/card-panel";
-import { CardTile, type TagInfo } from "../boards/[boardId]/card-tile";
-
-import { MoveToBoard } from "./move-to-board";
+import type { BoardTarget } from "./board-column-menu";
+import { InboxList } from "./inbox-list";
+import { ProcessMode } from "./process-mode";
 import { QuickCapture } from "./quick-capture";
 import { getI18n } from "@/i18n/server";
 
@@ -23,28 +24,39 @@ export async function generateMetadata() {
   return { title: `${t.titles.inbox} · kanbanOS` };
 }
 
-/** Inbox cards cannot have tags (tags belong to a board), so tiles get an empty tag list. */
-const NO_TAGS = new Map<string, TagInfo>();
-
-/**
- * The inbox: a place for quick ideas that do not belong to a board yet.
- * Capture with one line, add details in the card panel (?card=<id>), and
- * move a card to a board when it is ready.
- */
 /** How many of a card's latest changes its Activity tab shows. */
 const CARD_ACTIVITY = 20;
+
+/**
+ * The inbox: quick ideas waiting for a board. Capture with one line, add
+ * details in the card panel (?card=<id>), then sort them: one by one (move to a
+ * board and column), several at once (select, then move or archive), or in
+ * process mode (?process=1: one idea at a time, with keyboard shortcuts).
+ */
 
 export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const user = await requireUser();
   const { t } = await getI18n();
-  const { card: cardParam, capture } = await searchParams;
+  const { card: cardParam, capture, process } = await searchParams;
   const db = await createSupabaseServerClient();
-  const [cards, boards] = await Promise.all([listInboxCards(db), listBoards(db, user.id)]);
+  const [cards, overview] = await Promise.all([
+    listInboxCards(db),
+    listBoardOverview(db),
+  ]);
   const inbox = cards.ok ? cards.data : [];
-  // Only your own boards: a card cannot move from your inbox to a board someone else owns.
-  const boardOptions = boards.ok
-    ? boards.data.filter((board) => board.ownerId === user.id).map(({ id, name, color }) => ({ id, name, color }))
+  // Only your own boards: a card's content is stored under the board's owner, so a card cannot
+  // move from your inbox to a board someone else owns (moveCardToBoard refuses it too).
+  const boardOptions: BoardTarget[] = overview.ok
+    ? overview.data.boards
+        .filter((board) => board.ownerId === user.id)
+        .map(({ id, name, color, columns }) => ({
+          id,
+          name,
+          color,
+          columns: columns.map((c) => ({ id: c.id, name: c.name })),
+        }))
     : [];
+  const processing = process === "1" && cards.ok;
 
   // ?card=<id> opens the panel, but only for a card that is in the inbox.
   const cardId = idSchema.safeParse(cardParam);
@@ -52,20 +64,33 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const [openCard, cardActivity] = cardId.success
     ? await Promise.all([
         getCard(db, cardId.data),
-        listActivity(db, { beforeId: null, actor: "all", cardId: cardId.data, limit: CARD_ACTIVITY }),
+        listActivity(db, {
+          viewerId: user.id,
+          beforeId: null,
+          actor: "all",
+          cardId: cardId.data,
+          limit: CARD_ACTIVITY,
+        }),
       ])
     : [null, null];
   // Who may appear next to a comment (only needed with a panel open): for now only you.
   const profile = cardId.success ? await getProfile(db) : null;
   const people = {
     [user.id]: {
-      name: shownName(profile?.ok ? profile.data.displayName : null, user.email),
+      name: shownName(
+        profile?.ok ? profile.data.displayName : null,
+        user.email,
+      ),
       avatarUrl: profile?.ok ? profile.data.avatarUrl : null,
     },
   };
-  const panelCard = openCard?.ok && openCard.data?.boardId === null ? openCard.data : null;
+  const panelCard =
+    openCard?.ok && openCard.data?.boardId === null ? openCard.data : null;
   const at = panelCard ? inbox.findIndex((c) => c.id === panelCard.id) : -1;
-  const neighbours = { previous: at > 0 ? (inbox[at - 1]?.id ?? null) : null, next: at >= 0 ? (inbox[at + 1]?.id ?? null) : null };
+  const neighbours = {
+    previous: at > 0 ? (inbox[at - 1]?.id ?? null) : null,
+    next: at >= 0 ? (inbox[at + 1]?.id ?? null) : null,
+  };
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-8">
@@ -73,28 +98,40 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         icon={Inbox}
         title={t.inbox.title}
         subtitle={t.inbox.subtitle(t.plural.cards(inbox.length))}
+        actions={
+          inbox.length > 0 && !processing ? (
+            <Link
+              href="/inbox?process=1"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-panel transition-[background-color,transform] duration-150 hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.97] motion-reduce:transition-none"
+            >
+              <ListChecks className="size-4" aria-hidden="true" />
+              {t.inbox.processInbox}
+            </Link>
+          ) : undefined
+        }
       />
 
-      {/* ?capture=1 (the phone bar's "+"): the field is ready to type in. */}
-      <QuickCapture autoFocus={capture === "1"} />
-
-      {!cards.ok ? (
-        <p className="text-sm text-destructive">{t.inbox.loadFailed}</p>
-      ) : inbox.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed px-6 py-12 text-center text-muted-foreground">
-          <Inbox className="size-6 opacity-60" aria-hidden="true" />
-          <p className="text-sm font-medium text-foreground">{t.inbox.empty}</p>
-          <p className="max-w-xs text-xs">{t.inbox.emptyHint}</p>
-        </div>
+      {processing ? (
+        <ProcessMode cards={inbox} boards={boardOptions} />
       ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {inbox.map((card) => (
-            <li key={card.id} className="flex flex-col gap-1">
-              <CardTile card={card} tags={NO_TAGS} />
-              <MoveToBoard cardId={card.id} title={card.title} boards={boardOptions} />
-            </li>
-          ))}
-        </ul>
+        <>
+          {/* ?capture=1 (the phone bar's "+"): the field is ready to type in. */}
+          <QuickCapture autoFocus={capture === "1"} />
+
+          {!cards.ok ? (
+            <p className="text-sm text-destructive">{t.inbox.loadFailed}</p>
+          ) : inbox.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed px-6 py-12 text-center text-muted-foreground">
+              <Inbox className="size-6 opacity-60" aria-hidden="true" />
+              <p className="text-sm font-medium text-foreground">
+                {t.inbox.empty}
+              </p>
+              <p className="max-w-xs text-xs">{t.inbox.emptyHint}</p>
+            </div>
+          ) : (
+            <InboxList cards={inbox} boards={boardOptions} />
+          )}
+        </>
       )}
 
       {panelCard && (

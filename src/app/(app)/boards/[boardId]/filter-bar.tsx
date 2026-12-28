@@ -17,7 +17,7 @@ import {
 } from "@/lib/board-filters";
 import { useI18n } from "@/i18n/client";
 import { PRIORITIES } from "@/lib/schemas/cards";
-import { hrefWith } from "@/lib/url-params";
+import { hrefWith, pushQueryOnClick } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import { POPUP } from "@/components/ui/menu-styles";
 
@@ -184,6 +184,7 @@ export function FilterBar({
           <Link
             href={hrefWith(pathname, searchParams, { new: addCardColumnId, card: null })}
             scroll={false}
+            onClick={(event) => pushQueryOnClick(event, { new: addCardColumnId, card: null })}
             data-add-card={addCardColumnId}
             className="ml-auto inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >

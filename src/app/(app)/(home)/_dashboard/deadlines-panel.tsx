@@ -1,37 +1,47 @@
 "use client";
 
-import { CalendarClock, Clock, Inbox, OctagonAlert } from "lucide-react";
+import { CalendarClock, CalendarDays, Clock, Inbox, OctagonAlert } from "lucide-react";
 import Link from "next/link";
 
 import { BlockedBadge, DueDateChip, PriorityPill } from "@/components/card-badges";
 import { useI18n } from "@/i18n/client";
 import { splitDeadlines } from "@/lib/deadlines";
+import { dueState } from "@/lib/due-dates";
 import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
 import type { DueCard } from "@/server/services/cards";
 
-import { Panel, PanelEmpty } from "./panel";
+import { DEADLINES_ID, Panel, PanelEmpty } from "./panel";
 
 /** How many cards each group shows; the rest are a count with a link. */
 const SHOW = 6;
+/** How many "Next up" cards to show when nothing is due soon. */
+const NEXT_UP = 5;
 
 /**
  * Overdue and due-within-2-days cards across all boards and the inbox.
  * "Overdue" is decided here in the browser, with the viewer's own date
- * (the server does not know the viewer's time zone).
+ * (the server does not know the viewer's time zone). When nothing is overdue
+ * or due soon, it shows "Next up": the nearest cards due later (`next`).
  */
-export function DeadlinesPanel({ cards }: { cards: DueCard[] }) {
+export function DeadlinesPanel({ cards, next }: { cards: DueCard[]; next: DueCard[] }) {
   const { t } = useI18n();
   const today = useToday();
   const { overdue, soon } = today ? splitDeadlines(cards, today) : { overdue: [], soon: [] };
+  const later = today ? next.filter((card) => dueState(card.dueDate, today) === "later").slice(0, NEXT_UP) : [];
 
   return (
-    <Panel title={t.dashboard.deadlines} icon={CalendarClock}>
+    <Panel title={t.dashboard.deadlines} icon={CalendarClock} id={DEADLINES_ID}>
       {today === null ? (
         // First render (and on the server): the date is not known yet.
         <p className="py-6 text-center text-sm text-muted-foreground">{t.dashboard.checkingDates}</p>
-      ) : overdue.length === 0 && soon.length === 0 ? (
+      ) : overdue.length === 0 && soon.length === 0 && later.length === 0 ? (
         <PanelEmpty>{t.dashboard.nothingDue}</PanelEmpty>
+      ) : overdue.length === 0 && soon.length === 0 ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-muted-foreground">{t.dashboard.nothingSoonNextUp}</p>
+          <Group title={t.dashboard.nextUp} tone="later" cards={later} />
+        </div>
       ) : (
         <div className="flex flex-col gap-4">
           {overdue.length > 0 && <Group title={t.dashboard.overdue} tone="overdue" cards={overdue} />}
@@ -52,6 +62,11 @@ const TONE = {
     pill: "bg-pal-amber-soft text-pal-amber-text",
     row: "bg-pal-amber-soft/60 hover:bg-pal-amber-soft",
     icon: Clock,
+  },
+  later: {
+    pill: "bg-muted text-muted-foreground",
+    row: "bg-muted/50 hover:bg-muted",
+    icon: CalendarDays,
   },
 } as const;
 

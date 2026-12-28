@@ -6,6 +6,7 @@ import type { ActivityEntry, ActivityStats, ActorFilter } from "@/lib/activity";
 import { friendlyDbError, type Result } from "@/server/errors";
 
 import type { Db } from "./boards";
+import { peopleByIds } from "./members";
 
 /** How many changes one page of the Activity view shows. */
 export const ACTIVITY_PAGE_SIZE = 30;
@@ -21,6 +22,8 @@ const feedRowSchema = z.object({
   last_id: z.number(),
   created_at: z.string(),
   actor: z.enum(["user", "claude"]),
+  // null when the person's account is gone (on delete set null).
+  actor_id: z.string().nullable(),
   row_count: z.number(),
   undone: z.boolean(),
   is_undo: z.boolean(),
@@ -49,6 +52,8 @@ export type ActivityPage = {
 export async function listActivity(
   db: Db,
   options: {
+    /** The signed-in person: their own changes have no name ("you"). */
+    viewerId: string;
     beforeId: number | null;
     actor: ActorFilter;
     limit?: number;
@@ -62,7 +67,10 @@ export async function listActivity(
     // Ask for one extra row: if it comes back, there is an older page.
     p_limit: (options.limit ?? ACTIVITY_PAGE_SIZE) + 1,
     ...(options.beforeId !== null && { p_before_id: options.beforeId }),
-    ...(options.actor !== "all" && { p_actor: options.actor }),
+    // Yours = made by you yourself; Others = by anyone else (Claude for them too).
+    ...(options.actor === "user" && { p_actor: "user" as const, p_who: "me" }),
+    ...(options.actor === "others" && { p_who: "others" }),
+    ...(options.actor === "claude" && { p_actor: "claude" as const }),
     ...(options.cardId !== undefined && { p_card_id: options.cardId }),
   });
   if (error) return { ok: false, error: friendlyDbError(error) };
@@ -82,6 +90,10 @@ export async function listActivity(
   const page = since === null ? all : all.filter((row) => Date.parse(row.created_at) >= since);
   const reachedStart = page.length < all.length;
   const last = page.at(-1);
+  const otherIds = [
+    ...new Set(page.flatMap((row) => (row.actor_id && row.actor_id !== options.viewerId ? [row.actor_id] : []))),
+  ];
+  const people = await peopleByIds(db, otherIds);
   return {
     ok: true,
     data: {
@@ -90,6 +102,10 @@ export async function listActivity(
         lastId: row.last_id,
         createdAt: row.created_at,
         actor: row.actor,
+        person:
+          row.actor_id === options.viewerId
+            ? null
+            : (people.get(row.actor_id ?? "") ?? { name: null, avatarUrl: null }),
         rowCount: row.row_count,
         undone: row.undone,
         isUndo: row.is_undo,

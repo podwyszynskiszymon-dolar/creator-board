@@ -229,6 +229,30 @@ describe("undo between people", () => {
     expect(seen.rows[0]?.actor_id).toBe(editor);
     expect(await count(outsider, "select 1 from public.activity_log where board_id = $1", [board.boardId])).toBe(0);
   });
+
+  it("filters the history by person: yours, others (Claude for them too) and Claude (migration 27)", async () => {
+    const { owner, editor, card } = await sharedBoard();
+    const ownerEdit = await asUserTx(owner, (db) => db.query("update public.cards set title = 'By the owner' where id = $1", [card.id]));
+    const editorEdit = await asUserTx(editor, (db) => db.query("update public.cards set title = 'By the editor' where id = $1", [card.id]));
+    const claudeForEditor = await asUserTx(
+      editor,
+      (db) => db.query("update public.cards set title = 'By Claude for the editor' where id = $1", [card.id]),
+      "claude",
+    );
+    const txs = (args: string) =>
+      asUser(owner, async (db) =>
+        (await db.query<{ tx_id: string }>(`select tx_id from public.activity_feed(${args})`, [card.id])).rows.map((row) => row.tx_id),
+      );
+
+    const yours = await txs("p_card_id => $1, p_actor => 'user', p_who => 'me'");
+    expect(yours).toContain(ownerEdit);
+    expect(yours).not.toContain(editorEdit);
+    expect(yours).not.toContain(claudeForEditor);
+
+    expect(await txs("p_card_id => $1, p_who => 'others'")).toEqual([claudeForEditor, editorEdit]);
+    expect(await txs("p_card_id => $1, p_actor => 'claude'")).toEqual([claudeForEditor]);
+    expect(await txs("p_card_id => $1, p_who => 'nobody'")).toEqual([]);
+  });
 });
 
 describe("assignees", () => {

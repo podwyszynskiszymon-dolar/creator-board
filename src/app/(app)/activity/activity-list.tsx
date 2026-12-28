@@ -83,7 +83,7 @@ function ActivityItem({ entry, local }: { entry: ActivityEntry; local: boolean }
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className={cn("text-sm break-words", entry.undone && "text-muted-foreground line-through")}>{sentence}</p>
           <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-            <ActorBadge actor={entry.actor} />
+            <ActorBadge actor={entry.actor} person={entry.person} />
             <time dateTime={entry.createdAt}>{time}</time>
             {entry.boardName && (
               <>

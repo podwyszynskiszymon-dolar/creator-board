@@ -32,13 +32,13 @@ export function LinkMenu({
       <Menu.Trigger
         aria-label={`${label}: ${current?.label ?? ""}`}
         className={cn(
-          "flex h-10 items-center gap-2 rounded-full bg-card dark:border px-3 text-sm font-medium shadow-panel hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted",
+          "flex h-10 max-w-full min-w-0 items-center gap-2 rounded-full bg-card dark:border px-3 text-sm font-medium shadow-panel hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted",
           className,
         )}
       >
         {icon}
-        {current?.label}
-        <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
+        <span className="truncate">{current?.label}</span>
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={6} align="end" className="z-50 outline-none">

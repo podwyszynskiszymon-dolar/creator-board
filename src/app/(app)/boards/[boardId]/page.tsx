@@ -24,7 +24,7 @@ import { BoardList } from "./board-list";
 import { BoardTimeline } from "./board-timeline";
 import { CardPanel } from "./card-panel";
 import { MemberStack } from "./member-stack";
-import { NewCardPanel } from "./new-card-panel";
+import { NewCardHost } from "./new-card-panel";
 import { OpeningCardPanel } from "./opening-card";
 import { ShareDialog } from "./share-dialog";
 import { ViewSwitch } from "./view-switch";
@@ -39,7 +39,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
     getI18n(),
     createSupabaseServerClient(),
   ]);
-  const { card: cardParam, new: newParam } = query;
+  const { card: cardParam } = query;
 
   // A malformed id in the URL is simply "not found" (no database call needed).
   const id = idSchema.safeParse(boardId);
@@ -71,7 +71,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
     // The card and its latest changes (the panel's Activity tab).
     cardId.success ? getCard(db, cardId.data) : null,
     cardId.success
-      ? listActivity(db, { beforeId: null, actor: "all", cardId: cardId.data, limit: CARD_ACTIVITY })
+      ? listActivity(db, { viewerId: user.id, beforeId: null, actor: "all", cardId: cardId.data, limit: CARD_ACTIVITY })
       : null,
     // Boards the open card can switch to (same owner, and boards you can edit). Only shown to editors.
     cardId.success ? boardsToMoveTo(db, board.ownerId, user.id) : null,
@@ -95,6 +95,16 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
     name,
     color,
   }));
+  // What every card panel of this board needs (the open one and the instant one while loading).
+  const panelProps = {
+    viewerId: user.id,
+    people,
+    columns: columnList,
+    tags: board.tags,
+    board: { id: board.id, name: board.name, icon: board.icon, color: board.color, key: board.key },
+    assignable: boardPeople.map(({ id, name, avatarUrl }) => ({ id, name, avatarUrl })),
+    readOnly: !canEdit,
+  };
 
   // ?view=list / table / timeline; anything else is the Board.
   const view = parseBoardView(query.view);
@@ -112,14 +122,6 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
     next: at >= 0 ? (order[at + 1] ?? null) : null,
   };
 
-  // ?new=<columnId> opens the new-card panel, but only for a column of this board.
-  // ?new=first (the phone bar's "+") means the first column.
-  const newColumnId = typeof newParam === "string" ? newParam : null;
-  const newCardColumn = panelCard
-    ? null
-    : newColumnId === "first"
-      ? board.columns[0]
-      : board.columns.find((column) => column.id === newColumnId);
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-5 p-4 md:p-8">
@@ -147,7 +149,8 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
                   className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-sm font-medium shadow-panel transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring dark:border"
                 >
                   <Settings2 className="size-4" aria-hidden="true" />
-                  {t.board.settings}
+                  {/* Tablets: icon only, so the header actions fit beside the title. */}
+                  <span className="md:max-lg:sr-only">{t.board.settings}</span>
                 </Link>
               )}
             </>
@@ -187,43 +190,21 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
       </BoardProvider>
 
       {/* Shown the moment a card is clicked, until its details arrive. */}
-      <OpeningCardPanel />
+      <OpeningCardPanel panel={panelProps} boardId={board.id} />
 
       {panelCard && (
         <CardPanel
+          {...panelProps}
           key={panelCard.id}
           activity={cardActivity?.ok ? cardActivity.data.entries : []}
-          viewerId={user.id}
-          people={people}
           card={panelCard}
-          columns={board.columns.map(({ id, name, color }) => ({ id, name, color }))}
-          tags={board.tags}
           boards={canEdit && moveTargets?.ok ? moveTargets.data : []}
-          board={{
-            id: board.id,
-            name: board.name,
-            icon: board.icon,
-            color: board.color,
-            key: board.key,
-          }}
           neighbours={neighbours}
-          assignable={boardPeople.map(({ id, name, avatarUrl }) => ({
-            id,
-            name,
-            avatarUrl,
-          }))}
-          readOnly={!canEdit}
         />
       )}
 
-      {canEdit && newCardColumn && (
-        <NewCardPanel
-          key={newCardColumn.id}
-          boardId={board.id}
-          columnId={newCardColumn.id}
-          columns={board.columns.map(({ id, name }) => ({ id, name }))}
-        />
-      )}
+      {/* ?new=<columnId>: opened in the browser at once (new-card-panel.tsx). */}
+      <NewCardHost boardId={board.id} columns={board.columns.map(({ id, name }) => ({ id, name }))} canEdit={canEdit} />
       </OpeningCardProvider>
     </main>
   );

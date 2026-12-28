@@ -74,7 +74,7 @@ export function RecentActivityPanel({
                     {sentence}
                   </span>
                   <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-                    <ActorBadge actor={entry.actor} />
+                    <ActorBadge actor={entry.actor} person={entry.person} />
                     <span>
                       {day} · <time dateTime={entry.createdAt}>{time}</time>
                       {entry.boardName && ` · ${entry.boardName}`}

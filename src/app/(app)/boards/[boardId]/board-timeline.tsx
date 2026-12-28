@@ -18,7 +18,7 @@ import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
 
-import { useBoard } from "./board-context";
+import { useBoard, useOpenCardFast } from "./board-context";
 import type { TagInfo } from "./card-tile";
 import type { Column } from "./column-view";
 import { FilterBar } from "./filter-bar";
@@ -282,12 +282,15 @@ function TimelineCard({
   accent: PaletteColor | null;
 }) {
   const { t } = useI18n();
+  // Shows the card's panel at once while its details load (opening-card.tsx).
+  const openFast = useOpenCardFast();
   // The wrapper carries data-card-id, so the panel can give focus back to this link when it closes.
   return (
     <div data-card-id={card.id} className={cn(done && DONE_FADE)}>
       <Link
         href={href}
         scroll={false}
+        onClick={(event) => openFast(event, card)}
         title={card.title}
         className={cn(
           "flex min-h-10 flex-col justify-center gap-0.5 rounded-xl bg-card px-2.5 py-1.5 text-xs shadow-panel transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring dark:border",

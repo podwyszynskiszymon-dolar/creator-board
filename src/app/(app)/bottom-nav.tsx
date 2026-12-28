@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { ActivePill } from "@/components/ui/active-pill";
 import { useI18n } from "@/i18n/client";
+import { pushQueryOnClick } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 
 /**
@@ -60,6 +61,8 @@ export function BottomNav({
       <Link
         href={addHref}
         scroll={false}
+        // On a board the new-card panel opens at once (only the address changes).
+        onClick={onBoard ? (event) => pushQueryOnClick(event, { new: "first", card: null }) : undefined}
         aria-label={onBoard ? t.nav.addCard : t.nav.captureIdea}
         className="pointer-events-auto flex size-14 shrink-0 items-center justify-center rounded-full bg-ink text-ink-foreground shadow-lift transition-[scale] duration-150 ease-(--ease-out) active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
       >

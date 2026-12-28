@@ -13,6 +13,7 @@ import { useToast } from "@/components/toast";
 import { Logo as AppLogo } from "@/components/logo";
 import { RunningTimerBar } from "@/components/timer";
 import { Avatar } from "@/components/ui/avatar";
+import { VersionLabel } from "@/components/version-label";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { POPUP } from "@/components/ui/menu-styles";
@@ -41,13 +42,15 @@ type SidebarProps = {
   boards: SidebarBoard[];
   inboxCount: number;
   user: SidebarUser;
+  /** Version and build, read on the server (src/server/version.ts). */
+  version: { version: string; build: string };
 };
 
 /**
  * The app's left-hand navigation. On wide screens it is always visible; on
  * phones it is a drawer, opened from the bottom bar (bottom-nav.tsx).
  */
-export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
+export function Sidebar({ boards, inboxCount, user, version }: SidebarProps) {
   const pathname = usePathname();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -125,6 +128,7 @@ export function Sidebar({ boards, inboxCount, user }: SidebarProps) {
         <div className="mt-3 flex flex-col gap-3 border-t pt-3">
           <RunningTimerBar onNavigate={() => setOpen(false)} />
           <UserMenu user={user} onNavigate={() => setOpen(false)} />
+          <VersionLabel {...version} className="px-3" />
         </div>
       </div>
     </nav>

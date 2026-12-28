@@ -1,6 +1,9 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { createContext, useContext, useState, type MouseEvent, type ReactNode } from "react";
+
+import type { CardSummary } from "@/server/services/cards";
 
 /** A person on the board, as tiles and panels show them. */
 export type BoardPerson = { id: string; name: string; avatarUrl: string | null };
@@ -29,9 +32,10 @@ export function useBoard(): BoardContextValue {
 
 /**
  * The card that was just clicked and is still loading (see opening-card.tsx), so its
- * panel can appear at once. null when nothing is loading.
+ * panel can appear at once with what the board already knows about it. null when
+ * nothing is loading.
  */
-type Opening = { id: string; title: string } | null;
+type Opening = { card: CardSummary } | null;
 
 const OpeningContext = createContext<{ opening: Opening; setOpening: (value: Opening) => void }>({
   opening: null,
@@ -45,4 +49,20 @@ export function OpeningCardProvider({ children }: { children: ReactNode }) {
 
 export function useOpeningCard() {
   return useContext(OpeningContext);
+}
+
+/**
+ * For every link that opens a card (tiles, list and table rows, timeline chips):
+ * call it in the link's onClick. The link still navigates as usual; this only
+ * shows the card's panel at once while its details load. Clicks that open a new
+ * tab or window (Ctrl / Cmd / Shift / Alt, other buttons) and the card that is
+ * already open are left alone.
+ */
+export function useOpenCardFast() {
+  const { setOpening } = useOpeningCard();
+  const searchParams = useSearchParams();
+  return (event: MouseEvent, card: CardSummary) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (searchParams.get("card") !== card.id) setOpening({ card });
+  };
 }

@@ -9,9 +9,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
 import { createSupabaseServerClient } from "@/server/db/server-client";
-import { listArchived } from "@/server/services/archive";
+import { listArchived, myArchived } from "@/server/services/archive";
 
 import { ArchiveRow } from "./archive-row";
+import { DeleteAllButton } from "./delete-all-button";
 
 /** The browser tab title, in the app's language. */
 export async function generateMetadata() {
@@ -38,12 +39,14 @@ function archiveHref(tab: Tab, q: string): string {
  * (only possible from here).
  */
 export default async function ArchivePage({ searchParams }: PageProps<"/archive">) {
-  await requireUser();
+  const user = await requireUser();
   const { t, locale } = await getI18n();
   const params = await searchParams;
   const q = parseQuery(params.q);
   const db = await createSupabaseServerClient();
-  const result = await listArchived(db, q);
+  // What Delete all would remove: only what this person owns, whatever the search shows.
+  const [result, mine] = await Promise.all([listArchived(db, q), myArchived(db, user.id)]);
+  const mineCount = mine.ok ? { boards: mine.data.boardIds.length, cards: mine.data.cardIds.length } : null;
 
   // With no tab chosen, open the one that has something in it (boards first).
   const tab: Tab =
@@ -65,10 +68,10 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
         <p className="text-sm text-destructive">{t.archive.loadFailed}</p>
       ) : (
         <>
-          <div className="flex flex-col gap-3 md:flex-row md:items-end">
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
             <LinkTabs
               label={t.archive.title}
-              className="md:flex-1"
+              className="md:min-w-64 md:flex-1"
               tabs={[
                 {
                   href: archiveHref("boards", q),
@@ -87,7 +90,7 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
               ]}
             />
             {/* A plain GET form: works without JavaScript, and the search lives in the URL. */}
-            <form role="search" action="/archive" className="relative md:w-72">
+            <form role="search" action="/archive" className="relative md:w-56 lg:w-72">
               <input type="hidden" name="tab" value={tab} />
               <Search
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -103,6 +106,9 @@ export default async function ArchivePage({ searchParams }: PageProps<"/archive"
                 className="h-10 w-full rounded-full bg-card dark:border pr-3 pl-9 text-sm shadow-panel outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
               />
             </form>
+            {mineCount && mineCount.boards + mineCount.cards > 0 && (
+              <DeleteAllButton boards={mineCount.boards} cards={mineCount.cards} />
+            )}
           </div>
 
           {tab === "boards" ? (

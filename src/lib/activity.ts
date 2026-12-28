@@ -10,12 +10,17 @@
 import { describeStatsPl, summarizePl } from "@/i18n/activity-pl";
 import { INTL_LOCALE, plural as plPlural, type Locale } from "@/i18n/locales";
 
-export const ACTOR_FILTERS = ["all", "user", "claude"] as const;
+/**
+ * Who made the changes: everyone, you yourself ("user", kept for old links),
+ * anyone else on your shared boards (Claude working for them included), or
+ * Claude for anyone.
+ */
+export const ACTOR_FILTERS = ["all", "user", "others", "claude"] as const;
 export type ActorFilter = (typeof ACTOR_FILTERS)[number];
 
-/** ?who=user / ?who=claude; anything else means everyone. */
+/** ?who=user / ?who=others / ?who=claude; anything else means everyone. */
 export function parseActorFilter(value: unknown): ActorFilter {
-  return value === "user" || value === "claude" ? value : "all";
+  return value === "user" || value === "others" || value === "claude" ? value : "all";
 }
 
 /** How far back the Activity page looks. The log itself keeps 30 days. */
@@ -71,11 +76,20 @@ export function changeKind(entry: Pick<ActivityEntry, "entityType" | "action" | 
 export type Snapshot = Record<string, unknown> | null;
 
 /** One change on the Activity page. */
+/** Someone else who changed something on a shared board, as the Activity views show them. */
+export type ActivityPerson = { name: string | null; avatarUrl: string | null };
+
 export type ActivityEntry = {
   txId: string;
   lastId: number;
   createdAt: string;
   actor: "user" | "claude";
+  /**
+   * The person who made the change (or for whom Claude made it). null = the
+   * viewer themself; a name of null = someone whose name is not known (no
+   * display name, or the account is gone).
+   */
+  person: ActivityPerson | null;
   rowCount: number;
   undone: boolean;
   isUndo: boolean;

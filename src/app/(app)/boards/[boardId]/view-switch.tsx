@@ -43,13 +43,14 @@ export function ViewSwitch() {
               href={href(target)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative isolate flex h-10 items-center gap-2 rounded-full px-4 text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-9",
+                // Small phones: the views you are not on show only their icon, so all four fit.
+                "relative isolate flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-3 text-sm sm:px-4 text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-9",
                 active && "font-medium text-ink-foreground hover:text-ink-foreground",
               )}
             >
               {active && <ActivePill name="view-pill" />}
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
+              <Icon className="size-4 shrink-0" aria-hidden="true" />
+              <span className={active ? undefined : "max-sm:sr-only"}>{label}</span>
             </Link>
           );
         })}

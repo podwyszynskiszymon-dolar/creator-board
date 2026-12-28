@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getI18n } from "@/i18n/server";
 import { copyTitle } from "@/lib/card-copy";
 import { idSchema } from "@/lib/schemas/boards";
+import { cardIdsSchema } from "@/lib/schemas/cards";
 import {
   addChecklistItemSchema,
   addLinkSchema,
@@ -127,16 +128,58 @@ export async function moveCardAction(
 export async function moveCardToBoardAction(
   id: string,
   boardId: string,
+  columnId?: string,
 ): Promise<QuickActionResult & { columnName?: string }> {
   await requireUser();
   const card = idSchema.safeParse(id);
   const board = idSchema.safeParse(boardId);
-  if (!card.success || !board.success) return { error: "Invalid request." };
+  const column = idSchema.optional().safeParse(columnId);
+  if (!card.success || !board.success || !column.success) return { error: "Invalid request." };
   const db = await createSupabaseServerClient();
-  const result = await moveCardToBoard(db, card.data, board.data);
+  const result = await moveCardToBoard(db, card.data, board.data, column.data);
   if (!result.ok) return { error: result.error };
   refresh();
   return { error: null, undoTx: await lastChangeOf(db, card.data), columnName: result.data.columnName };
+}
+
+/** What a "many cards at once" action did: how many cards it changed, and how many it could not. */
+export type ManyCardsResult = { error: string | null; done: number; failed: number };
+
+/**
+ * Runs one card change for each selected card, one after another (so moved
+ * cards keep their order at the bottom of the column). Every card goes through
+ * the same service and database rules as a single change; a card that fails is
+ * counted and the rest still go. Each change is logged on its own (Activity
+ * can undo them one by one), so the toast offers no single Undo.
+ */
+async function forEachCard(
+  ids: unknown,
+  change: (db: Awaited<ReturnType<typeof createSupabaseServerClient>>, id: string) => Promise<{ ok: boolean }>,
+): Promise<ManyCardsResult> {
+  await requireUser();
+  const parsed = cardIdsSchema.safeParse(ids);
+  if (!parsed.success) return { error: firstIssue(parsed.error), done: 0, failed: 0 };
+  const db = await createSupabaseServerClient();
+  let done = 0;
+  for (const id of parsed.data) {
+    if ((await change(db, id)).ok) done += 1;
+  }
+  refresh();
+  const failed = parsed.data.length - done;
+  return { error: done === 0 ? "Those cards could not be changed. Try again." : null, done, failed };
+}
+
+/** Inbox "select many" → Move: the cards go to the bottom of the chosen column. */
+export async function moveCardsToBoardAction(ids: string[], boardId: string, columnId: string): Promise<ManyCardsResult> {
+  const board = idSchema.safeParse(boardId);
+  const column = idSchema.safeParse(columnId);
+  if (!board.success || !column.success) return { error: "Invalid request.", done: 0, failed: 0 };
+  return forEachCard(ids, (db, id) => moveCardToBoard(db, id, board.data, column.data));
+}
+
+/** Inbox "select many" → Archive. */
+export async function archiveCardsAction(ids: string[]): Promise<ManyCardsResult> {
+  return forEachCard(ids, (db, id) => archiveCard(db, id));
 }
 
 export async function archiveCardAction(id: string): Promise<QuickActionResult> {

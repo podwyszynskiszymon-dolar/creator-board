@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 
 const SIZE = {
+  xs: "size-5 text-[0.625rem]",
   sm: "size-7 text-xs",
   md: "size-9 text-sm",
   lg: "size-12 text-base",
