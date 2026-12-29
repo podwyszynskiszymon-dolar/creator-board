@@ -32,9 +32,12 @@ async function readAll<T>(
 const CARD_FIELDS =
   "id, board_id, column_id, title, description, priority, due_date, estimate_minutes, blocked_reason, position, archived_at, created_at, updated_at, card_tags!card_tags_card_id_board_id_fkey(tag_id), checklist_items(text, done, position), card_links(url, label, position), card_attachments(path, size_bytes, width, height, created_at, position), time_entries(source, started_at, ended_at, note)";
 
-export async function exportUserData(db: Db, email: string | null): Promise<Result<ReturnType<typeof buildExport>>> {
+export async function exportUserData(
+  db: Db,
+  user: { id: string; email: string | null },
+): Promise<Result<ReturnType<typeof buildExport>>> {
   const [profile, boards] = await Promise.all([
-    db.from("profiles").select("theme_mode, accent_color").maybeSingle(),
+    db.from("profiles").select("theme_mode, accent_color").eq("id", user.id).maybeSingle(),
     db
       .from("boards")
       .select("id, name, color, icon, position, archived_at, created_at, board_columns(id, name, color, position), tags(id, name, color)")
@@ -74,7 +77,7 @@ export async function exportUserData(db: Db, email: string | null): Promise<Resu
   return {
     ok: true,
     data: buildExport({
-      email,
+      email: user.email,
       profile: profile.data,
       boards: boards.data,
       cards,

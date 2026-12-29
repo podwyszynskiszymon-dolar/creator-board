@@ -97,7 +97,7 @@ async function namesFor(
 ): Promise<Result<{ nameOf: (id: string | null) => string; people: { name: string; role: BoardRole }[] }>> {
   if (!board) {
     // An inbox card: only the person themselves can be on it.
-    const profile = await getProfile(db);
+    const profile = await getProfile(db, viewer.id);
     const me = shownName(profile.ok ? profile.data.displayName : null, viewer.email);
     return { ok: true, data: { nameOf: (id) => (id === viewer.id ? me : id ? "Someone" : "Deleted user"), people: [] } };
   }

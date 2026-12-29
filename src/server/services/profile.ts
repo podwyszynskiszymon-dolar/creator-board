@@ -14,9 +14,9 @@ const AVATAR_LINK_SECONDS = 60 * 60;
 /** What the sidebar and Settings show about the signed-in person. */
 export type Profile = { displayName: string | null; avatarUrl: string | null; avatarPath: string | null };
 
-/** The signed-in person's name and photo (row-level security returns only their profile). */
-export async function getProfile(db: Db): Promise<Result<Profile>> {
-  const { data, error } = await db.from("profiles").select("display_name, avatar_path").maybeSingle();
+/** The signed-in person's name and photo. The id is needed: people you share a board with are readable too. */
+export async function getProfile(db: Db, userId: string): Promise<Result<Profile>> {
+  const { data, error } = await db.from("profiles").select("display_name, avatar_path").eq("id", userId).maybeSingle();
   if (error) return { ok: false, error: friendlyDbError(error) };
   if (!data) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
   let avatarUrl: string | null = null;
@@ -54,7 +54,7 @@ export async function finishAvatarUpload(db: Db, userId: string, path: string): 
     return { ok: false, error: "The upload did not finish. Try again." };
   }
 
-  const current = await getProfile(db);
+  const current = await getProfile(db, userId);
   // The database also checks the path is in the person's own folder (profiles_avatar_path_owner).
   const { error } = await db.from("profiles").update({ avatar_path: path }).eq("id", userId);
   if (error) {
@@ -69,7 +69,7 @@ export async function finishAvatarUpload(db: Db, userId: string, path: string): 
 
 /** Removes the profile photo (the letter shows again). */
 export async function removeAvatar(db: Db, userId: string): Promise<Result<null>> {
-  const current = await getProfile(db);
+  const current = await getProfile(db, userId);
   if (!current.ok) return current;
   const { error } = await db.from("profiles").update({ avatar_path: null }).eq("id", userId);
   if (error) return { ok: false, error: friendlyDbError(error) };
@@ -77,9 +77,9 @@ export async function removeAvatar(db: Db, userId: string): Promise<Result<null>
   return { ok: true, data: null };
 }
 
-/** The signed-in user's appearance settings (row-level security returns only their profile). */
-export async function getTheme(db: Db): Promise<Result<Theme>> {
-  const { data, error } = await db.from("profiles").select("theme_mode, accent_color").maybeSingle();
+/** The signed-in user's appearance settings (by id, like getProfile). */
+export async function getTheme(db: Db, userId: string): Promise<Result<Theme>> {
+  const { data, error } = await db.from("profiles").select("theme_mode, accent_color").eq("id", userId).maybeSingle();
   if (error) return { ok: false, error: friendlyDbError(error) };
   if (!data) return { ok: false, error: friendlyDbError({ message: "CB_NOT_FOUND" }) };
   return { ok: true, data: themeFromProfile(data.theme_mode, data.accent_color) };

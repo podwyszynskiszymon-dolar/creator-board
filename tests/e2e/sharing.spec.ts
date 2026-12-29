@@ -52,4 +52,13 @@ test("invite a viewer, who joins from the Dashboard and sees the board read-only
   await owner.reload();
   await owner.getByRole("button", { name: "Share" }).click();
   await expect(owner.getByRole("dialog").getByText("Can view")).toBeVisible();
+
+  // Sharing makes the friend's profile readable too: the owner must still see their own name and
+  // be able to download their data.
+  await owner.goto("/settings/account");
+  await owner.getByLabel("Full name").fill("Olive Owner");
+  await owner.getByRole("button", { name: "Save name" }).click();
+  await expect(owner.getByRole("complementary").getByText("Olive Owner")).toBeVisible();
+  const download = await owner.request.get("/settings/data/export");
+  expect(download.status()).toBe(200);
 });

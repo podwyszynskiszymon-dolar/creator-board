@@ -22,7 +22,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const [boards, inbox, profile, timer] = await Promise.all([
     listBoards(db, user.id),
     db.from("cards").select("id", { count: "exact", head: true }).is("board_id", null).is("archived_at", null),
-    getProfile(db),
+    getProfile(db, user.id),
     runningTimer(db, user.id),
   ]);
   const displayName = profile.ok ? profile.data.displayName : null;

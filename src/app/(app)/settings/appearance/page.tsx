@@ -16,9 +16,9 @@ export async function generateMetadata() {
 }
 
 export default async function AppearancePage() {
-  await requireUser();
+  const user = await requireUser();
   const db = await createSupabaseServerClient();
-  const [theme, language, { t, msg }] = await Promise.all([getTheme(db), getLanguageChoice(), getI18n()]);
+  const [theme, language, { t, msg }] = await Promise.all([getTheme(db, user.id), getLanguageChoice(), getI18n()]);
 
   return (
     <SettingsCard icon={Palette} title={t.settings.appearance} description={t.settings.appearanceText} className="max-w-3xl">

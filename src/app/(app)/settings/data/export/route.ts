@@ -11,7 +11,7 @@ import { exportUserData } from "@/server/services/export";
 export async function GET() {
   const user = await requireUser();
   const db = await createSupabaseServerClient();
-  const result = await exportUserData(db, user.email);
+  const result = await exportUserData(db, user);
 
   if (!result.ok) {
     // Ids and outcome only, never content or the email (privacy rule).

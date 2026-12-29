@@ -35,12 +35,12 @@ export async function login(_previous: FormState, formData: FormData): Promise<F
   const remember = formData.get("remember") === "on";
 
   const supabase = await createSupabaseServerClient({ remember });
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: error.status === 429 ? TOO_MANY : WRONG_LOGIN };
   await setRememberCookie(remember);
 
   // Bring this device's colors in line with the saved appearance settings.
-  const theme = await getTheme(supabase);
+  const theme = await getTheme(supabase, data.user.id);
   if (theme.ok) await setThemeCookie(theme.data);
 
   // If two-factor is on, requireUser() on the next page sends the user to

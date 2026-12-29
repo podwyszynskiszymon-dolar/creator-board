@@ -75,7 +75,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
       ])
     : [null, null];
   // Who may appear next to a comment (only needed with a panel open): for now only you.
-  const profile = cardId.success ? await getProfile(db) : null;
+  const profile = cardId.success ? await getProfile(db, user.id) : null;
   const people = {
     [user.id]: {
       name: shownName(

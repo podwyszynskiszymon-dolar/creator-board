@@ -25,7 +25,7 @@ export default async function AccountSettingsPage() {
   const supabase = await createSupabaseServerClient();
   const [factors, profile, usage] = await Promise.all([
     supabase.auth.mfa.listFactors(),
-    getProfile(supabase),
+    getProfile(supabase, user.id),
     getUsage(supabase, user.id),
   ]);
   const twoFactorOn = (factors.data?.totp.length ?? 0) > 0;
