@@ -117,7 +117,7 @@ const LABEL = "text-xs font-medium text-muted-foreground";
  * text (field-sizing-content). The text size is added where it is used.
  */
 export const TITLE_FIELD =
-  "field-sizing-content -mx-3 w-[calc(100%+1.5rem)] resize-none overflow-hidden rounded-xl border border-transparent bg-transparent px-3 py-2 leading-tight font-bold tracking-[-0.03em] outline-none transition-colors duration-150 placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:bg-card motion-reduce:transition-none";
+  "field-sizing-content -mx-3 w-[calc(100%+1.5rem)] resize-none overflow-hidden rounded-xl border border-transparent bg-transparent px-3 py-2 leading-tight font-bold tracking-[-0.03em] outline-none transition-colors duration-150 placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:bg-background motion-reduce:transition-none";
 /** The browser's own date field (phones show their date picker), drawn like the Input next to it. */
 export const DATE_INPUT =
   "h-10 w-full min-w-0 rounded-input border border-border-input bg-muted px-3.5 text-sm outline-offset-2 outline-primary-text transition-colors hover:border-border-input-hover focus-visible:outline-2 motion-reduce:transition-none md:h-9";
@@ -856,7 +856,7 @@ export function PanelShell({
         <Dialog.Popup
           finalFocus={() => firstVisible(returnFocusTo) ?? true}
           className={cn(
-            "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-xl outline-none transition-[translate,opacity] duration-(--duration-slow) ease-(--ease-spring) will-change-transform data-ending-style:translate-x-full data-ending-style:duration-(--duration-base) data-ending-style:ease-(--ease-in) data-starting-style:translate-x-full motion-reduce:transition-none motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0 dark:sm:border-l",
+            "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-card shadow-xl outline-none transition-[translate,opacity] duration-(--duration-slow) ease-(--ease-spring) will-change-transform data-ending-style:translate-x-full data-ending-style:duration-(--duration-base) data-ending-style:ease-(--ease-in) data-starting-style:translate-x-full motion-reduce:transition-none motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0 dark:sm:border-l",
             wide ? "sm:max-w-3xl md:inset-y-3 md:right-3 md:overflow-hidden md:rounded-3xl lg:max-w-6xl" : "sm:max-w-lg",
             instant && "data-starting-style:translate-x-0",
           )}

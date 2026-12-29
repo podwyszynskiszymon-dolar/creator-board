@@ -82,9 +82,9 @@ export function OverviewPanel({
 
   return (
     <Panel title={t.dashboard.overview} className={className}>
-      <div className="grid gap-6 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
+      <div className="grid gap-6 @md:grid-cols-[auto_minmax(0,1fr)] @md:items-center">
         {/* Done vs open */}
-        <figure className="flex items-center gap-5 @xl:flex-col @xl:gap-3">
+        <figure className="flex items-center gap-5 @md:flex-col @md:gap-3">
           <div className="relative grid size-32 shrink-0 place-items-center">
             <div className="absolute inset-0">
               <DoneRing done={done} open={open} />
@@ -94,7 +94,7 @@ export function OverviewPanel({
               <span className="mt-1 text-xs text-muted-foreground">{t.dashboard.doneLabel}</span>
             </span>
           </div>
-          <figcaption className="flex flex-col gap-1.5 text-sm @xl:flex-row @xl:gap-3">
+          <figcaption className="flex flex-col gap-1.5 text-sm">
             <span className="sr-only">{t.dashboard.doneVsOpen}</span>
             <Legend tone="bg-pal-green" label={t.dashboard.doneLabel} value={done} />
             <Legend tone="bg-pal-amber" label={t.dashboard.openLabel} value={open} />
@@ -139,7 +139,7 @@ function BlockedStat({ cards, total }: { cards: BlockedCard[]; total: number }) 
   const { t } = useI18n();
   if (total === 0) {
     return (
-      <p className="flex items-center gap-2 border-t pt-4 text-sm text-muted-foreground">
+      <p className="mt-auto flex items-center gap-2 border-t pt-4 text-sm text-muted-foreground">
         <AlertTriangle className="size-4" aria-hidden="true" />
         {t.dashboard.nothingBlocked}
       </p>
@@ -147,7 +147,7 @@ function BlockedStat({ cards, total }: { cards: BlockedCard[]; total: number }) 
   }
   const more = total - cards.length;
   return (
-    <div className="border-t pt-4">
+    <div className="mt-auto border-t pt-4">
       <Popover.Root>
         <Popover.Trigger className="flex -ml-2 min-h-10 items-center gap-2 rounded-item px-2 text-sm font-medium text-pal-red-text transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
           <AlertTriangle className="size-4" aria-hidden="true" />

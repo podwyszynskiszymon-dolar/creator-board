@@ -23,8 +23,7 @@ import { Panel, PanelEmpty } from "./panel";
 
 /**
  * The latest changes by anyone (you or Claude), in the same words as the
- * Activity page (Undo lives there), one line each (the full sentence shows on
- * hover). The footer is Claude's week; with no Claude changes this week, a
+ * Activity page (Undo lives there), one line each, side by side on wide screens (the full sentence shows on hover). The footer is Claude's week; with no Claude changes this week, a
  * short hint on how to connect Claude instead.
  */
 export function RecentActivityPanel({
@@ -53,7 +52,7 @@ export function RecentActivityPanel({
       {latest.length === 0 ? (
         <PanelEmpty>{t.dashboard.noChanges}</PanelEmpty>
       ) : (
-        <ul className="flex flex-col">
+        <ul className="grid grid-cols-1 gap-x-6 @3xl:grid-cols-3">
           {latest.map((entry) => {
             const time = new Date(entry.createdAt).toLocaleTimeString(INTL_LOCALE[locale], {
               hour: "2-digit",

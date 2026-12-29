@@ -1,14 +1,14 @@
 /**
- * Four large petals (the app's corner shape) as a quiet pattern on crimson
- * areas: the signed-out pages and the dashboard's top (`wide`: petals on the right). Decoration only. It fills its box and crops
- * itself ("slice").
+ * Four large petals (the app's corner shape) as a quiet pattern on the crimson
+ * side of the signed-out pages. Decoration only. It fills its box and crops itself
+ * ("slice").
  */
 const PETAL = "M46 0H96a4 4 0 0 1 4 4V54a46 46 0 0 1-46 46H4a4 4 0 0 1-4-4V46A46 46 0 0 1 46 0Z";
 
-export function Petals({ wide = false }: { wide?: boolean }) {
+export function Petals() {
   return (
     <svg
-      viewBox={wide ? "-400 8 612 75" : "0 0 212 212"}
+      viewBox="0 0 212 212"
       preserveAspectRatio="xMaxYMid slice"
       fill="currentColor"
       aria-hidden="true"

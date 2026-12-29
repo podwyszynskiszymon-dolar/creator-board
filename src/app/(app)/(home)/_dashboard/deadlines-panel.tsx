@@ -55,7 +55,7 @@ export function DeadlinesPanel({ cards, next }: { cards: DueCard[]; next: DueCar
 const TONE = {
   overdue: {
     title: "text-pal-red-text",
-    row: "bg-pal-red-soft/60 hover:bg-pal-red-soft",
+    row: "bg-muted/60 hover:bg-muted",
     icon: OctagonAlert,
   },
   soon: {

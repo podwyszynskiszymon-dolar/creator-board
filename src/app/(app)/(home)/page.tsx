@@ -1,8 +1,8 @@
-﻿import { ArrowRight } from "lucide-react";
+﻿import { ArrowRight, Home } from "lucide-react";
 import Link from "next/link";
 
-import { Petals } from "@/components/petals";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { doneVsOpen, DUE_WEEK_DAYS } from "@/lib/dashboard-charts";
 import { DEADLINE_FETCH_DAYS } from "@/lib/deadlines";
 import { MCP_SERVER_URL } from "@/mcp/urls";
@@ -40,8 +40,8 @@ const NEXT_FETCH = 10;
 /**
  * The dashboard: the page after login. Everything comes from the same services
  * as the rest of the app (row-level security applies). From the top: capture an
- * idea, the boards as tinted tiles, then deadlines beside the overview and the
- * latest changes; on phones everything stands in one column.
+ * idea, the boards as tiles, deadlines and overview as two equal halves, then the
+ * latest changes across the full width; on phones everything stands in one column.
  */
 export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const user = await requireUser();
@@ -72,28 +72,24 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
           <AlertDescription>{t.dashboard.passwordSaved}</AlertDescription>
         </Alert>
       )}
-      {/* A slim crimson band: the title with today's date, and one field to capture an idea. */}
-      <header className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl bg-primary p-5 text-primary-foreground md:px-7 md:py-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
-        <Petals wide />
-        <div>
-          <h1 className="text-3xl leading-tight font-bold tracking-[-0.04em] md:text-4xl">{t.dashboard.title}</h1>
-          <TodayLine />
-        </div>
-        <section aria-label={t.dashboard.quickCapture} className="flex w-full flex-col items-start gap-1 lg:max-w-lg">
+      {/* The title with today's date, and one field to capture an idea. */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+        <PageHeader icon={Home} title={t.dashboard.title} subtitle={<TodayLine />} className="lg:flex-1" />
+        <section aria-label={t.dashboard.quickCapture} className="flex w-full flex-col items-start gap-1 lg:max-w-md">
           <div className="w-full">
-            <QuickCapture placeholder={t.dashboard.newIdea} slim />
+            <QuickCapture placeholder={t.dashboard.newIdea} />
           </div>
           {overview.ok && (
             <Link
               href="/inbox"
-              className="-ml-2 flex min-h-10 items-center gap-1 rounded-item px-2 text-xs font-medium text-white/85 hover:text-white focus-visible:outline-2 focus-visible:outline-white md:min-h-7"
+              className="-ml-2 flex min-h-10 items-center gap-1 rounded-item px-2 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:min-h-7"
             >
               {t.dashboard.inboxLink(overview.data.inboxCount)}
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           )}
         </section>
-      </header>
+      </div>
 
       {invitations.ok && invitations.data.length > 0 && <InvitationsPanel invitations={invitations.data} />}
 
@@ -104,23 +100,22 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
       ) : (
         <>
           <BoardsPanel boards={overview.data.boards} />
-          {/* Two columns only from 1280px: next to the navigation, narrower screens leave too little room. */}
-          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          {/* Two equal halves only from 1280px: next to the navigation, narrower screens leave too little room. */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <DeadlinesPanel cards={due.data} next={next.ok ? next.data : []} />
-            <div className="flex min-w-0 flex-col gap-4">
-              <OverviewPanel
-                {...doneVsOpen(overview.data.boards)}
-                dueDates={dueDates.ok ? dueDates.data : []}
-                blocked={blocked.ok ? blocked.data : null}
+            <OverviewPanel
+              {...doneVsOpen(overview.data.boards)}
+              dueDates={dueDates.ok ? dueDates.data : []}
+              blocked={blocked.ok ? blocked.data : null}
+            />
+            {week.ok && latest.ok && (
+              <RecentActivityPanel
+                latest={latest.data.entries}
+                claudeWeek={week.data.claude}
+                connectorUrl={MCP_SERVER_URL.href}
+                className="xl:col-span-2"
               />
-              {week.ok && latest.ok && (
-                <RecentActivityPanel
-                  latest={latest.data.entries}
-                  claudeWeek={week.data.claude}
-                  connectorUrl={MCP_SERVER_URL.href}
-                />
-              )}
-            </div>
+            )}
           </div>
         </>
       )}

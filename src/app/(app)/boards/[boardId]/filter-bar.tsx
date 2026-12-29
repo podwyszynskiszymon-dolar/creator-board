@@ -110,7 +110,7 @@ export function FilterBar({
             onKeyDown={(e) => e.key === "Enter" && search(e.currentTarget.value, 0)}
             placeholder={t.board.searchPlaceholder}
             aria-label={t.board.searchLabel}
-            className="pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
+            className="pr-9 bg-card pl-9 [&::-webkit-search-cancel-button]:hidden"
           />
           {searching ? (
             <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label={t.board.searching} />
@@ -221,7 +221,7 @@ const chip = (on: boolean) =>
   buttonClass({
     variant: "ghost",
     className: cn(
-      "gap-1.5 border border-border bg-transparent px-2.5 font-medium text-foreground/80 shadow-none hover:bg-muted hover:text-foreground sm:px-3.5",
+      "gap-1.5 border border-border bg-card px-2.5 font-medium text-foreground/80 shadow-none hover:bg-muted hover:text-foreground sm:px-3.5",
       on && "border-transparent bg-brand-soft font-medium text-brand-text hover:bg-brand-soft hover:text-brand-text aria-expanded:bg-brand-soft",
     ),
   });

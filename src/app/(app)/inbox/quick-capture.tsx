@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
-import { cn } from "@/lib/utils";
 
 import { createCardAction } from "../cards/actions";
 
@@ -17,12 +16,9 @@ import { createCardAction } from "../cards/actions";
  */
 export function QuickCapture({
   placeholder,
-  slim = false,
   autoFocus = false,
 }: {
   placeholder?: string;
-  /** The smaller version on the dashboard's crimson band. */
-  slim?: boolean;
   /** Focus the field when the page opens (the phone bar's "+"). */
   autoFocus?: boolean;
 }) {
@@ -50,17 +46,12 @@ export function QuickCapture({
         maxLength={200}
         placeholder={placeholder ?? t.inbox.capturePlaceholder}
         aria-label={t.inbox.newCardLabel}
-        className={cn(
-          "min-w-0 flex-1",
-          slim ? "h-11 border-transparent bg-card px-4 text-foreground outline-white" : "h-12 px-5",
-        )}
+        className="h-11 min-w-0 flex-1 bg-card px-4"
       />
       <Button
         type="submit"
         disabled={pending}
-        className={cn(
-          slim ? "h-11 bg-frame px-5 text-white outline-white hover:bg-frame/85 max-sm:w-11 max-sm:px-0" : "h-12 px-5",
-        )}
+        className="h-11 px-5 max-sm:w-11 max-sm:px-0"
       >
         <Plus aria-hidden="true" />
         <span className="max-sm:sr-only">{t.inbox.add}</span>

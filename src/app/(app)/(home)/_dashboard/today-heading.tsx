@@ -17,8 +17,8 @@ export function TodayLine() {
       })
     : " ";
   return (
-    <p className="h-5 text-sm font-medium text-white/85" aria-hidden={today ? undefined : true}>
+    <span className="block h-5" aria-hidden={today ? undefined : true}>
       {text}
-    </p>
+    </span>
   );
 }

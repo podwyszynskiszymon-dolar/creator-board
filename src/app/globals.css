@@ -67,7 +67,6 @@
   --color-brand-soft: var(--brand-soft);
   --color-brand-text: var(--brand-text);
   --color-brand-foreground: #ffffff;
-  --color-frame: var(--frame);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
@@ -121,42 +120,41 @@
  */
 :root {
   color-scheme: light dark;
-  /* szym-ui's own look: white, near-black text and crimson. "frame" is a very dark
-     wine, for the button on the dashboard's crimson band. */
-  --background: light-dark(#ffffff, #151013);
-  --foreground: light-dark(#1a1115, #f5eef0);
-  --card: light-dark(#ffffff, #1e171b);
+  /* Neutral greys: white boxes on a light grey page, or dark grey boxes on a near-black
+     one. Crimson is only the accent. */
+  --background: light-dark(#f7f7f8, #111113);
+  --foreground: light-dark(#18181b, #f2f2f3);
+  --card: light-dark(#ffffff, #1a1a1d);
   --card-foreground: var(--foreground);
-  --popover: light-dark(#ffffff, #241c20);
+  --popover: light-dark(#ffffff, #212125);
   --popover-foreground: var(--foreground);
-  --frame: light-dark(#26101a, #0c0709);
-  /* Crimson: main buttons, the selected item, the dashboard hero. */
+  /* Crimson: main buttons, the selected item. */
   --primary: light-dark(#a3123c, #c4214f);
   --primary-foreground: #ffffff;
   /* Ink: messages and floating bars that must stand out from the page. */
-  --ink-surface: light-dark(#26101a, #f8ecf0);
-  --ink-surface-foreground: light-dark(#fff6f8, #26101a);
-  --secondary: light-dark(#f6f2f4, #2a2126);
+  --ink-surface: light-dark(#1c1c20, #f2f2f3);
+  --ink-surface-foreground: light-dark(#fafafa, #18181b);
+  --secondary: light-dark(#f1f1f4, #26262a);
   --secondary-foreground: var(--foreground);
-  --muted: light-dark(#f6f2f4, #2a2126);
-  --muted-foreground: light-dark(#6b5e64, #b3a4aa);
-  --accent: light-dark(#f8e9ee, #3a2029);
+  --muted: light-dark(#f3f3f5, #26262a);
+  --muted-foreground: light-dark(#62626b, #a3a3ab);
+  --accent: light-dark(#ededf0, #2d2d32);
   --accent-foreground: var(--foreground);
   /* A brighter crimson for small things: dots, focus rings, the running timer. */
   --brand: light-dark(#cf1f50, #d43560);
-  --brand-soft: light-dark(#fdebf0, #3d1a26);
+  --brand-soft: light-dark(#fcebf0, #371a24);
   --brand-text: light-dark(#a3123c, #ff9ab3);
   --destructive: light-dark(#b3261e, #ff8a7a);
-  --border: light-dark(#ebe3e6, rgb(255 255 255 / 10%));
-  --hairline: light-dark(#e8dfe3, rgb(255 255 255 / 10%));
-  --input: light-dark(#ddd2d7, rgb(255 255 255 / 15%));
+  --border: light-dark(#e6e6ea, rgb(255 255 255 / 9%));
+  --hairline: light-dark(#e3e3e8, rgb(255 255 255 / 9%));
+  --input: light-dark(#d8d8de, rgb(255 255 255 / 14%));
   --ring: light-dark(#cf1f50, #ff7d9c);
-  --shadow-soft: light-dark(rgb(60 10 30 / 0.22), rgb(0 0 0 / 0.6));
-  --sidebar: light-dark(#fbf8f9, #1a1417);
+  --shadow-soft: light-dark(rgb(24 24 27 / 0.18), rgb(0 0 0 / 0.6));
+  --sidebar: light-dark(#ffffff, #161618);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: light-dark(#f1e9ec, #2a2126);
+  --sidebar-accent: light-dark(#f1f1f4, #26262a);
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
@@ -183,18 +181,18 @@
  */
 :root {
   --background-alt: var(--popover);
-  --foreground-alt: light-dark(#4b3e44, #d3c6cb);
+  --foreground-alt: light-dark(#45454d, #c9c9cf);
   /* Links, focus outlines, ticks and active tabs. */
   --primary-text: var(--brand-text);
   /* The menu row or option under the pointer. */
   --highlight: var(--accent);
-  --destructive-foreground: light-dark(#ffffff, #26101a);
+  --destructive-foreground: light-dark(#ffffff, #18181b);
   --rating: var(--brand);
   --border-input: var(--input);
-  --border-input-hover: light-dark(#a8959d, rgb(255 255 255 / 35%));
-  --track: light-dark(#e8dfe3, rgb(255 255 255 / 15%));
+  --border-input-hover: light-dark(#a1a1aa, rgb(255 255 255 / 35%));
+  --track: light-dark(#e3e3e8, rgb(255 255 255 / 15%));
   --thumb: #ffffff;
-  --overlay: light-dark(rgb(38 16 26 / 0.45), rgb(0 0 0 / 0.6));
+  --overlay: light-dark(rgb(24 24 27 / 0.4), rgb(0 0 0 / 0.6));
   /* Flat buttons, fields and cards; only things that float have a shadow. */
   --shadow-color-mini: 0 0 transparent;
   --shadow-color-mini-inset: 0 0 transparent;

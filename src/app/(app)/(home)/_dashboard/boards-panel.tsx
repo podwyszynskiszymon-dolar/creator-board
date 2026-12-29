@@ -2,7 +2,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 
 import { BoardTile } from "@/components/board-icon";
-import { asPaletteColor, shownColumnColor, SOFT_LIGHT } from "@/lib/palette-styles";
+import { shownColumnColor } from "@/lib/palette-styles";
 import type { PaletteColor } from "@/lib/schemas/boards";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { getI18n } from "@/i18n/server";
@@ -12,18 +12,14 @@ import type { BoardOverview } from "@/server/services/boards";
 import { Panel } from "./panel";
 
 /**
- * Every active board as a tile in a light tint of its colour, with a thin bar split by column (coloured like the
- * columns) showing where its cards sit. The last column counts as "done".
+ * Every active board as a tile with a thin bar split by column (coloured like the
+ * columns) showing where its cards sit. The last column counts as "done". The
+ * "New board" tile takes the places left in the last row, so the block is always even.
  */
 export async function BoardsPanel({ boards, className }: { boards: BoardOverview[]; className?: string }) {
   const { t } = await getI18n();
   return (
-    <Panel
-      tone="plain"
-      title={t.dashboard.boards}
-      link={{ href: "/boards/new", label: t.dashboard.newBoard }}
-      className={className}
-    >
+    <Panel tone="plain" title={t.dashboard.boards} className={className}>
       {boards.length === 0 ? (
         // A new account starts empty (migration 28): one clear way in.
         <Link
@@ -43,10 +39,28 @@ export async function BoardsPanel({ boards, className }: { boards: BoardOverview
               <BoardRow board={board} t={t} />
             </li>
           ))}
+          <li className={fillLastRow(boards.length)}>
+            <Link
+              href="/boards/new"
+              className="flex h-full min-h-14 items-center justify-center gap-2 rounded-2xl border border-dashed border-input px-4 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:border-ring hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none"
+            >
+              <Plus className="size-4" aria-hidden="true" /> {t.dashboard.newBoard}
+            </Link>
+          </li>
         </ul>
       )}
     </Panel>
   );
+}
+
+/** Whole class names, because Tailwind must find them in the code. Index: boards in the last row. */
+const SPAN_OF_2 = ["@lg:max-@3xl:col-span-2", ""];
+const SPAN_OF_3 = ["@3xl:max-@5xl:col-span-3", "@3xl:max-@5xl:col-span-2", ""];
+const SPAN_OF_4 = ["@5xl:col-span-4", "@5xl:col-span-3", "@5xl:col-span-2", ""];
+
+/** How wide the "New board" tile is with 2, 3 or 4 tiles per row (a full last row gives it a row of its own). */
+function fillLastRow(count: number): string {
+  return cn(SPAN_OF_2[count % 2], SPAN_OF_3[count % 3], SPAN_OF_4[count % 4]);
 }
 
 function BoardRow({ board, t }: { board: BoardOverview; t: Dictionary }) {
@@ -58,16 +72,13 @@ function BoardRow({ board, t }: { board: BoardOverview; t: Dictionary }) {
   return (
     <Link
       href={`/boards/${board.id}`}
-      className={cn(
-        "flex h-full flex-col justify-between gap-5 rounded-2xl p-4 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0",
-        SOFT_LIGHT[asPaletteColor(board.color) ?? "slate"],
-      )}
+      className="flex h-full flex-col justify-between gap-5 rounded-2xl bg-card p-4 shadow-panel transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0"
     >
       <span className="flex items-center gap-3">
         <BoardTile icon={board.icon} color={board.color} className="size-10 rounded-lg" />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-base font-bold tracking-[-0.02em]">{board.name}</span>
-          <span className="text-xs text-foreground/70 tabular-nums">
+          <span className="text-xs text-muted-foreground tabular-nums">
             {t.plural.cards(total)}
             {total > 0 && ` · ${t.dashboard.done(done)}`}
           </span>
@@ -110,7 +121,7 @@ function ColumnBar({ columns, total, label }: { columns: BoardOverview["columns"
       preserveAspectRatio="none"
       className="h-2 w-full overflow-hidden rounded-full"
     >
-      <rect width="100" height="8" className="fill-card" />
+      <rect width="100" height="8" className="fill-muted" />
       {total > 0 &&
         columns.map((column, index) => {
           if (column.cardCount === 0) return null;
