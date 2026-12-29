@@ -14,7 +14,7 @@ import { saveAppearance, type AppearanceState } from "./actions";
 const MODE_ICON: Record<ThemeMode, typeof Sun> = { light: Sun, dark: Moon, system: Monitor };
 
 const CARD =
-  "flex cursor-pointer flex-col items-center gap-2 rounded-2xl bg-card shadow-panel dark:border p-3 text-center text-sm transition-colors has-checked:border-transparent has-checked:bg-ink has-checked:text-ink-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring";
+  "flex cursor-pointer flex-col items-center gap-2 rounded-2xl bg-card shadow-panel p-3 text-center text-sm transition-colors has-checked:bg-brand-soft has-checked:font-semibold has-checked:text-brand-text has-checked:ring-1 has-checked:ring-brand has-focus-visible:ring-2 has-focus-visible:ring-ring";
 
 /**
  * Plain radio buttons styled as cards: they work with the keyboard and
@@ -49,7 +49,7 @@ export function AppearanceForm({ current, language }: { current: Theme; language
         </div>
       </fieldset>
 
-      {/* The accent picker was removed in the 2026-12 redesign (one caramel accent for
+      {/* The accent picker was removed in the 2026-12 redesign (one brand accent for
           everyone). The saved value is sent back unchanged so the profile stays valid. */}
       <input type="hidden" name="accent" value={current.accent} />
 

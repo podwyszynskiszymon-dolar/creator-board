@@ -12,8 +12,11 @@ export default async function SettingsLayout({ children }: LayoutProps<"/setting
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-8">
       <PageHeader icon={Settings} title={t.settings.title} subtitle={t.settings.subtitle} />
-      <SettingsTabs />
-      <div className="flex flex-col gap-6">{children}</div>
+      {/* From 1280px the sections stand in a menu on the left. */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-10">
+        <SettingsTabs />
+        <div className="flex flex-col gap-6">{children}</div>
+      </div>
       <VersionLabel {...appVersion()} className="justify-center pt-2" />
     </main>
   );

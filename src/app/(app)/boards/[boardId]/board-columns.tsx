@@ -21,7 +21,7 @@ import {
   type KeyboardCoordinateGetter,
   type Over,
 } from "@dnd-kit/core";
-import { arrayMove, horizontalListSortingStrategy, SortableContext, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { arrayMove, horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { Plus } from "lucide-react";
 import { useLayoutEffect, useMemo, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
 
@@ -31,7 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuickAction } from "@/components/use-quick-action";
 import { columnOf, doneColumnId, layoutOf, moveCardInLayout, type Layout } from "@/lib/board-layout";
-import { asPaletteColor } from "@/lib/palette-styles";
+import { shownColumnColor } from "@/lib/palette-styles";
 import type { CardSummary } from "@/server/services/cards";
 
 import { moveCardAction } from "../../cards/actions";
@@ -158,13 +158,26 @@ export function BoardColumns({
   }, [layout, orderedColumns]);
 
   /**
-   * Arrow keys while a CARD is picked up: up/down = the card above/below,
+   * Arrow keys while a column is picked up: left/right = the next column.
+   * While a CARD is picked up: up/down = the card above/below,
    * left/right = the next column's card area. Returns where the card should
-   * go (top-left corner), or undefined to stay. Columns use dnd-kit's default.
+   * go (top-left corner), or undefined to stay.
    */
   const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
-    const { active, droppableRects } = args.context;
-    if (!active || typeOf(active) !== "card") return sortableKeyboardCoordinates(event, args);
+    const { active, over, droppableRects } = args.context;
+    if (!active) return undefined;
+    if (typeOf(active) === "column") {
+      // dnd-kit's own helper would also aim at the cards inside the column, so
+      // the first press would go nowhere. Aim at the neighbouring column instead.
+      const step = event.code === "ArrowLeft" ? -1 : event.code === "ArrowRight" ? 1 : 0;
+      if (step === 0) return undefined;
+      const ids = columnIdsRef.current;
+      const neighbour = ids[ids.indexOf(String(over?.id ?? active.id)) + step];
+      const target = neighbour ? droppableRects.get(neighbour) : undefined;
+      if (!target) return undefined;
+      event.preventDefault(); // arrow keys move the column, not the page
+      return { x: target.left, y: target.top };
+    }
 
     const id = String(active.id);
     const current = layoutRef.current;
@@ -344,16 +357,17 @@ export function BoardColumns({
         >
           {/*
             Outer box scrolls sideways; the inner row is as wide as its columns
-            (w-max) and centered with mx-auto. So the columns sit in the middle
-            when they fit, and scroll normally (starting at the left) when they don't.
+            (w-max), so they start in line with the board's name and
+            scroll when they do not fit.
             "relative" keeps absolutely positioned children (e.g. screen-reader text) inside the scroll area.
           */}
-          <div className="relative flex flex-1 snap-x snap-mandatory overflow-x-auto pb-2 md:snap-none">
-            <div className="mx-auto flex w-max gap-4">
-              {orderedColumns.map((column) => (
+          <div className="relative -mx-4 flex flex-1 snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 pb-2 md:-mx-8 md:snap-none md:px-8">
+            <div className="flex w-max gap-3">
+              {orderedColumns.map((column, index) => (
                 <ColumnView
                   key={column.id}
                   column={column}
+                  tint={shownColumnColor(column.color, index, orderedColumns.length)}
                   canRemove={orderedColumns.length > 2}
                   cards={(layout[column.id] ?? []).flatMap((id) => {
                     const card = cardById.get(id);
@@ -375,11 +389,10 @@ export function BoardColumns({
         <DragOverlay dropAnimation={reducedMotion() ? null : DROP_ANIMATION}>
           {activeCard ? (
             // drag-lift (globals.css): the card grows a little and tilts as it is picked up.
-            <div className="drag-lift w-[85vw] max-w-72 cursor-grabbing rounded-xl sm:w-[16.5rem]">
+            <div className="drag-lift w-[85vw] max-w-76 cursor-grabbing rounded-xl sm:w-[17.75rem]">
               <CardTile
                 card={activeCard}
                 tags={tagMap}
-                accent={asPaletteColor(orderedColumns.find((c) => c.id === activeCard.columnId)?.color)}
               />
             </div>
           ) : null}
@@ -413,7 +426,7 @@ function AddColumnTile({ boardId }: { boardId: string }) {
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="flex h-12 w-[85vw] max-w-72 shrink-0 snap-start items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground hover:bg-muted hover:text-foreground sm:w-56"
+        className="flex h-11 w-[85vw] max-w-76 shrink-0 snap-start items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground hover:bg-muted hover:text-foreground sm:w-56"
       >
         <Plus className="size-4" aria-hidden="true" /> {t.board.addColumn}
       </button>
@@ -423,7 +436,7 @@ function AddColumnTile({ boardId }: { boardId: string }) {
   return (
     <form
       onSubmit={submit}
-      className="flex w-[85vw] max-w-72 shrink-0 snap-start flex-col gap-2 rounded-xl border bg-background/60 p-3 sm:w-56"
+      className="flex w-[85vw] max-w-76 shrink-0 snap-start flex-col gap-2 rounded-2xl border bg-background/60 p-3 sm:w-56"
     >
       <Input
         name="name"

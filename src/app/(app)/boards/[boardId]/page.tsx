@@ -3,12 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ViewTransition } from "react";
 
-import { BoardIcon } from "@/components/board-icon";
 import { ExportMenu } from "@/components/export-menu";
 import { buttonClass } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/page-header";
 import { parseBoardFilters, toSearchParams } from "@/lib/board-filters";
 import { parseBoardView } from "@/lib/board-view";
+import { shownColumnColor } from "@/lib/palette-styles";
 import { idSchema } from "@/lib/schemas/boards";
 import { getI18n } from "@/i18n/server";
 import { requireUser } from "@/server/auth";
@@ -20,6 +19,7 @@ import { getBoardPeople } from "@/server/services/members";
 import { getCard, listBoardCards, searchBoardCardIds } from "@/server/services/cards";
 
 import { BoardColumns } from "./board-columns";
+import { BoardHeader } from "./board-header";
 import { BoardProvider, OpeningCardProvider } from "./board-context";
 import { BoardList } from "./board-list";
 import { BoardTimeline } from "./board-timeline";
@@ -28,7 +28,6 @@ import { MemberStack } from "./member-stack";
 import { NewCardHost } from "./new-card-panel";
 import { OpeningCardPanel } from "./opening-card";
 import { ShareDialog } from "./share-dialog";
-import { ViewSwitch } from "./view-switch";
 
 /** How many of a card's latest changes its Activity tab shows. */
 const CARD_ACTIVITY = 20;
@@ -96,11 +95,17 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
     name,
     color,
   }));
+  // The same columns with the colour each is shown in (its own, or a default by position). Only the
+  // Board view gets the plain list: its colour menu must know which columns have no colour.
+  const shownColumns = columnList.map((column, index) => ({
+    ...column,
+    color: shownColumnColor(column.color, index, columnList.length),
+  }));
   // What every card panel of this board needs (the open one and the instant one while loading).
   const panelProps = {
     viewerId: user.id,
     people,
-    columns: columnList,
+    columns: shownColumns,
     tags: board.tags,
     board: { id: board.id, name: board.name, icon: board.icon, color: board.color, key: board.key },
     assignable: boardPeople.map(({ id, name, avatarUrl }) => ({ id, name, avatarUrl })),
@@ -125,12 +130,12 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
 
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col gap-5 p-4 md:p-8">
+    <main className="flex min-h-0 flex-1 flex-col">
       <OpeningCardProvider>
-      <div className="flex flex-col gap-4">
-        <PageHeader
-          iconNode={<BoardIcon icon={board.icon} color={board.color} className="size-7 shrink-0" />}
-          title={board.name}
+        <BoardHeader
+          name={board.name}
+          icon={board.icon}
+          color={board.color}
           subtitle={`${t.plural.cards(cardCount)} · ${t.plural.columns(board.columns.length)}${role === "owner" ? "" : ` · ${role === "editor" ? t.board.sharedCanEdit : t.board.sharedViewOnly}`}`}
           actions={
             <>
@@ -147,33 +152,32 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
               {role === "owner" && (
                 <Link
                   href={`/boards/${board.id}/settings`}
-                  className={buttonClass({ variant: "outline" })}
+                  className={buttonClass({ variant: "ghost", className: "hover:bg-foreground/6 max-lg:px-3" })}
                 >
                   <Settings2 className="size-4" aria-hidden="true" />
-                  {/* Tablets: icon only, so the header actions fit beside the title. */}
-                  <span className="md:max-lg:sr-only">{t.board.settings}</span>
+                  {/* Phones and tablets: icon only, so the header actions stay on one line. */}
+                  <span className="max-lg:sr-only">{t.board.settings}</span>
                 </Link>
               )}
             </>
           }
         />
-        <ViewSwitch />
-      </div>
 
+      <div className="flex min-h-0 flex-1 flex-col p-4 md:px-8 md:py-5">
       <BoardProvider value={{ people: boardPeopleById, readOnly: !canEdit }}>
         {/* Switching Board / List / Table / Timeline crossfades (the key changes with the view). */}
         <ViewTransition key={view} name="board-view" share="view" enter="view" default="none">
           {view === "list" || view === "table" ? (
             <BoardList
               layout={view}
-              columns={columnList}
+              columns={shownColumns}
               cards={cards.ok ? cards.data : []}
               tags={board.tags}
               textMatchIds={textMatchIds}
             />
           ) : view === "timeline" ? (
             <BoardTimeline
-              columns={columnList}
+              columns={shownColumns}
               cards={cards.ok ? cards.data : []}
               tags={board.tags}
               textMatchIds={textMatchIds}
@@ -189,6 +193,7 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
           )}
         </ViewTransition>
       </BoardProvider>
+      </div>
 
       {/* Shown the moment a card is clicked, until its details arrive. */}
       <OpeningCardPanel panel={panelProps} boardId={board.id} />

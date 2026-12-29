@@ -126,7 +126,7 @@ function Comment({
   return (
     <li className="flex gap-3">
       {byClaude ? (
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-caramel-soft text-caramel-text">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-item bg-brand-soft text-brand-text">
           <Bot className="size-4" aria-hidden="true" />
         </span>
       ) : (

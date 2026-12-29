@@ -84,3 +84,23 @@ test("create, drag, undo, archive and restore a card", async ({ page }) => {
   await page.getByRole("link", { name: "Game" }).first().click();
   await expect(column(page, "Idea").locator("article").filter({ hasText: TITLE })).toBeVisible();
 });
+
+test("move a column with the keyboard only", async ({ page }) => {
+  await logIn(page);
+  await page.getByRole("link", { name: "Game" }).first().click();
+  await expect(page.getByRole("heading", { name: "Game", level: 1 })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // One press of the right arrow must be enough to pass the next column.
+  await page.getByRole("button", { name: "Reorder column Idea" }).focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("Idea is at position 1 of 5.")).toBeAttached();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText("Idea is at position 2 of 5.")).toBeAttached();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("Column moved.")).toBeVisible();
+
+  const grips = page.getByRole("button", { name: /^Reorder column/ });
+  await expect(grips.nth(0)).toHaveAccessibleName("Reorder column To do");
+  await expect(grips.nth(1)).toHaveAccessibleName("Reorder column Idea");
+});

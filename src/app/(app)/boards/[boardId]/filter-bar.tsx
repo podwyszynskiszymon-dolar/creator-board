@@ -96,8 +96,8 @@ export function FilterBar({
 
   return (
     <div className="flex flex-col gap-2" role="search" aria-label={t.board.searchAndFilter}>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-72">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div className="relative w-full sm:w-64 md:max-lg:w-44">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             type="search"
@@ -110,7 +110,7 @@ export function FilterBar({
             onKeyDown={(e) => e.key === "Enter" && search(e.currentTarget.value, 0)}
             placeholder={t.board.searchPlaceholder}
             aria-label={t.board.searchLabel}
-            className="bg-card pr-9 pl-9 shadow-panel [&::-webkit-search-cancel-button]:hidden"
+            className="pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
           />
           {searching ? (
             <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-label={t.board.searching} />
@@ -166,7 +166,7 @@ export function FilterBar({
         <Toggle
           pressed={filters.blocked}
           onPressedChange={(blocked) => apply({ ...filters, blocked })}
-          className={cn(chip(filters.blocked), "data-pressed:bg-ink data-pressed:text-ink-foreground")}
+          className={cn(chip(filters.blocked), "data-pressed:bg-brand-soft data-pressed:text-brand-text")}
         >
           {t.board.blocked}
         </Toggle>
@@ -183,9 +183,12 @@ export function FilterBar({
             scroll={false}
             onClick={(event) => pushQueryOnClick(event, { new: addCardColumnId, card: null })}
             data-add-card={addCardColumnId}
-            className={buttonClass({ className: "ml-auto" })}
+            // Phones have the "+" in the bottom bar for this.
+            className={buttonClass({ className: "ml-auto max-md:hidden" })}
           >
-            <Plus className="size-4" aria-hidden="true" /> {t.board.addCard}
+            <Plus className="size-4" aria-hidden="true" />
+            {/* Tablets: icon only, so the bar stays on one line. */}
+            <span className="max-lg:sr-only">{t.board.addCard}</span>
           </Link>
         )}
       </div>
@@ -213,13 +216,13 @@ export function FilterBar({
   );
 }
 
-/** A filter button; dark while its filter is on. */
+/** A filter button: a thin outline, crimson while its filter is on. */
 const chip = (on: boolean) =>
   buttonClass({
-    variant: "outline",
+    variant: "ghost",
     className: cn(
-      "gap-1.5 px-3.5 font-medium",
-      on && "border-transparent bg-ink text-ink-foreground hover:border-transparent hover:bg-ink/90 aria-expanded:bg-ink/90",
+      "gap-1.5 border border-border bg-transparent px-2.5 font-medium text-foreground/80 shadow-none hover:bg-muted hover:text-foreground sm:px-3.5",
+      on && "border-transparent bg-brand-soft font-medium text-brand-text hover:bg-brand-soft hover:text-brand-text aria-expanded:bg-brand-soft",
     ),
   });
 
@@ -240,7 +243,7 @@ function FilterMenu({
       <Menu.Trigger disabled={disabled} className={chip(count > 0)}>
         {label}
         {count > 0 && (
-          <span className="rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground tabular-nums">
+          <span className="rounded-mini bg-primary px-1.5 text-xs font-medium text-primary-foreground tabular-nums">
             <span className="sr-only">, selected: </span>
             {count}
           </span>

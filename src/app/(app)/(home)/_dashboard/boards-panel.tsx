@@ -1,8 +1,8 @@
-import { LayoutGrid, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 
-import { BoardIcon } from "@/components/board-icon";
-import { asPaletteColor } from "@/lib/palette-styles";
+import { BoardTile } from "@/components/board-icon";
+import { asPaletteColor, shownColumnColor, SOFT_LIGHT } from "@/lib/palette-styles";
 import type { PaletteColor } from "@/lib/schemas/boards";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { getI18n } from "@/i18n/server";
@@ -12,15 +12,15 @@ import type { BoardOverview } from "@/server/services/boards";
 import { Panel } from "./panel";
 
 /**
- * Every active board, with a thin bar split by column (coloured like the
+ * Every active board as a tile in a light tint of its colour, with a thin bar split by column (coloured like the
  * columns) showing where its cards sit. The last column counts as "done".
  */
 export async function BoardsPanel({ boards, className }: { boards: BoardOverview[]; className?: string }) {
   const { t } = await getI18n();
   return (
     <Panel
+      tone="plain"
       title={t.dashboard.boards}
-      icon={LayoutGrid}
       link={{ href: "/boards/new", label: t.dashboard.newBoard }}
       className={className}
     >
@@ -30,14 +30,14 @@ export async function BoardsPanel({ boards, className }: { boards: BoardOverview
           href="/boards/new"
           className="group flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input px-4 py-8 text-center transition-colors duration-150 hover:border-ring hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none"
         >
-          <span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-150 group-hover:scale-105 motion-reduce:transition-none">
+          <span className="flex size-12 items-center justify-center rounded-item bg-primary text-primary-foreground transition-transform duration-150 group-hover:scale-105 motion-reduce:transition-none">
             <Plus className="size-5" aria-hidden="true" />
           </span>
           <span className="font-semibold">{t.dashboard.newBoard}</span>
           <span className="max-w-xs text-sm text-muted-foreground">{t.dashboard.firstBoardHint}</span>
         </Link>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
           {boards.map((board) => (
             <li key={board.id}>
               <BoardRow board={board} t={t} />
@@ -58,13 +58,16 @@ function BoardRow({ board, t }: { board: BoardOverview; t: Dictionary }) {
   return (
     <Link
       href={`/boards/${board.id}`}
-      className="flex h-full flex-col gap-3 rounded-2xl bg-muted/70 p-4 transition-[background-color,translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0"
+      className={cn(
+        "flex h-full flex-col justify-between gap-5 rounded-2xl p-4 transition-[translate] duration-200 ease-(--ease-out) hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0",
+        SOFT_LIGHT[asPaletteColor(board.color) ?? "slate"],
+      )}
     >
       <span className="flex items-center gap-3">
-        <BoardIcon icon={board.icon} color={board.color} className="size-5 shrink-0" />
+        <BoardTile icon={board.icon} color={board.color} className="size-10 rounded-lg" />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-semibold">{board.name}</span>
-          <span className="text-xs text-muted-foreground tabular-nums">
+          <span className="truncate text-base font-bold tracking-[-0.02em]">{board.name}</span>
+          <span className="text-xs text-foreground/70 tabular-nums">
             {t.plural.cards(total)}
             {total > 0 && ` · ${t.dashboard.done(done)}`}
           </span>
@@ -93,16 +96,12 @@ const FILL: Record<PaletteColor, string> = {
   pink: "fill-pal-pink",
 };
 
-/** Colours for columns that have none of their own, in column order (the last column is green). */
-const DEFAULT_ORDER: PaletteColor[] = ["slate", "blue", "amber", "violet", "teal", "pink"];
-
 /**
  * The bar is an SVG on purpose: segment widths are SVG numbers, not inline CSS.
  * The production Content-Security-Policy blocks style="" attributes in the HTML.
  */
 function ColumnBar({ columns, total, label }: { columns: BoardOverview["columns"]; total: number; label: string }) {
   let x = 0;
-  const last = columns.length - 1;
   return (
     <svg
       role="img"
@@ -111,16 +110,14 @@ function ColumnBar({ columns, total, label }: { columns: BoardOverview["columns"
       preserveAspectRatio="none"
       className="h-2 w-full overflow-hidden rounded-full"
     >
-      <rect width="100" height="8" className="fill-muted" />
+      <rect width="100" height="8" className="fill-card" />
       {total > 0 &&
         columns.map((column, index) => {
           if (column.cardCount === 0) return null;
           const width = (column.cardCount / total) * 100;
           const start = x;
           x += width;
-          // A column's own colour; otherwise a default by position, the last ("done") column green.
-          const color =
-            asPaletteColor(column.color) ?? (index === last ? "green" : DEFAULT_ORDER[index % DEFAULT_ORDER.length]);
+          const color = shownColumnColor(column.color, index, columns.length);
           return (
             <rect
               key={column.id}
@@ -130,7 +127,7 @@ function ColumnBar({ columns, total, label }: { columns: BoardOverview["columns"
               // A thin gap between segments, the same width however wide the bar is drawn.
               vectorEffect="non-scaling-stroke"
               strokeWidth={2}
-              className={cn(color ? FILL[color] : "fill-muted-foreground/50", "stroke-card")}
+              className={cn(FILL[color], "stroke-card")}
             >
               <title>{`${column.name}: ${column.cardCount}`}</title>
             </rect>

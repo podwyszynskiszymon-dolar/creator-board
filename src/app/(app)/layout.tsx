@@ -42,7 +42,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             }}
             version={appVersion()}
           />
-          {/* Phones: room at the bottom for the floating navigation bar. */}
+          {/* Phones: room at the bottom for the navigation bar. */}
           <div className="flex min-w-0 flex-1 flex-col max-md:pb-24">{children}</div>
         </div>
       </TimerProvider>

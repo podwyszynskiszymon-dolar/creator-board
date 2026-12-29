@@ -1,4 +1,4 @@
-import { ArrowRight, type LucideIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 
@@ -8,12 +8,11 @@ import { cn } from "@/lib/utils";
 export const DEADLINES_ID = "deadlines";
 
 /**
- * The frame every dashboard panel shares: title row (icon, title, optional link) and content.
- * tone "ink" is the dark hero card (one per page, for the thing you do most: capturing ideas).
+ * The frame every dashboard panel shares: title row (title, optional link) and content.
+ * tone "plain" has no box (the board tiles are boxes themselves).
  */
 export function Panel({
   title,
-  icon: Icon,
   link,
   tone = "default",
   id: sectionId,
@@ -23,9 +22,8 @@ export function Panel({
   /** Optional anchor, so other parts of the page can scroll to this panel. */
   id?: string;
   title: string;
-  icon: LucideIcon;
   link?: { href: string; label: string };
-  tone?: "default" | "ink";
+  tone?: "default" | "plain";
   className?: string;
   children: ReactNode;
 }) {
@@ -36,32 +34,22 @@ export function Panel({
       id={sectionId}
       aria-labelledby={id}
       className={cn(
-        "flex flex-col gap-4 rounded-2xl border border-transparent p-5 shadow-panel md:p-6",
-        tone === "ink" ? "bg-ink text-ink-foreground shadow-lift" : "bg-card dark:border-border",
+        "@container flex min-w-0 flex-col gap-3",
+        tone === "default" && "rounded-2xl bg-card p-4 shadow-panel md:p-6",
         className,
       )}
     >
       <header className="flex items-center gap-3">
-        <Icon
-          className={cn("size-5", tone === "ink" ? "text-caramel" : "text-muted-foreground")}
-          strokeWidth={1.75}
-          aria-hidden="true"
-        />
-        <h2 id={id} className="flex-1 text-lg font-semibold">
+        <h2 id={id} className="min-w-0 flex-1 text-lg font-bold tracking-[-0.025em]">
           {title}
         </h2>
         {link && (
           <Link
             href={link.href}
-            className={cn(
-              "-mr-2 flex h-10 shrink-0 items-center gap-1 rounded-full px-3 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-              tone === "ink"
-                ? "text-ink-foreground/70 hover:bg-ink-foreground/10 hover:text-ink-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
+            className="-mr-2 flex h-10 shrink-0 items-center gap-1 rounded-item px-2 text-sm font-medium whitespace-nowrap text-brand-text transition-colors hover:bg-brand-soft md:h-7 focus-visible:outline-2 focus-visible:outline-ring"
           >
             {link.label}
-            <ArrowRight className="size-4" aria-hidden="true" />
+            <ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
         )}
       </header>

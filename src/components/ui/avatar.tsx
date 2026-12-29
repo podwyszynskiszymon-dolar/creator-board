@@ -9,7 +9,7 @@ const SIZE = {
 } as const;
 
 /**
- * A round picture of a person, or the first letter of their name when there
+ * A leaf-shaped picture of a person, or the first letter of their name when there
  * is no photo. `src` is a short-lived signed link made on the server.
  */
 export function Avatar({
@@ -30,7 +30,7 @@ export function Avatar({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 font-medium text-primary ring-2 ring-card",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-leaf bg-brand-soft font-bold text-brand-text ring-2 ring-card",
         SIZE[size],
         className,
       )}

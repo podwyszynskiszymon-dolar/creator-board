@@ -70,7 +70,7 @@ export function CardAttachments({ cardId, photos, files }: { cardId: string; pho
   return (
     <section className="flex flex-col gap-3" aria-labelledby="attachments-heading">
       <div className="flex items-center gap-2">
-        <h3 id="attachments-heading" className="flex flex-1 items-center gap-2 text-sm font-semibold">
+        <h3 id="attachments-heading" className="flex flex-1 items-center gap-2 text-lg font-bold tracking-[-0.025em]">
           <Paperclip className="size-4 text-muted-foreground" aria-hidden="true" />
           {t.card.attachments}
           <span className="rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground tabular-nums">
@@ -99,7 +99,7 @@ export function CardAttachments({ cardId, photos, files }: { cardId: string; pho
       </div>
 
       {count > 0 && (
-        <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card shadow-panel dark:border">
+        <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card shadow-panel">
           {photos.map((photo, index) => (
             <AttachmentRow
               key={photo.id}
@@ -303,7 +303,7 @@ function PhotoViewer({
   }
 
   const navButton =
-    "absolute top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-white";
+    "absolute top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-item bg-black/50 text-white hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-white";
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>

@@ -117,21 +117,32 @@ function isColor(color: string): color is PaletteColor {
 
 /**
  * A board's icon in the board's color. Unknown values fall back to a grid icon in grey.
- * `onInk`: the icon sits on an ink (selected) pill, where the board colours are too dark
- * to see, so it takes the pill's text colour instead.
  */
 export function BoardIcon({
   icon,
   color,
   className,
-  onInk = false,
 }: {
   icon: string;
   color: string;
   className?: string;
-  onInk?: boolean;
 }) {
   const Icon = isIconName(icon) ? ICONS[icon] : LayoutGrid;
-  const tint = onInk ? "text-ink-foreground" : isColor(color) ? TEXT_COLOR[color] : TEXT_COLOR.slate;
+  const tint = isColor(color) ? TEXT_COLOR[color] : TEXT_COLOR.slate;
   return <Icon aria-hidden="true" className={cn("size-4 shrink-0", tint, className)} />;
+}
+
+/** The board's icon in white on a petal tile in the board's colour (navigation, board header, dashboard). */
+export function BoardTile({ icon, color, className }: { icon: string; color: string; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-lg",
+        isColor(color) ? DOT_COLOR[color] : DOT_COLOR.slate,
+        className,
+      )}
+    >
+      <BoardIcon icon={icon} color={color} className="size-1/2 text-white" />
+    </span>
+  );
 }

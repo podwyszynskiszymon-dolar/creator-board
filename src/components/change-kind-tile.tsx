@@ -38,7 +38,7 @@ const KIND_ICON: Record<ChangeKind, LucideIcon> = {
 export function ChangeKindTile({ kind, className }: { kind: ChangeKind; className?: string }) {
   const Icon = KIND_ICON[kind];
   return (
-    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full border bg-card text-muted-foreground", className)}>
+    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-item border bg-card text-muted-foreground", className)}>
       <Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />
     </span>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Bot } from "lucide-react";
+import { Bot } from "lucide-react";
 
 import { ActorBadge } from "@/components/actor-badge";
 import { ChangeKindTile } from "@/components/change-kind-tile";
@@ -47,14 +47,13 @@ export function RecentActivityPanel({
   return (
     <Panel
       title={t.dashboard.recent}
-      icon={Activity}
       link={latest.length > 0 ? { href: "/activity", label: t.dashboard.viewAll } : undefined}
       className={className}
     >
       {latest.length === 0 ? (
         <PanelEmpty>{t.dashboard.noChanges}</PanelEmpty>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col">
           {latest.map((entry) => {
             const time = new Date(entry.createdAt).toLocaleTimeString(INTL_LOCALE[locale], {
               hour: "2-digit",
@@ -64,12 +63,12 @@ export function RecentActivityPanel({
             const day = dayLabel(dayOf(entry.createdAt, local), today ?? new Date().toISOString().slice(0, 10), locale);
             const sentence = summarize(entry, locale);
             return (
-              <li key={entry.txId} className="flex min-w-0 items-center gap-3 rounded-xl bg-muted/60 px-3 py-2.5">
+              <li key={entry.txId} className="flex min-w-0 items-center gap-3 py-1.5">
                 <ChangeKindTile kind={changeKind(entry)} />
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span
                     title={sentence}
-                    className={cn("truncate text-sm font-medium", entry.undone && "text-muted-foreground line-through")}
+                    className={cn("truncate text-sm", entry.undone && "text-muted-foreground line-through")}
                   >
                     {sentence}
                   </span>
@@ -89,7 +88,7 @@ export function RecentActivityPanel({
       )}
 
       <div className="mt-auto flex items-start gap-2 border-t pt-3 text-sm text-muted-foreground">
-        <Bot className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+        <Bot className="mt-0.5 size-4 shrink-0 text-brand-text" aria-hidden="true" />
         {claudeWeek.changes > 0 ? (
           <p>
             {t.dashboard.claudeThisWeek}{" "}

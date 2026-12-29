@@ -102,10 +102,18 @@ function cardHref(timer: RunningTimer): string {
 }
 
 /**
- * The running timer, shown in the sidebar (full) and in the phone top bar
- * (compact): which card, how long, and Stop. Nothing when no timer runs.
+ * The running timer: which card, how long, and Stop. Nothing when no timer runs.
+ * - full: at the bottom of the navigation;
+ * - compact: in the phone top bar (no card name);
+ * - rail: on tablets, a small clock with Stop in the narrow navigation.
  */
-export function RunningTimerBar({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
+export function RunningTimerBar({
+  variant = "full",
+  onNavigate,
+}: {
+  variant?: "full" | "compact" | "rail";
+  onNavigate?: () => void;
+}) {
   const { t } = useI18n();
   const timer = useRunningTimer();
   const { stop, pending } = useTimerActions();
@@ -116,13 +124,17 @@ export function RunningTimerBar({ compact = false, onNavigate }: { compact?: boo
       role="status"
       aria-label={t.time.runningOn(timer.cardTitle)}
       className={cn(
-        "flex items-center gap-2 rounded-full bg-ink text-ink-foreground shadow-panel",
-        compact ? "py-0.5 pr-0.5 pl-3" : "p-1 pl-3.5",
+        "items-center",
+        variant === "rail"
+          ? "hidden flex-col gap-0.5 pb-1 md:max-lg:flex"
+          : "flex gap-2 rounded-item bg-ink text-ink-foreground",
+        variant === "compact" && "py-0.5 pr-0.5 pl-3",
+        variant === "full" && "p-1 pl-3.5",
       )}
     >
-      {/* A caramel dot that breathes while the clock runs. */}
-      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-caramel motion-safe:animate-pulse" />
-      {!compact && (
+      {/* A crimson dot that breathes while the clock runs. */}
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand motion-safe:animate-pulse" />
+      {variant === "full" && (
         <Link
           href={cardHref(timer)}
           onClick={onNavigate}
@@ -138,7 +150,7 @@ export function RunningTimerBar({ compact = false, onNavigate }: { compact?: boo
         onClick={() => stop(timer.cardTitle)}
         aria-label={t.time.stopOn(timer.cardTitle)}
         title={t.time.stop}
-        className="flex size-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-ink-foreground/15 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 md:size-8"
+        className="flex size-10 shrink-0 items-center justify-center rounded-item transition-colors hover:bg-ink-foreground/15 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 md:size-8"
       >
         <Square className="size-3.5 fill-current" aria-hidden="true" />
       </button>

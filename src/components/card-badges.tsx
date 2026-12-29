@@ -2,52 +2,58 @@
 
 import { AlertTriangle, CalendarClock, Clock, Flag } from "lucide-react";
 
-import { DOT_COLOR } from "@/components/board-icon";
-
 import { useI18n } from "@/i18n/client";
 import { INTL_LOCALE } from "@/i18n/locales";
 
 import { dueState, type DueState } from "@/lib/due-dates";
 import { formatEstimate } from "@/lib/estimate";
+import { asPaletteColor, SOFT_TEXT } from "@/lib/palette-styles";
 import { useToday } from "@/lib/use-today";
-import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
 import type { Priority } from "@/lib/schemas/cards";
 import { cn } from "@/lib/utils";
 
 /**
- * Small labels used on card tiles and in the details panel. Calm by design:
- * a tag is a colour dot with plain text, and only warnings (blocked, overdue,
- * due soon) get a soft coloured fill, so they stand out.
+ * Small labels used on card tiles, lists and in the details panel. Tags are
+ * filled chips in their own colour; priority, dates and times are plain text with
+ * a small icon. Only overdue and blocked are filled too, so they stand out.
  */
 
-export function TagChip({ name, color, className }: { name: string; color: string; className?: string }) {
-  const dot = (PALETTE as readonly string[]).includes(color) ? DOT_COLOR[color as PaletteColor] : DOT_COLOR.slate;
+export function TagChip({
+  name,
+  color,
+  className,
+}: {
+  name: string;
+  color: string;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80",
+        "inline-flex max-w-full items-center rounded-mini px-2 py-0.5 text-xs font-semibold",
+        SOFT_TEXT[asPaletteColor(color) ?? "slate"],
         className,
       )}
     >
-      <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", dot)} />
       <span className="truncate">{name}</span>
     </span>
   );
 }
 
-const PRIORITY_STYLE: Record<Exclude<Priority, "none">, string> = {
-  low: "text-pal-blue-text",
-  medium: "text-pal-amber-text",
-  high: "text-pal-red-text",
+const PRIORITY_FLAG: Record<Exclude<Priority, "none">, string> = {
+  low: "text-pal-blue",
+  medium: "text-pal-amber",
+  high: "text-pal-red",
 };
 
-/** A small flag in the priority's colour (no filled box). */
+/** The priority with a small flag in its colour. */
 export function PriorityPill({ priority }: { priority: Priority }) {
   const { t } = useI18n();
   if (priority === "none") return null;
   return (
-    <span className={cn("inline-flex items-center gap-1 text-xs font-medium", PRIORITY_STYLE[priority])}>
-      <Flag className="size-3" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+    >
+      <Flag className={cn("size-3", PRIORITY_FLAG[priority])} aria-hidden="true" />
       {t.badges.priority[priority]}
     </span>
   );
@@ -56,7 +62,7 @@ export function PriorityPill({ priority }: { priority: Priority }) {
 export function BlockedBadge() {
   const { t } = useI18n();
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-pal-red-soft px-2 py-0.5 text-xs font-medium text-pal-red-text">
+    <span className="inline-flex items-center gap-1 rounded-mini bg-pal-red-soft px-1.5 py-0.5 text-xs font-medium text-pal-red-text">
       <AlertTriangle className="size-3" aria-hidden="true" /> {t.badges.blocked}
     </span>
   );
@@ -65,8 +71,8 @@ export function BlockedBadge() {
 // --- Due dates ----------------------------------------------------------------
 
 const DUE_STYLE: Record<DueState, string> = {
-  overdue: "bg-pal-red-soft text-pal-red-text",
-  soon: "bg-pal-amber-soft text-pal-amber-text",
+  overdue: "rounded-mini bg-pal-red-soft px-1.5 py-0.5 font-medium text-pal-red-text",
+  soon: "text-pal-amber-text",
   later: "text-muted-foreground",
 };
 
@@ -84,7 +90,7 @@ export function DueDateChip({ dueDate }: { dueDate: string }) {
   });
   return (
     <span
-      className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", DUE_STYLE[state])}
+      className={cn("inline-flex items-center gap-1 text-xs", DUE_STYLE[state])}
       title={`${DUE_LABEL[state]}: ${dueDate}`}
     >
       <CalendarClock className="size-3" aria-hidden="true" />

@@ -196,7 +196,6 @@ export const en = {
   },
   dashboard: {
     title: "Dashboard",
-    subtitle: "What needs you today, across all your boards.",
     capture: "Capture an idea",
     passwordSaved: "Your new password is saved.",
     loadFailed: "The dashboard could not be loaded. Try again.",

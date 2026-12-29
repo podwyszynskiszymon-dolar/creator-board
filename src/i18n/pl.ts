@@ -196,7 +196,6 @@ export const pl: Dictionary = {
   },
   dashboard: {
     title: "Pulpit",
-    subtitle: "Co dziś czeka na ciebie na wszystkich tablicach.",
     capture: "Zapisz pomysł",
     passwordSaved: "Nowe hasło zostało zapisane.",
     loadFailed: "Nie udało się wczytać pulpitu. Spróbuj ponownie.",

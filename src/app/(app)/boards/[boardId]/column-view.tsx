@@ -13,7 +13,7 @@ import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
 import { formatEstimate, totalEstimate } from "@/lib/estimate";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
-import { COLUMN_SURFACE } from "@/lib/palette-styles";
+import { SOFT_LIGHT } from "@/lib/palette-styles";
 import { hrefWith, pushQueryOnClick } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
@@ -62,7 +62,7 @@ function AddCardLink({ columnId, empty }: { columnId: string; empty: boolean }) 
       scroll={false}
       onClick={(event) => pushQueryOnClick(event, { new: columnId, card: null })}
       data-add-card={columnId}
-      className="flex min-h-10 items-center gap-1.5 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium text-foreground/70 hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
       <Plus className="size-4" aria-hidden="true" /> {t.board.addCard}
     </Link>
@@ -83,6 +83,7 @@ function isColor(value: string | null): value is PaletteColor {
  */
 export function ColumnView({
   column,
+  tint,
   canRemove,
   cards,
   tags,
@@ -91,6 +92,8 @@ export function ColumnView({
   done = false,
 }: {
   column: Column;
+  /** The colour it is shown in: its own, or a default by position (shownColumnColor). */
+  tint: PaletteColor;
   canRemove: boolean;
   /** The cards to show (while filtering: only the matching ones). */
   cards: CardSummary[];
@@ -142,18 +145,18 @@ export function ColumnView({
       style={style}
       aria-label={column.name}
       className={cn(
-        "flex w-[85vw] max-w-72 shrink-0 snap-start flex-col gap-3 rounded-3xl p-3 sm:w-72",
-        COLUMN_SURFACE,
-        isDragging && "z-10 bg-background shadow-lift ring-2 ring-caramel/50",
+        "flex w-[85vw] max-w-76 shrink-0 snap-start flex-col gap-2.5 rounded-2xl p-2.5 sm:w-76",
+        SOFT_LIGHT[tint],
+        isDragging && "z-10 bg-background shadow-lift ring-2 ring-brand/50",
       )}
     >
-      <h2 className="flex items-center gap-1 text-sm font-semibold">
+      <h2 className="flex items-center gap-1 text-base font-bold tracking-[-0.015em]">
         {!readOnly && (
           <DragHandle label={t.board.reorderColumn(column.name)} handleRef={handleRef} handleProps={handleProps} />
         )}
         <span
           aria-hidden="true"
-          className={cn("size-2.5 shrink-0 rounded-full", color ? DOT_COLOR[color] : "bg-muted-foreground/40")}
+          className={cn("size-3 shrink-0 rounded-[5px_1.5px]", DOT_COLOR[tint])}
         />
         {readOnly ? (
           <span className="min-w-0 flex-1 truncate px-1 py-0.5">{column.name}</span>
@@ -165,7 +168,7 @@ export function ColumnView({
             aria-label={t.board.renameColumnLabel(column.name)}
             onBlur={(event) => saveName(event.currentTarget.value)}
             onKeyDown={onKeyDown}
-            className="h-7 min-w-0 flex-1 rounded-full border border-ring bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="h-7 min-w-0 flex-1 rounded-mini border border-ring bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
           />
         ) : (
           <button
@@ -173,7 +176,7 @@ export function ColumnView({
             onClick={() => setEditing(true)}
             title={t.board.clickToRename}
             aria-label={t.board.clickToRenameLabel(column.name)}
-            className="min-h-10 min-w-0 flex-1 truncate rounded px-1 py-0.5 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring md:min-h-0"
+            className="min-h-10 min-w-0 flex-1 truncate rounded px-1 py-0.5 text-left hover:bg-foreground/6 focus-visible:outline-2 focus-visible:outline-ring md:min-h-0"
           >
             {column.name}
           </button>
@@ -181,7 +184,7 @@ export function ColumnView({
         {totalMinutes !== null && (
           // Sum of the estimates of the cards shown (while filtering: the matching ones).
           <span
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground tabular-nums"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-normal text-muted-foreground tabular-nums"
             title={t.board.totalEstimateTitle}
           >
             <Clock className="size-3" aria-hidden="true" />
@@ -189,7 +192,7 @@ export function ColumnView({
             {formatEstimate(totalMinutes)}
           </span>
         )}
-        <span className="rounded-full bg-card px-2 text-xs font-medium text-muted-foreground tabular-nums">
+        <span className="min-w-6 rounded-mini bg-card px-1.5 text-center text-xs leading-5 font-semibold text-foreground tabular-nums">
           <span className="sr-only">{t.board.cardsCount}</span>
           {cards.length}
         </span>
@@ -219,11 +222,11 @@ export function ColumnView({
         strategy={verticalListSortingStrategy}
         disabled={filtering || readOnly}
       >
-        <div ref={setDropRef} className="flex flex-1 flex-col gap-3">
+        <div ref={setDropRef} className="flex flex-1 flex-col gap-2">
           {cards.length > 0 && (
-            <ul className="flex flex-col gap-2.5">
+            <ul className="flex flex-col gap-2">
               {cards.map((card) => (
-                <SortableCard key={card.id} card={card} tags={tags} accent={color} done={done} />
+                <SortableCard key={card.id} card={card} tags={tags} done={done} />
               ))}
             </ul>
           )}
@@ -251,19 +254,17 @@ export function ColumnView({
 function SortableCard({
   card,
   tags,
-  accent,
   done,
 }: {
   card: CardSummary;
   tags: Map<string, TagInfo>;
-  accent: PaletteColor | null;
   done: boolean;
 }) {
   const { ref, style, isDragging, handleRef, handleProps } = useSortableItem(card.id, { type: "card" });
   return (
     // While dragging, the card stays here as a faded placeholder; a copy follows the pointer.
     <li ref={ref} style={style} className={cn(isDragging && "opacity-40")}>
-      <CardTile card={card} tags={tags} accent={accent} done={done} drag={{ ref: handleRef, props: handleProps }} />
+      <CardTile card={card} tags={tags} done={done} drag={{ ref: handleRef, props: handleProps }} />
     </li>
   );
 }

@@ -18,6 +18,7 @@ export function SettingsTabs() {
   const { t } = useI18n();
   return (
     <LinkTabs
+      side
       label={t.settings.title}
       tabs={TABS.map(({ href, key, icon }) => ({ href, icon, label: t.settings.tabs[key], active: pathname === href }))}
     />

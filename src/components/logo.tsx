@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true" className={cn("size-9 shrink-0", className)}>
-      <rect width="64" height="64" rx="16" fill="#FBEEE4" />
+      {/* The tile has the app's petal corners: two round, two tight. */}
+      <path d="M22 0H60a4 4 0 0 1 4 4V42a22 22 0 0 1-22 22H4a4 4 0 0 1-4-4V22A22 22 0 0 1 22 0Z" fill="#FBEEE4" />
       {/* Twine at both ends */}
       <path d="M10.5 48 5.5 53M10.5 48 4.5 49.5" stroke="#C99A6B" strokeWidth="2.4" strokeLinecap="round" fill="none" />
       <path d="M53.5 16 58.5 11M53.5 16 59.5 14.5" stroke="#C99A6B" strokeWidth="2.4" strokeLinecap="round" fill="none" />

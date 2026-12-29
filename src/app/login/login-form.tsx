@@ -90,7 +90,7 @@ export function LoginForm({
               type="email"
               autoComplete="username"
               required
-              className="h-12 pl-10"
+              className="h-11 pl-10"
               aria-invalid={fieldErrors.email ? true : undefined}
               aria-describedby={fieldErrors.email ? "email-error" : undefined}
             />
@@ -112,7 +112,7 @@ export function LoginForm({
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               required
-              className="h-12 pr-12 pl-10"
+              className="h-11 pr-12 pl-10"
               aria-invalid={fieldErrors.password ? true : undefined}
               aria-describedby={fieldErrors.password ? "password-error" : undefined}
             />
@@ -144,7 +144,7 @@ export function LoginForm({
           </label>
           <Link
             href="/login/forgot"
-            className="flex min-h-10 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+            className="flex min-h-10 items-center text-sm font-medium text-brand-text underline-offset-4 hover:underline"
           >
             {t.auth.forgotPassword}
           </Link>
@@ -156,7 +156,7 @@ export function LoginForm({
           </Alert>
         )}
 
-        <Button type="submit" disabled={pending} className="h-12 text-base">
+        <Button type="submit" disabled={pending} className="h-11 text-base">
           {pending ? t.auth.loggingIn : t.auth.logIn}
         </Button>
       </form>

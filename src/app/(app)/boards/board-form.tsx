@@ -72,7 +72,7 @@ export function BoardForm({ action, submitLabel, defaults }: BoardFormProps) {
         <legend className="mb-2 text-sm font-medium">{t.boardSettings.color}</legend>
         <div className="flex flex-wrap gap-3">
           {PALETTE.map((color) => (
-            <label key={color} className={cn("cursor-pointer rounded-full", PICKED, FOCUS)}>
+            <label key={color} className={cn("cursor-pointer rounded-item", PICKED, FOCUS)}>
               <input
                 type="radio"
                 name="color"
@@ -80,7 +80,7 @@ export function BoardForm({ action, submitLabel, defaults }: BoardFormProps) {
                 defaultChecked={(defaults?.color ?? "indigo") === color}
                 className="sr-only"
               />
-              <span className={cn("block size-7 rounded-full", DOT_COLOR[color])} aria-hidden="true" />
+              <span className={cn("block size-7 rounded-item", DOT_COLOR[color])} aria-hidden="true" />
               <span className="sr-only">{t.colors[color]}</span>
             </label>
           ))}

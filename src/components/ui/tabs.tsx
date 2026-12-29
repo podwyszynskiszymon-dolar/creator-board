@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { cn, Tabs } from "szym-ui";
 
 /**
- * Tabs inside a page (szym-ui's Tabs) with our dark selected tab, which slides
+ * Tabs inside a page (szym-ui's Tabs) with our selected tab (white, crimson text), which slides
  * to the one you pick. Use it as `import * as Tabs from "@/components/ui/tabs"`.
  * For tabs that are links to other pages, see link-tabs.tsx.
  */
@@ -19,9 +19,8 @@ export function List({ className, ...props }: WithClass<ComponentProps<typeof Ta
       activateOnFocus
       {...props}
       className={cn(
-        "w-max max-w-full overflow-x-auto bg-card font-normal shadow-panel [scrollbar-width:none] dark:border",
-        // The sliding shape is added once the page is interactive; only then does the text on it turn light.
-        "[&>[role=presentation]]:bg-ink has-[>[role=presentation]]:[&>[data-active]]:text-ink-foreground",
+        "w-max max-w-full overflow-x-auto bg-muted font-normal [scrollbar-width:none]",
+        "[&>[role=presentation]]:bg-card",
         className,
       )}
     />
@@ -33,7 +32,7 @@ export function Trigger({ className, ...props }: WithClass<ComponentProps<typeof
     <Tabs.Trigger
       {...props}
       className={cn(
-        "group/tab h-10 flex-none px-3.5 text-muted-foreground data-active:font-medium data-active:text-foreground md:h-9",
+        "group/tab h-10 flex-none px-3.5 text-muted-foreground data-active:font-semibold data-active:text-brand-text md:h-9",
         className,
       )}
     />
@@ -43,7 +42,7 @@ export function Trigger({ className, ...props }: WithClass<ComponentProps<typeof
 /** A small number next to a tab's label. */
 export function Count({ children }: { children: string }) {
   return (
-    <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums group-data-active/tab:bg-ink-foreground/15 group-data-active/tab:text-inherit">
+    <span className="rounded-mini bg-muted px-1.5 text-xs text-muted-foreground tabular-nums group-data-active/tab:bg-brand-soft group-data-active/tab:text-inherit">
       {children}
     </span>
   );

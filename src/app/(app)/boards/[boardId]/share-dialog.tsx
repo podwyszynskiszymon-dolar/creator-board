@@ -110,8 +110,8 @@ export function ShareDialog({
     <Dialog.Root open={open} onOpenChange={(next) => (setOpen(next), next || setLink(null))}>
       <Dialog.Trigger
         render={
-          <Button variant="outline">
-            <Share2 aria-hidden="true" /> {t.share.share}
+          <Button variant="ghost" className="hover:bg-foreground/6 max-sm:px-3">
+            <Share2 aria-hidden="true" /> <span className="max-sm:sr-only">{t.share.share}</span>
           </Button>
         }
       />

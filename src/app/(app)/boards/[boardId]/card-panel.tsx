@@ -112,13 +112,12 @@ export function priorityOptions(labels: Record<Priority, string>) {
 const LABEL = "text-xs font-medium text-muted-foreground";
 
 /**
- * The card title (card panel and new-card panel): a white field card like the
- * description, so it stands out from the stone panel background, with room
- * around the text and the hint. It grows with the text (field-sizing-content).
- * The text size is added where it is used.
+ * The card title (card panel and new-card panel): large text straight on the
+ * panel, with a field's background only on hover and focus. It grows with the
+ * text (field-sizing-content). The text size is added where it is used.
  */
 export const TITLE_FIELD =
-  "field-sizing-content w-full resize-none overflow-hidden rounded-input border border-transparent bg-card px-4 py-3 font-semibold tracking-tight shadow-panel outline-none transition-[border-color,box-shadow] duration-150 placeholder:font-medium placeholder:text-muted-foreground/70 hover:border-border focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 motion-reduce:transition-none dark:border-border";
+  "field-sizing-content -mx-3 w-[calc(100%+1.5rem)] resize-none overflow-hidden rounded-xl border border-transparent bg-transparent px-3 py-2 leading-tight font-bold tracking-[-0.03em] outline-none transition-colors duration-150 placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:bg-card motion-reduce:transition-none";
 /** The browser's own date field (phones show their date picker), drawn like the Input next to it. */
 export const DATE_INPUT =
   "h-10 w-full min-w-0 rounded-input border border-border-input bg-muted px-3.5 text-sm outline-offset-2 outline-primary-text transition-colors hover:border-border-input-hover focus-visible:outline-2 motion-reduce:transition-none md:h-9";
@@ -357,7 +356,7 @@ export function CardPanel({
               else e.currentTarget.value = card.title;
             }}
             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())}
-            className={cn(TITLE_FIELD, "text-xl md:text-2xl")}
+            className={cn(TITLE_FIELD, "text-2xl md:text-3xl")}
           />
           {loading ? (
             <Pulse className="h-28" />
@@ -370,14 +369,14 @@ export function CardPanel({
             maxLength={10_000}
             placeholder={t.card.descriptionPlaceholder}
             onBlur={(e) => e.currentTarget.value !== card.description && update({ description: e.currentTarget.value })}
-            className="min-h-20 resize-y bg-card px-4 leading-relaxed shadow-panel"
+            className="min-h-24 resize-y px-4 text-base leading-relaxed"
           />
           )}
         </ReadOnly>
 
         {/* Properties: right column on wide screens, right under the title on phones */}
-        <aside aria-label={t.card.properties} className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <ReadOnly when={locked} className="flex flex-col gap-1 rounded-2xl bg-card p-3 shadow-panel dark:border">
+        <aside aria-label={t.card.properties} className="flex flex-col gap-4 self-start rounded-2xl bg-muted p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <ReadOnly when={locked} className="flex flex-col gap-1">
             {card.boardId === null ? (
               // An inbox card picks a BOARD; it lands in that board's first column.
               <Property icon={CircleDot} label={t.card.board} htmlFor="card-column">
@@ -499,7 +498,7 @@ export function CardPanel({
             </Property>
 
             <Property icon={Timer} label={t.time.tracked}>
-              {loading ? <Pulse muted className="h-9 w-36 rounded-full" /> : <TimeTracked card={card} readOnly={readOnly} />}
+              {loading ? <Pulse muted className="h-9 w-36 rounded-item" /> : <TimeTracked card={card} readOnly={readOnly} />}
             </Property>
 
             <Property icon={Tag} label={t.card.tags}>
@@ -545,7 +544,7 @@ export function CardPanel({
           {loading ? (
             <Pulse className="h-24" />
           ) : (
-          <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2.5 rounded-2xl bg-card p-4 text-sm shadow-panel dark:border">
+          <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2.5 border-t border-input pt-4 text-sm">
             <dt className="flex items-center gap-2 text-muted-foreground">
               <History className="size-4" aria-hidden="true" /> {t.card.created}
             </dt>
@@ -570,7 +569,7 @@ export function CardPanel({
         {loading ? (
           <div className="flex min-w-0 flex-col gap-6 lg:col-start-1">
             <Pulse className="h-20" />
-            <Pulse className="h-11 w-full max-w-md rounded-full" />
+            <Pulse className="h-11 w-full max-w-md rounded-item" />
             <Pulse className="h-40" />
           </div>
         ) : (
@@ -578,8 +577,8 @@ export function CardPanel({
           <ReadOnly
             when={locked}
             className={cn(
-              "flex flex-col gap-2 rounded-2xl p-4",
-              card.blockedReason ? "bg-pal-red-soft" : "bg-card shadow-panel dark:border",
+              "flex flex-col gap-2",
+              card.blockedReason && "rounded-2xl bg-pal-red-soft p-4",
             )}
           >
             <Label
@@ -676,7 +675,7 @@ function Pulse({ className, muted = false }: { className?: string; muted?: boole
       aria-hidden="true"
       className={cn(
         "animate-pulse rounded-2xl motion-reduce:animate-none",
-        muted ? "bg-muted" : "bg-card shadow-panel dark:border",
+        muted ? "bg-muted" : "bg-card shadow-panel",
         className,
       )}
     />
@@ -709,7 +708,7 @@ function Breadcrumb({ board, column }: { board: PanelBoard | null; column: Colum
           {/* The column's own color (as on the board), or neutral when it has none. */}
           <span
             className={cn(
-              "inline-flex min-w-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium",
+              "inline-flex min-w-0 items-center gap-1.5 rounded-mini bg-muted px-2.5 py-0.5 text-xs font-medium",
             )}
           >
             <span
@@ -850,19 +849,19 @@ export function PanelShell({
         {/* Opening: the sheet glides in on a soft spring while the page dims. Closing is quicker. */}
         <Dialog.Backdrop
           className={cn(
-            "fixed inset-0 z-40 bg-black/25 transition-opacity duration-(--duration-slow) ease-(--ease-out) data-ending-style:opacity-0 data-ending-style:duration-(--duration-base) data-starting-style:opacity-0 motion-reduce:transition-none dark:bg-black/50",
+            "fixed inset-0 z-50 bg-(--overlay) transition-opacity duration-(--duration-slow) ease-(--ease-out) data-ending-style:opacity-0 data-ending-style:duration-(--duration-base) data-starting-style:opacity-0 motion-reduce:transition-none",
             instant && "data-starting-style:opacity-100",
           )}
         />
         <Dialog.Popup
           finalFocus={() => firstVisible(returnFocusTo) ?? true}
           className={cn(
-            "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-2xl outline-none transition-[translate,opacity] duration-(--duration-slow) ease-(--ease-spring) will-change-transform data-ending-style:translate-x-full data-ending-style:duration-(--duration-base) data-ending-style:ease-(--ease-in) data-starting-style:translate-x-full motion-reduce:transition-none motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0 dark:sm:border-l",
-            wide ? "sm:max-w-3xl md:inset-y-2 md:right-2 md:overflow-hidden md:rounded-3xl lg:max-w-5xl dark:md:border" : "sm:max-w-lg",
+            "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-xl outline-none transition-[translate,opacity] duration-(--duration-slow) ease-(--ease-spring) will-change-transform data-ending-style:translate-x-full data-ending-style:duration-(--duration-base) data-ending-style:ease-(--ease-in) data-starting-style:translate-x-full motion-reduce:transition-none motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0 dark:sm:border-l",
+            wide ? "sm:max-w-3xl md:inset-y-3 md:right-3 md:overflow-hidden md:rounded-3xl lg:max-w-6xl" : "sm:max-w-lg",
             instant && "data-starting-style:translate-x-0",
           )}
         >
-          <header className="flex items-center gap-2 px-4 py-2.5 md:px-6">
+          <header className="flex items-center gap-2 border-b px-4 py-2.5 md:px-8">
             <Dialog.Title
               className={cn("flex-1 truncate text-sm font-medium text-muted-foreground", toolbar && "sr-only")}
             >
@@ -878,7 +877,7 @@ export function PanelShell({
               <X className="size-5" aria-hidden="true" />
             </Dialog.Close>
           </header>
-          <div className={cn("flex flex-1 flex-col gap-6 overflow-y-auto px-4 py-5", wide && "md:px-8 md:py-6")}>
+          <div className={cn("flex flex-1 flex-col gap-6 overflow-y-auto px-4 py-5", wide && "md:px-8 md:py-8")}>
             {children}
           </div>
           {footer && <footer className="flex flex-wrap items-center gap-2 border-t bg-card px-4 py-3">{footer}</footer>}
@@ -1002,7 +1001,7 @@ function Links({ card }: { card: CardDetail }) {
 
   return (
     <section className="flex flex-col gap-2" aria-labelledby="links-heading">
-      <h3 id="links-heading" className="flex items-center gap-2 text-sm font-semibold">
+      <h3 id="links-heading" className="text-lg font-bold tracking-[-0.025em]">
         {t.card.links}
       </h3>
       <ul className="flex flex-col gap-1">
@@ -1013,7 +1012,7 @@ function Links({ card }: { card: CardDetail }) {
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-1 text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-1 text-sm text-brand-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >
               <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{link.label ?? link.url}</span>
@@ -1089,13 +1088,13 @@ function Assignees({
               )
             }
             className={cn(
-              "gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs font-normal data-disabled:opacity-100",
+              "gap-1.5 rounded-mini border py-0.5 pr-2.5 pl-0.5 text-xs font-normal data-disabled:opacity-100",
               on
-                ? "border-transparent bg-ink font-medium hover:bg-ink data-pressed:bg-ink data-pressed:text-ink-foreground"
+                ? "border-transparent bg-primary font-medium hover:bg-primary data-pressed:bg-primary data-pressed:text-primary-foreground"
                 : "text-muted-foreground opacity-70 hover:opacity-100 data-disabled:opacity-70",
             )}
           >
-            <Avatar name={person.name} src={person.avatarUrl} size="sm" className={cn("ring-0", on && "bg-ink-foreground/15 text-ink-foreground")} decorative />
+            <Avatar name={person.name} src={person.avatarUrl} size="sm" className={cn("ring-0", on && "bg-white/20 text-white")} decorative />
             <span className="max-w-24 truncate">{person.name}</span>
           </Toggle>
         );

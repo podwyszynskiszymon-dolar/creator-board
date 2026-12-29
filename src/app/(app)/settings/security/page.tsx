@@ -36,8 +36,8 @@ export default async function SecuritySettingsPage() {
           <span
             className={
               twoFactorOn
-                ? "rounded-full bg-pal-green-soft px-2 py-0.5 text-xs font-medium text-pal-green-text"
-                : "rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                ? "rounded-mini bg-pal-green-soft px-2 py-0.5 text-xs font-medium text-pal-green-text"
+                : "rounded-mini bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
             }
           >
             {twoFactorOn ? t.settings.on : t.settings.off}

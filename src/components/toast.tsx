@@ -92,7 +92,7 @@ function ToastItem({ toast, onDismiss, onShow }: { toast: Toast; onDismiss: (id:
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
       className={cn(
-        // Dark (ink) toasts, like the hero card: they stand out from the light page without a border.
+        // Dark (ink) toasts: they stand out from the light page without a border.
         "pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl bg-ink py-2.5 pr-2.5 pl-4 text-sm text-ink-foreground shadow-lift",
         "animate-in fade-in slide-in-from-bottom-4 zoom-in-95 duration-(--duration-slow) ease-(--ease-spring) motion-reduce:animate-none",
         toast.tone === "error" && "bg-destructive text-white",
@@ -101,7 +101,7 @@ function ToastItem({ toast, onDismiss, onShow }: { toast: Toast; onDismiss: (id:
       {/* Messages from the server arrive in English; msg() shows them in the app's language. */}
       <span className="flex-1">{msg(toast.message)}</span>
       {toast.undoTx && (
-        <Button size="sm" disabled={undoing} onClick={undo} className="bg-caramel text-[#161616] shadow-none hover:bg-caramel/90">
+        <Button size="sm" disabled={undoing} onClick={undo} className="bg-brand text-brand-foreground shadow-none hover:bg-brand/90">
           {undoing ? t.common.undoing : t.common.undo}
         </Button>
       )}
@@ -109,7 +109,7 @@ function ToastItem({ toast, onDismiss, onShow }: { toast: Toast; onDismiss: (id:
         type="button"
         aria-label={t.common.closeMessage}
         onClick={() => onDismiss(toast.id)}
-        className="flex size-8 items-center justify-center rounded-full text-current/70 transition-colors hover:bg-current/10 hover:text-current"
+        className="flex size-10 md:size-8 items-center justify-center rounded-item text-current/70 transition-colors hover:bg-current/10 hover:text-current"
       >
         <X className="size-4" aria-hidden="true" />
       </button>

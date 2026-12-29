@@ -45,7 +45,7 @@ export function SettingsCard({
           />
         )}
         <div className="min-w-0 flex-1">
-          <h2 id={id} className={cn("text-lg font-semibold", danger && "text-destructive")}>
+          <h2 id={id} className={cn("text-lg font-bold tracking-[-0.025em]", danger && "text-destructive")}>
             {title}
           </h2>
           {description && <p className="text-sm text-muted-foreground">{description}</p>}

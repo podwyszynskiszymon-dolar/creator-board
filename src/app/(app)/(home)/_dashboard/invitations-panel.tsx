@@ -1,6 +1,5 @@
 "use client";
 
-import { MailOpen } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
@@ -40,7 +39,7 @@ export function InvitationsPanel({ invitations }: { invitations: MyInvitation[] 
   }
 
   return (
-    <Panel title={t.dashboard.invitations} icon={MailOpen} className="border-primary/30">
+    <Panel title={t.dashboard.invitations} className="border-primary/30">
       <ul className="flex flex-col gap-2">
         {invitations.map((invitation) => {
           return (

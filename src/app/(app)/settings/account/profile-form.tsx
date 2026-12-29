@@ -72,7 +72,7 @@ export function ProfileForm({
           <Avatar name={shownName} src={avatarUrl} size="xl" />
           {/* A label around a hidden file input: works with mouse, touch and keyboard. */}
           <label
-            className="absolute right-0 bottom-0 flex size-10 cursor-pointer items-center justify-center rounded-full border bg-card text-muted-foreground shadow-sm hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring"
+            className="absolute right-0 bottom-0 flex size-10 cursor-pointer items-center justify-center rounded-item border bg-card text-muted-foreground shadow-sm hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring"
             title={t.settings.changePhoto}
           >
             {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Camera className="size-4" aria-hidden="true" />}

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ChartPie, ChevronDown, Inbox } from "lucide-react";
+import { AlertTriangle, ChevronDown, Inbox } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
@@ -24,7 +24,7 @@ function ChartPlaceholder({ className }: { className: string }) {
 // It also keeps the chart library out of every page except the Dashboard.
 const DoneRing = dynamic(() => import("./overview-charts").then((module) => module.DoneRing), {
   ssr: false,
-  loading: () => <ChartPlaceholder className="size-32 rounded-full" />,
+  loading: () => <ChartPlaceholder className="size-32 rounded-item" />,
 });
 const DueBars = dynamic(() => import("./overview-charts").then((module) => module.DueBars), {
   ssr: false,
@@ -81,23 +81,23 @@ export function OverviewPanel({
     document.getElementById(DEADLINES_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
-    <Panel title={t.dashboard.overview} icon={ChartPie} className={className}>
-      <div className="grid gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+    <Panel title={t.dashboard.overview} className={className}>
+      <div className="grid gap-6 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
         {/* Done vs open */}
-        <figure className="flex items-center gap-4 sm:flex-col sm:gap-3">
+        <figure className="flex items-center gap-5 @xl:flex-col @xl:gap-3">
           <div className="relative grid size-32 shrink-0 place-items-center">
             <div className="absolute inset-0">
               <DoneRing done={done} open={open} />
             </div>
             <span className="relative flex flex-col items-center leading-none">
-              <span className="text-2xl font-bold tabular-nums">{percent}%</span>
+              <span className="text-2xl font-bold tracking-[-0.03em] tabular-nums">{percent}%</span>
               <span className="mt-1 text-xs text-muted-foreground">{t.dashboard.doneLabel}</span>
             </span>
           </div>
-          <figcaption className="flex flex-col gap-1.5 text-sm sm:flex-row sm:gap-3">
+          <figcaption className="flex flex-col gap-1.5 text-sm @xl:flex-row @xl:gap-3">
             <span className="sr-only">{t.dashboard.doneVsOpen}</span>
             <Legend tone="bg-pal-green" label={t.dashboard.doneLabel} value={done} />
-            <Legend tone="bg-caramel" label={t.dashboard.openLabel} value={open} />
+            <Legend tone="bg-pal-amber" label={t.dashboard.openLabel} value={open} />
           </figcaption>
         </figure>
 
@@ -149,7 +149,7 @@ function BlockedStat({ cards, total }: { cards: BlockedCard[]; total: number }) 
   return (
     <div className="border-t pt-4">
       <Popover.Root>
-        <Popover.Trigger className="flex min-h-10 items-center gap-2 rounded-input bg-pal-red-soft px-3 text-sm font-medium text-pal-red-text transition-colors hover:bg-pal-red-soft/70 focus-visible:outline-2 focus-visible:outline-ring">
+        <Popover.Trigger className="flex -ml-2 min-h-10 items-center gap-2 rounded-item px-2 text-sm font-medium text-pal-red-text transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
           <AlertTriangle className="size-4" aria-hidden="true" />
           {t.dashboard.blockedCount(total)}
           <ChevronDown className="size-4" aria-hidden="true" />

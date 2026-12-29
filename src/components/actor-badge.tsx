@@ -6,7 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { useI18n } from "@/i18n/client";
 import type { ActivityPerson } from "@/lib/activity";
 
-const PILL = "inline-flex max-w-48 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium";
+const PILL = "inline-flex max-w-48 items-center gap-1 rounded-mini px-2 py-0.5 text-xs font-medium";
 
 /**
  * Who made a change, in the Activity views:
@@ -22,7 +22,7 @@ export function ActorBadge({ actor, person }: { actor: "user" | "claude"; person
 
   if (actor === "claude") {
     return (
-      <span className={`${PILL} bg-caramel-soft text-caramel-text`}>
+      <span className={`${PILL} bg-brand-soft text-brand-text`}>
         <Bot className="size-3 shrink-0" aria-hidden="true" />
         <span className="truncate">{name ? t.activity.claudeFor(name) : "Claude"}</span>
       </span>

@@ -21,7 +21,7 @@ import {
 } from "@/lib/board-sort";
 import { useI18n } from "@/i18n/client";
 import { doneColumnId } from "@/lib/board-layout";
-import { asPaletteColor, DONE_FADE, ROW_ACCENT } from "@/lib/palette-styles";
+import { asPaletteColor, DONE_FADE } from "@/lib/palette-styles";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
@@ -111,29 +111,25 @@ export function BoardList({
           {columns.map((column) => {
             const inColumn = cards.filter((card) => card.columnId === column.id && visibleIds.has(card.id));
             if (inColumn.length === 0) return null;
-            const listColor = asPaletteColor(column.color);
             return (
               <section key={column.id} aria-labelledby={`list-${column.id}`} className="flex flex-col gap-2">
-                <h3 id={`list-${column.id}`} className="flex items-center gap-2 text-sm font-semibold">
+                <h3 id={`list-${column.id}`} className="flex items-center gap-2 text-base font-bold tracking-[-0.02em]">
                   <ColumnName column={column} />
-                  <span className="rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground tabular-nums">
+                  <span className="text-xs font-normal text-muted-foreground tabular-nums">
                     {inColumn.length}
                   </span>
                 </h3>
-                <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card dark:border shadow-panel">
+                <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card shadow-panel">
                   {inColumn.map((card) => (
                     <li key={card.id} data-card-id={card.id} className={cn(fadeIfDone(card))}>
                       <Link
                         href={cardHref(card.id)}
                         scroll={false}
                         onClick={(event) => openFast(event, card)}
-                        className={cn(
-                          "flex flex-col gap-1.5 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:flex-row md:items-center md:gap-4",
-                          listColor && ROW_ACCENT[listColor],
-                        )}
+                        className="flex flex-col gap-1.5 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:flex-row md:items-center md:gap-4"
                       >
                         <span className="text-sm font-medium break-words md:flex-1">{card.title}</span>
-                        <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                           <Tags ids={card.tagIds} tags={tagMap} />
                           <PriorityPill priority={card.priority} />
                           {card.dueDate && <DueDateChip dueDate={card.dueDate} />}
@@ -154,7 +150,7 @@ export function BoardList({
           {/* Phones and tablets: compact rows + a sort dropdown. */}
           <div className="flex flex-col gap-3 lg:hidden">
             <SortPicker sort={sort} onChange={setSort} />
-            <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card shadow-panel dark:border">
+            <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card shadow-panel">
               {rows.map((card) => (
                 <li key={card.id} data-card-id={card.id} className={cn(fadeIfDone(card))}>
                   <Link
@@ -164,7 +160,7 @@ export function BoardList({
                     className="flex flex-col gap-1.5 px-4 py-3 outline-none hover:bg-muted/50 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                   >
                     <span className="text-sm font-medium break-words">{card.title}</span>
-                    <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <ColumnName column={columnById.get(card.columnId ?? "")} />
                       <PriorityPill priority={card.priority} />
                       {card.dueDate && <DueDateChip dueDate={card.dueDate} />}
@@ -180,9 +176,9 @@ export function BoardList({
           </div>
 
           {/* Wide screens: a table with sortable headers. */}
-          <div className="hidden overflow-hidden rounded-2xl bg-card shadow-panel dark:border lg:block">
+          <div className="hidden overflow-hidden rounded-2xl bg-card shadow-panel lg:block">
             <table className="w-full table-fixed text-sm">
-              <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+              <thead className="border-b text-left text-xs text-muted-foreground">
                 <tr>
                   <HeaderCell label={t.board.sort.title} sortKey="title" sort={sort} onSort={setSort} className="w-[27%]" />
                   <HeaderCell label={t.board.sort.column} sortKey="column" sort={sort} onSort={setSort} className="w-[13%]" />
@@ -226,7 +222,7 @@ export function BoardList({
                     </td>
                     <td className="px-3 py-2.5">
                       {card.tagIds.length > 0 ? (
-                        <span className="flex flex-wrap gap-1">
+                        <span className="flex flex-wrap gap-x-2.5 gap-y-1">
                           <Tags ids={card.tagIds} tags={tagMap} />
                         </span>
                       ) : (
@@ -342,7 +338,7 @@ function SortPicker({ sort, onChange }: { sort: BoardSort; onChange: (next: Boar
           type="button"
           onClick={() => onChange({ key: sort.key, dir: sort.dir === "asc" ? "desc" : "asc" })}
           aria-label={sort.dir === "asc" ? t.board.sortedAscending : t.board.sortedDescending}
-          className="flex size-10 items-center justify-center rounded-full bg-card shadow-panel dark:border hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
+          className="flex size-10 items-center justify-center rounded-item bg-card shadow-panel hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
         >
           {sort.dir === "asc" ? <ArrowUp className="size-4" aria-hidden="true" /> : <ArrowDown className="size-4" aria-hidden="true" />}
         </button>

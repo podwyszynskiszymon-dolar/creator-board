@@ -20,7 +20,7 @@ const VIEW_ICON: Record<BoardView, LucideIcon> = {
 /**
  * Board | List | Table | Timeline tabs. Built in the browser from the live
  * address, because filters change the address without asking the server; the
- * links must keep them.
+ * links must keep them. The open tab has a crimson line under it.
  */
 export function ViewSwitch() {
   const { t } = useI18n();
@@ -31,8 +31,8 @@ export function ViewSwitch() {
     hrefWith(pathname, searchParams, { view: target === "board" ? null : target, card: null, new: null });
 
   return (
-    <nav aria-label={t.board.viewNav} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
-      <div className="flex w-max gap-1 rounded-full bg-card p-1 shadow-panel dark:border">
+    <nav aria-label={t.board.viewNav} className="-mx-3 overflow-x-auto [scrollbar-width:none]">
+      <div className="flex w-max gap-1">
         {BOARD_VIEWS.map((target) => {
           const Icon = VIEW_ICON[target];
           const label = t.board.views[target];
@@ -44,11 +44,11 @@ export function ViewSwitch() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 // Small phones: the views you are not on show only their icon, so all four fit.
-                "relative isolate flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-3 text-sm sm:px-4 text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-9",
-                active && "font-medium text-ink-foreground hover:text-ink-foreground",
+                "relative isolate flex h-11 min-w-11 items-center justify-center gap-2 px-3 text-sm font-medium text-foreground/70 transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring md:h-10",
+                active && "font-semibold text-foreground",
               )}
             >
-              {active && <ActivePill name="view-pill" />}
+              {active && <ActivePill name="view-pill" className="inset-x-3 top-auto h-[3px] rounded-none bg-brand" />}
               <Icon className="size-4 shrink-0" aria-hidden="true" />
               <span className={active ? undefined : "max-sm:sr-only"}>{label}</span>
             </Link>

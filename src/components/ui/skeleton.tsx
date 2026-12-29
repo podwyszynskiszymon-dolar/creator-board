@@ -37,7 +37,7 @@ export function PageSkeleton({ label, rows = 5 }: { label: string; rows?: number
           <Block className="h-9 w-48" />
           <Block className="h-4 w-72 max-w-full" />
         </div>
-        <Block className="h-10 w-80 max-w-full rounded-full" />
+        <Block className="h-10 w-80 max-w-full rounded-item" />
         <div className="flex flex-col gap-3">
           {Array.from({ length: rows }, (_, index) => (
             <Block key={index} className="h-16 rounded-2xl" />

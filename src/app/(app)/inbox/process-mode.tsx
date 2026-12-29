@@ -85,8 +85,8 @@ export function ProcessMode({ cards, boards }: { cards: CardSummary[]; boards: B
 
   if (!card) {
     return (
-      <section className="flex flex-col items-center gap-3 rounded-3xl bg-card px-6 py-14 text-center shadow-panel dark:border">
-        <PartyPopper className="size-8 text-caramel" aria-hidden="true" />
+      <section className="flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-14 text-center shadow-panel">
+        <PartyPopper className="size-8 text-brand" aria-hidden="true" />
         <h2 className="text-xl font-semibold">{t.inbox.inboxZero}</h2>
         <p className="max-w-sm text-sm text-muted-foreground">{t.inbox.inboxZeroHint}</p>
         <Button onClick={exit} className={BIG}>
@@ -111,10 +111,10 @@ export function ProcessMode({ cards, boards }: { cards: CardSummary[]; boards: B
       {/* Progress through the inbox. SVG attributes, not an inline style (the CSP blocks those). */}
       <svg viewBox="0 0 100 1" preserveAspectRatio="none" className="h-1 w-full overflow-hidden rounded-full" aria-hidden="true">
         <rect width="100" height="1" className="fill-muted" />
-        <rect width={((position + 1) / cards.length) * 100} height="1" className="fill-caramel" />
+        <rect width={((position + 1) / cards.length) * 100} height="1" className="fill-brand" />
       </svg>
 
-      <article key={card.id} className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-panel md:p-8 dark:border">
+      <article key={card.id} className="flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-panel md:p-7">
         <TitleField cardId={card.id} title={card.title} />
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <PriorityPill priority={card.priority} />
@@ -124,7 +124,7 @@ export function ProcessMode({ cards, boards }: { cards: CardSummary[]; boards: B
           )}
           <Link
             href={`/inbox?card=${card.id}`}
-            className="ml-auto flex h-10 items-center gap-1.5 rounded-full px-3 font-medium hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-8"
+            className="ml-auto flex h-10 items-center gap-1.5 rounded-item px-3 font-medium hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-8"
           >
             <ExternalLink className="size-3.5" aria-hidden="true" /> {t.inbox.openCard}
           </Link>
@@ -226,7 +226,7 @@ function TitleField({ cardId, title }: { cardId: string; title: string }) {
         }
       }}
       aria-label={t.inbox.titleLabel}
-      className="w-full rounded-xl border border-transparent bg-transparent px-2 py-1 -mx-2 text-2xl font-semibold tracking-tight outline-none hover:border-border focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:text-3xl"
+      className="w-full rounded-xl border border-transparent bg-transparent px-2 py-1 -mx-2 text-2xl font-bold tracking-[-0.03em] outline-none hover:border-border focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:text-3xl"
     />
   );
 }

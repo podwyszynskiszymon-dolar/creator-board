@@ -20,7 +20,7 @@ export default async function BoardSettingsLoading() {
           <Block className="h-4 w-40" />
         </div>
         {[5, 3, 2].map((rows, box) => (
-          <div key={box} className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-panel dark:border">
+          <div key={box} className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-panel">
             <Block className="h-5 w-32" />
             {Array.from({ length: rows }, (_, row) => (
               <Block key={row} className="h-10 rounded-xl" />

@@ -13,17 +13,17 @@ import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis
  */
 
 const DONE = "var(--pal-green)";
-const OPEN = "var(--caramel)";
+const OPEN = "var(--pal-amber)";
 const EMPTY = "var(--muted)";
 const OVERDUE = "var(--pal-red)";
-const DAY = "var(--foreground)";
+const DAY = "var(--primary)";
 
 /** Respect "reduce motion": no grow-in animation. */
 function animate(): boolean {
   return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** A ring: done (green) vs open (caramel). An empty board set shows a grey ring. */
+/** A ring: done (green) vs open (amber). An empty board set shows a grey ring. */
 export function DoneRing({ done, open }: { done: number; open: number }) {
   const empty = done + open === 0;
   const data = empty

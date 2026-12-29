@@ -42,7 +42,7 @@ export default async function BoardSettingsPage({ params }: PageProps<"/boards/[
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-8">
       <Link
         href={`/boards/${board.data.id}`}
-        className="self-start text-sm text-muted-foreground underline-offset-4 hover:underline"
+        className="flex min-h-10 items-center self-start text-sm text-muted-foreground underline-offset-4 hover:underline md:min-h-0"
       >
         {t.boardSettings.backTo(board.data.name)}
       </Link>

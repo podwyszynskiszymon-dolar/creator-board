@@ -10,9 +10,7 @@ import { useRunningTimer } from "@/components/timer";
 import { Avatar } from "@/components/ui/avatar";
 import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
-import { DOT_COLOR } from "@/components/board-icon";
 import { DONE_FADE } from "@/lib/palette-styles";
-import type { PaletteColor } from "@/lib/schemas/boards";
 import { formatTracked } from "@/lib/time";
 import { hrefWith } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
@@ -34,13 +32,10 @@ export function CardTile({
   card,
   tags,
   drag,
-  accent = null,
   done = false,
 }: {
   card: CardSummary;
   tags: Map<string, TagInfo>;
-  /** The column's color: a thin bar of it on the tile's left edge (none in the inbox or a plain column). */
-  accent?: PaletteColor | null;
   /** The card is in the done column: shown faded (DONE_FADE). */
   done?: boolean;
   /** Drag and drop hooks from the column (left out for the floating copy while dragging). */
@@ -72,15 +67,12 @@ export function CardTile({
     <article
       data-card-id={card.id}
       className={cn(
-        // Only transform and shadow animate (cheap for the browser); the lift is a hint that the card can be picked up.
-        // card-enter (globals.css): rises in when it appears, and animates the hover lift.
-        "group card-enter relative overflow-hidden rounded-xl bg-card text-card-foreground shadow-panel hover:-translate-y-0.5 hover:shadow-lift motion-reduce:hover:translate-y-0 dark:border",
+        // The shadow on hover is a hint that the card can be picked up.
+        // card-enter (globals.css): rises in when it appears.
+        "group card-enter relative overflow-hidden rounded-xl bg-card text-card-foreground shadow-panel hover:shadow-lift",
         done && DONE_FADE,
       )}
     >
-      {accent && (
-        <span aria-hidden="true" className={cn("absolute inset-y-3 left-0 w-[3px] rounded-r-full", DOT_COLOR[accent])} />
-      )}
       <Link
         // Keeps the rest of the address (search, filters) while the panel is open.
         href={hrefWith(pathname, searchParams, { card: card.id, new: null })}
@@ -91,7 +83,7 @@ export function CardTile({
         role={undefined}
         // Show the panel straight away while the card's details load (opening-card.tsx).
         onClick={(event) => openFast(event, card)}
-        className="flex flex-col gap-2 rounded-xl p-3.5 outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-ring"
+        className="gap-2 p-3.5 flex flex-col rounded-xl outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-ring"
       >
         {card.coverUrl && (
           // Cover = the card's first photo, edge to edge at the top of the tile.
@@ -101,7 +93,7 @@ export function CardTile({
             src={card.coverUrl}
             alt=""
             loading="lazy"
-            className="-mx-3.5 -mt-3.5 mb-1 aspect-[16/9] w-[calc(100%+1.75rem)] max-w-none object-cover"
+            className="-mx-3.5 -mt-3.5 w-[calc(100%+1.75rem)] mb-1 aspect-[16/9] max-w-none object-cover"
           />
         )}
         {cardTags.length > 0 && (
@@ -111,9 +103,9 @@ export function CardTile({
             ))}
           </div>
         )}
-        <h3 className="pr-9 text-sm md:pr-6 leading-snug font-medium break-words">{card.title}</h3>
+        <h3 className="pr-9 text-[0.9375rem] leading-snug font-semibold tracking-[-0.01em] break-words md:pr-6">{card.title}</h3>
         {hasFooter && (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-muted-foreground">
             <PriorityPill priority={card.priority} />
             {card.dueDate && <DueDateChip dueDate={card.dueDate} />}
             {card.estimateMinutes !== null && <EstimateChip minutes={card.estimateMinutes} />}
@@ -140,12 +132,12 @@ export function CardTile({
             )}
             {(timing || card.trackedMinutes > 0) && (
               <span
-                className={cn("inline-flex items-center gap-1", timing && "font-medium text-caramel-text")}
+                className={cn("inline-flex items-center gap-1", timing && "font-medium text-brand-text")}
                 title={timing ? t.badges.timerRunning : t.badges.tracked(formatTracked(card.trackedMinutes))}
               >
                 {timing ? (
-                  // A small caramel dot breathes while your timer runs (the rest of the card stays still).
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-caramel motion-safe:animate-pulse" />
+                  // A small brand dot breathes while your timer runs (the rest of the card stays still).
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-brand motion-safe:animate-pulse" />
                 ) : (
                   <Timer className="size-3" aria-hidden="true" />
                 )}

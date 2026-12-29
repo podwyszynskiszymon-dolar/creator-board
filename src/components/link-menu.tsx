@@ -42,7 +42,7 @@ export function LinkMenu({
           <Menu.Item key={option.href} onClick={() => router.push(option.href)}>
             {option.label}
             {/* On the right, where the dropdown fields show theirs too. */}
-            <Check className={cn("ml-auto size-4 text-caramel-text", !option.active && "invisible")} aria-hidden="true" />
+            <Check className={cn("ml-auto size-4 text-brand-text", !option.active && "invisible")} aria-hidden="true" />
           </Menu.Item>
         ))}
       </Menu.Content>

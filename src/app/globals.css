@@ -63,9 +63,11 @@
   --color-foreground: var(--foreground);
   --color-ink: var(--ink-surface);
   --color-ink-foreground: var(--ink-surface-foreground);
-  --color-caramel: var(--caramel);
-  --color-caramel-soft: var(--caramel-soft);
-  --color-caramel-text: var(--caramel-text);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-text: var(--brand-text);
+  --color-brand-foreground: #ffffff;
+  --color-frame: var(--frame);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
@@ -77,11 +79,6 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -98,15 +95,21 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --shadow-panel: 0 1px 2px var(--shadow-faint), 0 8px 24px -10px var(--shadow-soft);
-  --shadow-lift: 0 2px 4px var(--shadow-faint), 0 18px 40px -12px var(--shadow-soft);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* A crisp hairline around every box, no shadow. */
+  --shadow-panel: 0 0 0 1px var(--hairline);
+  --shadow-lift: 0 0 0 1px var(--hairline), 0 18px 40px -12px var(--shadow-soft);
+  /*
+   * Petal corners on every box: top left and bottom right round, the other two
+   * tight. Two values each, so use them on whole elements only (rounded-xl),
+   * never on one side (rounded-t-xl).
+   */
+  --radius-sm: 5px 2px;
+  --radius-md: 8px 2px;
+  --radius-lg: 9px 3px;
+  --radius-xl: 13px 3px;
+  --radius-2xl: 18px 4px;
+  --radius-3xl: 24px 5px;
+  --radius-4xl: 30px 6px;
   /* Height of the kit's buttons and fields: 40px like the rest of the app (the kit's own is 48px). */
   --spacing-input: 2.5rem;
 }
@@ -118,47 +121,42 @@
  */
 :root {
   color-scheme: light dark;
-  /* Light: a warm stone page, white cards, near-black ink.
-     Dark: a deep navy-black page (#0E1A1F), cards one step lighter.
-     Caramel is the only accent (focus, running timer, small highlights). */
-  --background: light-dark(#f1eeea, #0e1a1f);
-  --foreground: light-dark(#161616, #ece6e1);
-  --card: light-dark(#ffffff, #15242a);
+  /* szym-ui's own look: white, near-black text and crimson. "frame" is a very dark
+     wine, for the button on the dashboard's crimson band. */
+  --background: light-dark(#ffffff, #151013);
+  --foreground: light-dark(#1a1115, #f5eef0);
+  --card: light-dark(#ffffff, #1e171b);
   --card-foreground: var(--foreground);
-  --popover: light-dark(#ffffff, #1a2b32);
+  --popover: light-dark(#ffffff, #241c20);
   --popover-foreground: var(--foreground);
-  /* Ink: primary buttons, the selected pill and the dark "hero" card. */
-  --primary: light-dark(#161616, #ece6e1);
-  --primary-foreground: light-dark(#faf8f5, #10232a);
-  --ink-surface: light-dark(#161616, #ece6e1);
-  --ink-surface-foreground: light-dark(#faf8f5, #10232a);
-  --secondary: light-dark(#f6f3ef, #1c2e35);
+  --frame: light-dark(#26101a, #0c0709);
+  /* Crimson: main buttons, the selected item, the dashboard hero. */
+  --primary: light-dark(#a3123c, #c4214f);
+  --primary-foreground: #ffffff;
+  /* Ink: messages and floating bars that must stand out from the page. */
+  --ink-surface: light-dark(#26101a, #f8ecf0);
+  --ink-surface-foreground: light-dark(#fff6f8, #26101a);
+  --secondary: light-dark(#f6f2f4, #2a2126);
   --secondary-foreground: var(--foreground);
-  --muted: light-dark(#f6f3ef, #1c2e35);
-  --muted-foreground: light-dark(#6e6662, #a79e9c);
-  --accent: light-dark(#efe9e3, #22363e);
+  --muted: light-dark(#f6f2f4, #2a2126);
+  --muted-foreground: light-dark(#6b5e64, #b3a4aa);
+  --accent: light-dark(#f8e9ee, #3a2029);
   --accent-foreground: var(--foreground);
-  --caramel: light-dark(#b58863, #c99a73);
-  --caramel-soft: light-dark(#f5ede6, #33352f);
-  --caramel-text: light-dark(#7d5a3c, #dcc0a6);
-  --destructive: light-dark(#a8473d, #e0968c);
-  --border: light-dark(#e7e1db, rgb(255 255 255 / 8%));
-  --input: light-dark(#e2dbd4, rgb(255 255 255 / 12%));
-  --ring: var(--caramel);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.875rem;
-  /* Soft two-layer shadow (light-dark() takes colours only, so the colours switch, not the shadow). */
-  --shadow-faint: light-dark(rgb(40 30 20 / 0.04), rgb(0 0 0 / 0.25));
-  --shadow-soft: light-dark(rgb(40 30 20 / 0.08), rgb(0 0 0 / 0.35));
-  --sidebar: light-dark(#f1eeea, #0e1a1f);
+  /* A brighter crimson for small things: dots, focus rings, the running timer. */
+  --brand: light-dark(#cf1f50, #d43560);
+  --brand-soft: light-dark(#fdebf0, #3d1a26);
+  --brand-text: light-dark(#a3123c, #ff9ab3);
+  --destructive: light-dark(#b3261e, #ff8a7a);
+  --border: light-dark(#ebe3e6, rgb(255 255 255 / 10%));
+  --hairline: light-dark(#e8dfe3, rgb(255 255 255 / 10%));
+  --input: light-dark(#ddd2d7, rgb(255 255 255 / 15%));
+  --ring: light-dark(#cf1f50, #ff7d9c);
+  --shadow-soft: light-dark(rgb(60 10 30 / 0.22), rgb(0 0 0 / 0.6));
+  --sidebar: light-dark(#fbf8f9, #1a1417);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: light-dark(#e8e2dc, #1c2e35);
+  --sidebar-accent: light-dark(#f1e9ec, #2a2126);
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
@@ -185,68 +183,68 @@
  */
 :root {
   --background-alt: var(--popover);
-  --foreground-alt: light-dark(#4f4844, #c9c1bd);
+  --foreground-alt: light-dark(#4b3e44, #d3c6cb);
   /* Links, focus outlines, ticks and active tabs. */
-  --primary-text: var(--caramel-text);
+  --primary-text: var(--brand-text);
   /* The menu row or option under the pointer. */
   --highlight: var(--accent);
-  --destructive-foreground: light-dark(#ffffff, #10232a);
-  --rating: var(--caramel);
+  --destructive-foreground: light-dark(#ffffff, #26101a);
+  --rating: var(--brand);
   --border-input: var(--input);
-  --border-input-hover: light-dark(#b9aea5, rgb(255 255 255 / 30%));
-  --track: light-dark(#e2dbd4, rgb(255 255 255 / 14%));
+  --border-input-hover: light-dark(#a8959d, rgb(255 255 255 / 35%));
+  --track: light-dark(#e8dfe3, rgb(255 255 255 / 15%));
   --thumb: #ffffff;
-  --overlay: light-dark(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.5));
-  /* The app's soft shadows instead of the kit's hard 1px ones. */
-  --shadow-color-mini: 0 1px 2px var(--shadow-faint);
-  --shadow-color-mini-inset: inset 0 1px 0 var(--shadow-faint);
-  --shadow-color-btn: 0 1px 2px var(--shadow-faint), 0 8px 24px -10px var(--shadow-soft);
-  --shadow-color-card: 0 1px 2px var(--shadow-faint), 0 8px 24px -10px var(--shadow-soft);
-  --shadow-color-popover: 0 2px 4px var(--shadow-faint), 0 18px 40px -12px var(--shadow-soft);
+  --overlay: light-dark(rgb(38 16 26 / 0.45), rgb(0 0 0 / 0.6));
+  /* Flat buttons, fields and cards; only things that float have a shadow. */
+  --shadow-color-mini: 0 0 transparent;
+  --shadow-color-mini-inset: 0 0 transparent;
+  --shadow-color-btn: 0 0 transparent;
+  --shadow-color-card: 0 0 transparent;
+  --shadow-color-popover: 0 14px 36px -10px var(--shadow-soft);
   /* Petal corners: top left and bottom right round, the other two tight. */
-  --radius-base: 14px;
+  --radius-base: 12px;
   --radius-tight: 3px;
 }
 
+
 /*
- * The palette: ten earthy colours (clay, ochre, sage, denim, plum, ...) that sit
- * with the stone and ink neutrals. Muted on purpose, so
- * boards, tags, columns, priorities and status colours read as one family.
- * Each has three strengths: the solid colour (dots, bars, edges), a soft tint
- * (backgrounds) and a text colour that stays readable on that tint.
- * The names match public.palette_color in the database.
+ * The palette: ten clear colours for boards, columns, tags and priorities. They
+ * are written in oklch (lightness, strength, hue), so every colour has the same
+ * lightness and only the hue changes. Each has three strengths: solid (icons,
+ * bars), soft (a column or board header) and a text colour that stays readable
+ * on the soft one. The names match public.palette_color in the database.
  */
 :root {
-  --pal-slate: light-dark(#6F7F88, #89969D);
-  --pal-slate-soft: light-dark(#EBEDEE, #2B3A41);
-  --pal-slate-text: light-dark(#566268, #AEB3B5);
-  --pal-red: light-dark(#B5655A, #C28178);
-  --pal-red-soft: light-dark(#F5E9E8, #3B3436);
-  --pal-red-text: light-dark(#884F47, #D1A69E);
-  --pal-orange: light-dark(#C07A4F, #CB926F);
-  --pal-orange-soft: light-dark(#F6ECE6, #3E3933);
-  --pal-orange-text: light-dark(#8A5A3D, #D6B098);
-  --pal-amber: light-dark(#C29A4A, #CDAC6B);
-  --pal-amber-soft: light-dark(#F6F1E6, #3F4032);
-  --pal-amber-text: light-dark(#7D6535, #D7C096);
-  --pal-green: light-dark(#7E9273, #95A68C);
-  --pal-green-soft: light-dark(#EDF0EB, #2E3E3C);
-  --pal-green-text: light-dark(#5D6A55, #B5BCAA);
-  --pal-teal: light-dark(#5F8C86, #7CA19C);
-  --pal-teal-soft: light-dark(#E9EFEE, #273D40);
-  --pal-teal-text: light-dark(#4B6B67, #A6B9B4);
-  --pal-blue: light-dark(#5B7A99, #7992AB);
-  --pal-blue-soft: light-dark(#E8ECF1, #263945);
-  --pal-blue-text: light-dark(#485E74, #A4B0BD);
-  --pal-indigo: light-dark(#4F5D86, #6F7A9C);
-  --pal-indigo-soft: light-dark(#E6E8EE, #233240);
-  --pal-indigo-text: light-dark(#3F4967, #9EA2B4);
-  --pal-violet: light-dark(#85688F, #9B83A3);
-  --pal-violet-soft: light-dark(#EEEAEF, #303442);
-  --pal-violet-text: light-dark(#66516D, #B9A7B8);
-  --pal-pink: light-dark(#B77A8A, #C4929F);
-  --pal-pink-soft: light-dark(#F5ECEF, #3C3941);
-  --pal-pink-text: light-dark(#835A65, #D2B0B6);
+  --pal-slate: light-dark(oklch(0.55 0.02 260), oklch(0.61 0.018 260));
+  --pal-slate-soft: light-dark(oklch(0.955 0.004 260), oklch(0.27 0.006 260));
+  --pal-slate-text: light-dark(oklch(0.43 0.014 260), oklch(0.84 0.01 260));
+  --pal-red: light-dark(oklch(0.62 0.19 27), oklch(0.68 0.171 27));
+  --pal-red-soft: light-dark(oklch(0.955 0.035 27), oklch(0.27 0.05 27));
+  --pal-red-text: light-dark(oklch(0.43 0.129 27), oklch(0.84 0.099 27));
+  --pal-orange: light-dark(oklch(0.62 0.16 50), oklch(0.68 0.144 50));
+  --pal-orange-soft: light-dark(oklch(0.955 0.032 50), oklch(0.27 0.048 50));
+  --pal-orange-text: light-dark(oklch(0.43 0.109 50), oklch(0.84 0.083 50));
+  --pal-amber: light-dark(oklch(0.7 0.14 78), oklch(0.76 0.126 78));
+  --pal-amber-soft: light-dark(oklch(0.955 0.028 78), oklch(0.27 0.042 78));
+  --pal-amber-text: light-dark(oklch(0.43 0.095 78), oklch(0.84 0.073 78));
+  --pal-green: light-dark(oklch(0.62 0.15 150), oklch(0.68 0.135 150));
+  --pal-green-soft: light-dark(oklch(0.955 0.03 150), oklch(0.27 0.045 150));
+  --pal-green-text: light-dark(oklch(0.43 0.102 150), oklch(0.84 0.078 150));
+  --pal-teal: light-dark(oklch(0.62 0.11 190), oklch(0.68 0.099 190));
+  --pal-teal-soft: light-dark(oklch(0.955 0.022 190), oklch(0.27 0.033 190));
+  --pal-teal-text: light-dark(oklch(0.43 0.075 190), oklch(0.84 0.057 190));
+  --pal-blue: light-dark(oklch(0.62 0.15 245), oklch(0.68 0.135 245));
+  --pal-blue-soft: light-dark(oklch(0.955 0.03 245), oklch(0.27 0.045 245));
+  --pal-blue-text: light-dark(oklch(0.43 0.102 245), oklch(0.84 0.078 245));
+  --pal-indigo: light-dark(oklch(0.62 0.17 275), oklch(0.68 0.153 275));
+  --pal-indigo-soft: light-dark(oklch(0.955 0.034 275), oklch(0.27 0.05 275));
+  --pal-indigo-text: light-dark(oklch(0.43 0.116 275), oklch(0.84 0.088 275));
+  --pal-violet: light-dark(oklch(0.62 0.18 303), oklch(0.68 0.162 303));
+  --pal-violet-soft: light-dark(oklch(0.955 0.035 303), oklch(0.27 0.05 303));
+  --pal-violet-text: light-dark(oklch(0.43 0.122 303), oklch(0.84 0.094 303));
+  --pal-pink: light-dark(oklch(0.62 0.18 348), oklch(0.68 0.162 348));
+  --pal-pink-soft: light-dark(oklch(0.955 0.035 348), oklch(0.27 0.05 348));
+  --pal-pink-text: light-dark(oklch(0.43 0.122 348), oklch(0.84 0.094 348));
   /* Status colours come from the same family. */
   --danger: var(--pal-red-text);
   --danger-soft: var(--pal-red-soft);
@@ -321,9 +319,9 @@
   background-color: color-mix(in oklab, var(--accent) 85%, transparent);
 }
 
-/* Radios in the ink colour. */
+/* Radios in crimson. */
 input[type="radio"] {
-  accent-color: var(--ink-surface);
+  accent-color: var(--primary);
 }
 
 /*

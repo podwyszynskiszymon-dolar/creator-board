@@ -17,18 +17,12 @@ import { createCardAction } from "../cards/actions";
  */
 export function QuickCapture({
   placeholder,
-  inputId,
-  compact = false,
-  onInk = false,
+  slim = false,
   autoFocus = false,
 }: {
   placeholder?: string;
-  /** Lets another button jump to this box (the dashboard's "Capture an idea"). */
-  inputId?: string;
-  /** Square "+" button only (the dashboard's narrow side column). */
-  compact?: boolean;
-  /** Drawn on the dark hero card (the dashboard): light text, caramel button. */
-  onInk?: boolean;
+  /** The smaller version on the dashboard's crimson band. */
+  slim?: boolean;
   /** Focus the field when the page opens (the phone bar's "+"). */
   autoFocus?: boolean;
 }) {
@@ -52,27 +46,24 @@ export function QuickCapture({
     <form onSubmit={submit} className="flex gap-2">
       <Input
         ref={input}
-        id={inputId}
         autoFocus={autoFocus}
         maxLength={200}
         placeholder={placeholder ?? t.inbox.capturePlaceholder}
         aria-label={t.inbox.newCardLabel}
         className={cn(
-          "h-12 min-w-0 flex-1 px-5",
-          onInk &&
-            "border-transparent bg-ink-foreground/10 text-ink-foreground placeholder:text-ink-foreground/55 hover:border-transparent hover:bg-ink-foreground/15",
+          "min-w-0 flex-1",
+          slim ? "h-11 border-transparent bg-card px-4 text-foreground outline-white" : "h-12 px-5",
         )}
       />
       <Button
         type="submit"
         disabled={pending}
         className={cn(
-          compact ? "size-12 p-0" : "h-12 px-5",
-          onInk && "bg-caramel text-[#161616] hover:bg-caramel/90",
+          slim ? "h-11 bg-frame px-5 text-white outline-white hover:bg-frame/85 max-sm:w-11 max-sm:px-0" : "h-12 px-5",
         )}
       >
-        <Plus className={compact ? "size-5" : undefined} aria-hidden="true" />
-        <span className={compact ? "sr-only" : "max-sm:sr-only"}>{t.inbox.add}</span>
+        <Plus aria-hidden="true" />
+        <span className="max-sm:sr-only">{t.inbox.add}</span>
       </Button>
     </form>
   );

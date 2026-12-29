@@ -10,7 +10,7 @@ export const THEME_MODES = ["light", "dark", "system"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 
 /** Accent colors a profile may hold (a subset of the database palette). Since the 2026-12
- * redesign the app uses one caramel accent and no longer shows a picker. */
+ * redesign the app uses one brand accent and no longer shows a picker. */
 export const ACCENTS = ["slate", "blue", "indigo", "violet", "teal", "pink"] as const;
 export type Accent = (typeof ACCENTS)[number];
 

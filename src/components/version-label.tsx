@@ -21,7 +21,7 @@ export function VersionLabel({
         className,
       )}
     >
-      <span className="size-1.5 shrink-0 rounded-full bg-caramel" aria-hidden="true" />
+      <span className="size-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
       <span>kanbanOS v{version}</span>
       <span aria-hidden="true">·</span>
       <span title={build === "dev" ? undefined : `Build ${build}`}>{build}</span>

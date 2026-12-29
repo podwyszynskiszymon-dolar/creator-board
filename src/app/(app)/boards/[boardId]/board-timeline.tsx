@@ -10,8 +10,7 @@ import { PriorityPill } from "@/components/card-badges";
 import { useI18n } from "@/i18n/client";
 import { INTL_LOCALE } from "@/i18n/locales";
 import { doneColumnId } from "@/lib/board-layout";
-import { asPaletteColor, DONE_FADE, ROW_ACCENT } from "@/lib/palette-styles";
-import type { PaletteColor } from "@/lib/schemas/boards";
+import { asPaletteColor, DONE_FADE } from "@/lib/palette-styles";
 import { isMonday, shortDate as shortDateIn, timelineDays, weekdayName as weekdayNameIn } from "@/lib/timeline";
 import { hrefWith } from "@/lib/url-params";
 import { useToday } from "@/lib/use-today";
@@ -99,7 +98,7 @@ export function BoardTimeline({
       ) : (
         <>
           {/* Wide screens: the grid. */}
-          <div className="hidden overflow-x-auto rounded-2xl bg-card dark:border shadow-panel lg:block">
+          <div className="hidden overflow-x-auto rounded-2xl bg-card shadow-panel lg:block">
             <table className="border-separate border-spacing-0 text-sm">
               <caption className="sr-only">{t.board.timelineCaption}</caption>
               <thead>
@@ -130,7 +129,7 @@ export function BoardTimeline({
                       className={cn(
                         "w-28 min-w-28 border-b px-2 py-1.5 text-left text-xs font-normal text-muted-foreground",
                         isMonday(day) && "border-l",
-                        day === today && "bg-caramel-soft font-semibold text-caramel-text",
+                        day === today && "bg-brand-soft font-semibold text-brand-text",
                       )}
                     >
                       <span className="block">{weekdayName(day)}</span>
@@ -180,7 +179,6 @@ export function BoardTimeline({
                                   href={cardHref(card.id)}
                                   overdue={card.dueDate < today}
                                   done={card.columnId === doneId}
-                                  accent={color}
                                 />
                               ))}
                             </div>
@@ -206,7 +204,7 @@ export function BoardTimeline({
                     day < today
                       ? "text-pal-red-text"
                       : day === today
-                        ? "text-primary"
+                        ? "text-brand-text"
                         : "text-muted-foreground",
                   )}
                 >
@@ -222,7 +220,6 @@ export function BoardTimeline({
                       overdue={card.dueDate < today}
                       done={card.columnId === doneId}
                       columnName={columns.find((column) => column.id === card.columnId)?.name}
-                      accent={asPaletteColor(columns.find((column) => column.id === card.columnId)?.color)}
                     />
                   ))}
                 </div>
@@ -251,7 +248,6 @@ export function BoardTimeline({
                     overdue={false}
                     done={card.columnId === doneId}
                     columnName={columns.find((column) => column.id === card.columnId)?.name}
-                    accent={asPaletteColor(columns.find((column) => column.id === card.columnId)?.color)}
                   />
                 ))}
               </div>
@@ -270,7 +266,6 @@ function TimelineCard({
   overdue,
   done,
   columnName,
-  accent,
 }: {
   card: CardSummary;
   href: string;
@@ -278,8 +273,6 @@ function TimelineCard({
   /** In the done column (the last one): shown faded. */
   done: boolean;
   columnName?: string | undefined;
-  /** The column's color, as a thin bar on the left (like the card tiles). */
-  accent: PaletteColor | null;
 }) {
   const { t } = useI18n();
   // Shows the card's panel at once while its details load (opening-card.tsx).
@@ -293,14 +286,13 @@ function TimelineCard({
         onClick={(event) => openFast(event, card)}
         title={card.title}
         className={cn(
-          "flex min-h-10 flex-col justify-center gap-0.5 rounded-xl bg-card px-2.5 py-1.5 text-xs shadow-panel transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring dark:border",
-          accent && ROW_ACCENT[accent],
+          "flex min-h-10 flex-col justify-center gap-0.5 rounded-xl bg-card px-2.5 py-1.5 text-xs shadow-panel transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
           overdue && "bg-pal-red-soft",
         )}
       >
         <span className="line-clamp-2 font-medium break-words">{card.title}</span>
         {(columnName || card.priority !== "none" || card.blocked) && (
-          <span className="flex flex-wrap items-center gap-1 text-muted-foreground">
+          <span className="flex flex-wrap items-center gap-2.5 text-muted-foreground">
             {columnName && <span>{columnName}</span>}
             <PriorityPill priority={card.priority} />
             {card.blocked && <AlertTriangle className="size-3 text-pal-red-text" aria-label={t.badges.blocked} />}

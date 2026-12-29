@@ -91,7 +91,7 @@ export function InboxList({ cards, boards }: { cards: CardSummary[]; boards: Boa
             <li
               key={card.id}
               className={cn(
-                "flex flex-col gap-1 rounded-[1.25rem] transition-shadow duration-150 motion-reduce:transition-none",
+                "flex flex-col gap-1 rounded-xl transition-shadow duration-150 motion-reduce:transition-none",
                 isSelected && "ring-2 ring-ring ring-offset-2 ring-offset-background",
               )}
             >
@@ -129,7 +129,7 @@ export function InboxList({ cards, boards }: { cards: CardSummary[]; boards: Boa
               boards={boards}
               disabled={pending}
               label={t.inbox.moveSelected(chosen.length)}
-              triggerClassName={buttonClass({ className: "gap-1.5 bg-caramel px-3 text-[#161616] hover:bg-caramel/90" })}
+              triggerClassName={buttonClass({ className: "gap-1.5 bg-brand px-3 text-brand-foreground hover:bg-brand/90" })}
               trigger={
                 <>
                   <ArrowRight className="size-4" aria-hidden="true" /> {t.inbox.moveTo}

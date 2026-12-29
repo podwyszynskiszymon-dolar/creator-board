@@ -15,10 +15,11 @@ export function ExportMenu({ href, label }: { href: string; label?: string }) {
   const download = (format: "md" | "json") => startDownload(`${href}?format=${format}`);
   return (
     <Menu.Root>
-      <Menu.Trigger className={buttonClass({ variant: "outline" })}>
+      <Menu.Trigger className={buttonClass({ variant: "ghost", className: "hover:bg-foreground/6 max-sm:px-3" })}>
         <Download className="size-4" aria-hidden="true" />
-        {label ?? t.export.export}
-        <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
+        {/* Phones: icon only, so the board's name keeps its room. */}
+        <span className="max-sm:sr-only">{label ?? t.export.export}</span>
+        <ChevronDown className="size-3.5 max-sm:hidden" aria-hidden="true" />
       </Menu.Trigger>
       <Menu.Content align="end" className="w-64">
         <ExportItems onPick={download} />

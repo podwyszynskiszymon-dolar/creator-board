@@ -196,7 +196,7 @@ function Section({
       {count === 0 ? (
         <EmptyState icon={Archive} title={empty} />
       ) : (
-        <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card dark:border shadow-panel">{children}</ul>
+        <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card shadow-panel">{children}</ul>
       )}
       {footnote && <p className="text-xs text-muted-foreground">{footnote}</p>}
     </section>
@@ -228,7 +228,7 @@ function BoardChip({
   return (
     <span
       className={cn(
-        "inline-flex max-w-40 shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground",
+        "inline-flex max-w-40 shrink-0 items-center gap-1.5 rounded-mini bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground",
       )}
     >
       {board ? (

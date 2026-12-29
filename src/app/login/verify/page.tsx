@@ -4,7 +4,7 @@ import { safeNextPath } from "@/lib/safe-redirect";
 import { getAuthStatus } from "@/server/auth";
 
 import { VerifyForm } from "./verify-form";
-import { AuthLogo } from "../auth-shell";
+import { AuthShell } from "../auth-shell";
 import { getI18n } from "@/i18n/server";
 
 /** The browser tab title, in the app's language. */
@@ -20,10 +20,10 @@ export default async function VerifyPage({ searchParams }: PageProps<"/login/ver
 
   const { next } = await searchParams;
 
+  const { t } = await getI18n();
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-8 px-4 py-10">
-      <AuthLogo />
+    <AuthShell title={t.auth.verifyTitle} subtitle={t.auth.verifyText}>
       <VerifyForm next={safeNextPath(next)} />
-    </main>
+    </AuthShell>
   );
 }

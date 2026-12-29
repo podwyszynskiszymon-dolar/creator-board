@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, CalendarDays, Clock, Inbox, OctagonAlert } from "lucide-react";
+import { CalendarDays, Clock, Inbox, OctagonAlert } from "lucide-react";
 import Link from "next/link";
 
 import { BlockedBadge, DueDateChip, PriorityPill } from "@/components/card-badges";
@@ -31,7 +31,7 @@ export function DeadlinesPanel({ cards, next }: { cards: DueCard[]; next: DueCar
   const later = today ? next.filter((card) => dueState(card.dueDate, today) === "later").slice(0, NEXT_UP) : [];
 
   return (
-    <Panel title={t.dashboard.deadlines} icon={CalendarClock} id={DEADLINES_ID}>
+    <Panel title={t.dashboard.deadlines} id={DEADLINES_ID}>
       {today === null ? (
         // First render (and on the server): the date is not known yet.
         <p className="py-6 text-center text-sm text-muted-foreground">{t.dashboard.checkingDates}</p>
@@ -54,18 +54,18 @@ export function DeadlinesPanel({ cards, next }: { cards: DueCard[]; next: DueCar
 
 const TONE = {
   overdue: {
-    pill: "bg-pal-red-soft text-pal-red-text",
+    title: "text-pal-red-text",
     row: "bg-pal-red-soft/60 hover:bg-pal-red-soft",
     icon: OctagonAlert,
   },
   soon: {
-    pill: "bg-pal-amber-soft text-pal-amber-text",
-    row: "bg-pal-amber-soft/60 hover:bg-pal-amber-soft",
+    title: "text-pal-amber-text",
+    row: "bg-muted/60 hover:bg-muted",
     icon: Clock,
   },
   later: {
-    pill: "bg-muted text-muted-foreground",
-    row: "bg-muted/50 hover:bg-muted",
+    title: "text-muted-foreground",
+    row: "bg-muted/60 hover:bg-muted",
     icon: CalendarDays,
   },
 } as const;
@@ -77,21 +77,21 @@ function Group({ title, tone, cards }: { title: string; tone: keyof typeof TONE;
   const style = TONE[tone];
   return (
     <div className="flex flex-col gap-2">
-      <h3 className={cn("flex items-center gap-1.5 self-start rounded-md px-2 py-1 text-sm font-medium", style.pill)}>
+      <h3 className={cn("flex items-center gap-1.5 text-sm font-medium", style.title)}>
         <style.icon className="size-3.5" aria-hidden="true" />
         {title} <span className="tabular-nums">({cards.length})</span>
       </h3>
-      <ul className="flex flex-col gap-1.5">
+      <ul className="flex flex-col gap-1">
         {shown.map((card) => (
           <li key={card.id}>
             <Link
               href={card.board ? `/boards/${card.board.id}?card=${card.id}` : `/inbox?card=${card.id}`}
               className={cn(
-                "flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-4 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                 style.row,
               )}
             >
-              <span className="min-w-0 flex-1 truncate font-semibold">{card.title}</span>
+              <span className="min-w-0 basis-full truncate text-sm font-semibold @lg:flex-1 @lg:basis-0">{card.title}</span>
               <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                 {card.board ? (
                   <span className="max-w-32 truncate">{card.board.name}</span>

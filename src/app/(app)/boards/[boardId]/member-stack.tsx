@@ -17,7 +17,7 @@ export function MemberStack({ people }: { people: Person[] }) {
         </li>
       ))}
       {more > 0 && (
-        <li className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground ring-2 ring-card">
+        <li className="flex size-9 items-center justify-center rounded-mini bg-muted text-xs font-medium text-muted-foreground ring-2 ring-card">
           +{more}
         </li>
       )}

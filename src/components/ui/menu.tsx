@@ -56,7 +56,7 @@ export function SwatchItem({ className, ...props }: WithClass<ComponentProps<typ
       data-swatch=""
       closeOnClick
       className={cn(
-        "flex size-6 cursor-pointer items-center justify-center rounded-full outline-none data-highlighted:ring-2 data-highlighted:ring-ring",
+        "flex size-6 cursor-pointer items-center justify-center rounded-item outline-none data-highlighted:ring-2 data-highlighted:ring-ring",
         className,
       )}
     />
