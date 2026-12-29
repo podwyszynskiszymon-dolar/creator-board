@@ -67,9 +67,9 @@ export function CardTile({
     <article
       data-card-id={card.id}
       className={cn(
-        // The shadow on hover is a hint that the card can be picked up.
+        // Flat: no border or shadow, only a lighter grey than the column.
         // card-enter (globals.css): rises in when it appears.
-        "group card-enter relative overflow-hidden rounded-xl bg-card text-card-foreground shadow-panel hover:shadow-lift",
+        "group card-enter relative overflow-hidden rounded-xl bg-tile text-card-foreground hover:bg-tile-hover",
         done && DONE_FADE,
       )}
     >

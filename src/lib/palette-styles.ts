@@ -7,28 +7,14 @@ import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
  * (no string building like `bg-pal-${color}`). Light and dark values live in
  * the tokens, so one class works in both themes.
  *
- * Colour carries meaning: a board owns its header and tile, a column its whole
- * surface, a tag its chip. The solid dot colour lives in DOT_COLOR
+ * Colour carries meaning: a board owns its icon tile, a column its dot,
+ * a tag its chip. The solid dot colour lives in DOT_COLOR
  * (src/components/board-icon.tsx).
  */
 
 export function asPaletteColor(value: string | null | undefined): PaletteColor | null {
   return value && (PALETTE as readonly string[]).includes(value) ? (value as PaletteColor) : null;
 }
-
-/** A lighter tint of the same colour: columns, a board's header and its dashboard tile. */
-export const SOFT_LIGHT: Record<PaletteColor, string> = {
-  slate: "bg-pal-slate-soft/50 dark:bg-pal-slate-soft/30",
-  red: "bg-pal-red-soft/50 dark:bg-pal-red-soft/30",
-  orange: "bg-pal-orange-soft/50 dark:bg-pal-orange-soft/30",
-  amber: "bg-pal-amber-soft/50 dark:bg-pal-amber-soft/30",
-  green: "bg-pal-green-soft/50 dark:bg-pal-green-soft/30",
-  teal: "bg-pal-teal-soft/50 dark:bg-pal-teal-soft/30",
-  blue: "bg-pal-blue-soft/50 dark:bg-pal-blue-soft/30",
-  indigo: "bg-pal-indigo-soft/50 dark:bg-pal-indigo-soft/30",
-  violet: "bg-pal-violet-soft/50 dark:bg-pal-violet-soft/30",
-  pink: "bg-pal-pink-soft/50 dark:bg-pal-pink-soft/30",
-};
 
 /** A filled chip: soft tint with its readable text colour. */
 export const SOFT_TEXT: Record<PaletteColor, string> = {

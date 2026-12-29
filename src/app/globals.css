@@ -94,6 +94,9 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-column: var(--column);
+  --color-tile: var(--tile);
+  --color-tile-hover: var(--tile-hover);
   /* A crisp hairline around every box, no shadow. */
   --shadow-panel: 0 0 0 1px var(--hairline);
   --shadow-lift: 0 0 0 1px var(--hairline), 0 18px 40px -12px var(--shadow-soft);
@@ -120,13 +123,17 @@
  */
 :root {
   color-scheme: light dark;
-  /* Neutral greys: white boxes on a light grey page, or dark grey boxes on a near-black
-     one. Crimson is only the accent. */
-  --background: light-dark(#f7f7f8, #111113);
-  --foreground: light-dark(#18181b, #f2f2f3);
-  --card: light-dark(#ffffff, #1a1a1d);
+  /* The greys of the szym-ui site: a white page, or a near-black one with dark grey boxes.
+     Crimson is only the accent. */
+  --background: light-dark(#ffffff, #0d0d0d);
+  --foreground: light-dark(#171717, #f2f2f2);
+  --card: light-dark(#ffffff, #141414);
   --card-foreground: var(--foreground);
-  --popover: light-dark(#ffffff, #212125);
+  /* Board columns, and the cards in them: flat, told apart by colour alone. */
+  --column: light-dark(#f4f4f5, #141414);
+  --tile: light-dark(#ffffff, #1f1f22);
+  --tile-hover: light-dark(#fafafa, #27272a);
+  --popover: light-dark(#ffffff, #141414);
   --popover-foreground: var(--foreground);
   /* Crimson: main buttons, the selected item. */
   --primary: light-dark(#a3123c, #c4214f);
@@ -134,10 +141,10 @@
   /* Ink: messages and floating bars that must stand out from the page. */
   --ink-surface: light-dark(#1c1c20, #f2f2f3);
   --ink-surface-foreground: light-dark(#fafafa, #18181b);
-  --secondary: light-dark(#f1f1f4, #26262a);
+  --secondary: light-dark(#f4f4f5, #27272a);
   --secondary-foreground: var(--foreground);
-  --muted: light-dark(#f3f3f5, #26262a);
-  --muted-foreground: light-dark(#62626b, #a3a3ab);
+  --muted: light-dark(#f4f4f5, #27272a);
+  --muted-foreground: light-dark(#67676c, #a0a0a6);
   --accent: light-dark(#ededf0, #2d2d32);
   --accent-foreground: var(--foreground);
   /* A brighter crimson for small things: dots, focus rings, the running timer. */
@@ -150,11 +157,11 @@
   --input: light-dark(#d8d8de, rgb(255 255 255 / 14%));
   --ring: light-dark(#cf1f50, #ff7d9c);
   --shadow-soft: light-dark(rgb(24 24 27 / 0.18), rgb(0 0 0 / 0.6));
-  --sidebar: light-dark(#ffffff, #161618);
+  --sidebar: light-dark(#ffffff, #0d0d0d);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: light-dark(#f1f1f4, #26262a);
+  --sidebar-accent: light-dark(#f4f4f5, #27272a);
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);

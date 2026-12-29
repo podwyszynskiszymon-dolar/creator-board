@@ -84,7 +84,7 @@ export function InboxList({ cards, boards }: { cards: CardSummary[]; boards: Boa
         </Button>
       </div>
 
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <ul className="[--tile:var(--column)] grid grid-cols-1 gap-3 sm:grid-cols-2">
         {cards.map((card) => {
           const isSelected = selected.has(card.id);
           return (

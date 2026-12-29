@@ -2,8 +2,6 @@ import type { ReactNode } from "react";
 
 import { BoardTile } from "@/components/board-icon";
 
-import { asPaletteColor, SOFT_LIGHT } from "@/lib/palette-styles";
-import { cn } from "@/lib/utils";
 
 import { ViewSwitch } from "./view-switch";
 
@@ -25,7 +23,7 @@ export function BoardHeader({
   actions: ReactNode;
 }) {
   return (
-    <header className={cn("flex flex-col gap-3 px-4 pt-4 md:px-8 md:pt-6", SOFT_LIGHT[asPaletteColor(color) ?? "slate"])}>
+    <header className="flex flex-col gap-3 px-4 pt-4 md:px-8 md:pt-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {/* basis: when the actions do not fit beside the name they wrap under it, instead of squeezing it. */}
         <div className="flex min-w-0 flex-1 basis-36 items-center gap-3 md:basis-64">

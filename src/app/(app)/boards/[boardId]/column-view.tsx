@@ -13,7 +13,6 @@ import { useQuickAction } from "@/components/use-quick-action";
 import { useI18n } from "@/i18n/client";
 import { formatEstimate, totalEstimate } from "@/lib/estimate";
 import { PALETTE, type PaletteColor } from "@/lib/schemas/boards";
-import { SOFT_LIGHT } from "@/lib/palette-styles";
 import { hrefWith, pushQueryOnClick } from "@/lib/url-params";
 import { cn } from "@/lib/utils";
 import type { CardSummary } from "@/server/services/cards";
@@ -145,9 +144,8 @@ export function ColumnView({
       style={style}
       aria-label={column.name}
       className={cn(
-        "flex w-[85vw] max-w-76 shrink-0 snap-start flex-col gap-2.5 rounded-2xl p-2.5 sm:w-76",
-        SOFT_LIGHT[tint],
-        isDragging && "z-10 bg-background shadow-lift ring-2 ring-brand/50",
+        "flex w-[85vw] max-w-76 shrink-0 snap-start flex-col gap-2.5 rounded-2xl bg-column p-2.5 sm:w-76",
+        isDragging && "z-10 shadow-lift ring-2 ring-brand/50",
       )}
     >
       <h2 className="flex items-center gap-1 text-base font-bold tracking-[-0.015em]">
@@ -192,7 +190,7 @@ export function ColumnView({
             {formatEstimate(totalMinutes)}
           </span>
         )}
-        <span className="min-w-6 rounded-mini bg-card px-1.5 text-center text-xs leading-5 font-semibold text-foreground tabular-nums">
+        <span className="min-w-6 rounded-mini bg-tile px-1.5 text-center text-xs leading-5 font-semibold text-foreground tabular-nums">
           <span className="sr-only">{t.board.cardsCount}</span>
           {cards.length}
         </span>
